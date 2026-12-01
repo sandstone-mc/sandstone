@@ -4,24 +4,6 @@ import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { MathAnalysisVisitor } from './MathVisitor'
 
-/**
- * `ChainReachabilityAnalysisVisitor` — for each chain root, gather every
- * chain node reachable from it via forward `operands[0]` / `inputs[0]`
- * propagation. Used by the incremental provider compiler to know
- * which `minecraft:storage` reads it can substitute — any chain
- * node reachable from a root can be replaced with that root's
- * handle's storage read (since each was previously written to
- * storage at some op earlier in the chain).
- *
- * Replaces the inline `collectChainNodesByRoot` helper that used to
- * live in `multiStatementEmit.ts`. Extracted so it can participate
- * in the visitor pipeline (analysis-stage) instead of being a
- * private helper called from the compiler.
- *
- * **Storage**: result lives in `fn.analyses.get('chainReachability')`
- * as `Map<MathExpressionNode, Set<MathExpressionNode>>` (root →
- * forward-reachable nodes). The compiler casts and consumes.
- */
 export class ChainReachabilityAnalysisVisitor extends MathAnalysisVisitor<
   Map<MathExpressionNode, Set<MathExpressionNode>>
 > {

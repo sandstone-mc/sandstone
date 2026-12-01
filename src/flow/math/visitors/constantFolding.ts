@@ -9,88 +9,14 @@ import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators
 import { ConversionNode } from '../ast/nodes/conversion'
 import { MathReturnNode } from '../ast/nodes/control'
 import { MathVisitor } from './MathVisitor'
+import { validateIntegerRange } from 'sandstone/commands/validators';
 
-/**
- * `ConstantFoldingVisitor` — fold expression subtrees whose value
- * is statically known to a single `LiteralNode` carrying that
- * value, and apply safe algebraic identity rules.
- *
- * ## What folds
- *
- * 1. **Literal-literal arithmetic.** `add(2, 3)` → `5`,
- *    `mul(10, 2)` → `20`, `pow(2, 8)` → `256`, `negate(5)` → `-5`,
- *    `sqrt(16)` → `4`, etc. Delegates to each node's existing
- *    `evaluateAsConstant` helper (covers all ops MC supports).
- *
- * 2. **Identity rules that produce a constant.** `mul(x, 0)` → `0`
- *    for any `x`; `pow(x, 0)` → `1` (Java's `Math.pow` semantics);
- *    `pow(0, x)` → `0` for `x > 0`. These work even when `x` is
- *    non-constant — the literal wins.
- *
- * 3. **Identity rules that simplify.** `add(x, 0)` → `x`,
- *    `sub(x, 0)` → `x`, `mul(x, 1)` → `x`, `mul(1, x)` → `x`,
- *    `div(x, 1)` → `x`, `pow(x, 1)` → `x`. One side must be a literal;
- *    the other survives unchanged.
- *
- * 4. **Aggregate identities.** `add([0, x, y])` → `add([x, y])`,
- *    `mul([1, x])` → `x`, `mul([0, ...])` → `0`. Identity literals
- *    are filtered out of the input list; if only one non-identity
- *    input survives, the aggregate collapses to that input.
- *
- * `sub(0, x)` → `negate(x)` is intentionally omitted — it's a
- * shape change that produces a unary op, not a simplification.
- * Lives in `AlgebraicSimplificationVisitor` instead.
- *
- * ## Float precision
- *
- * MC runs all math in single-precision (`float`); JS uses double.
- * `0.1 + 0.2` is `0.30000000000000004` in JS, `0.3f` in Java. Every
- * folded constant rounds through `Math.fround` to match MC's
- * runtime value. The serialized SNBT may have extra digits (JS
- * formats doubles more verbosely than Java formats floats), but
- * the parsed value is identical to what MC would compute.
- *
- * ## How it integrates with the pipeline
- *
- * Mutates the parent node's `operands[i]` / `inputs[i]` IN PLACE
- * — same pattern as `FlattenExpressionChainVisitor`. The visitor
- * returns a fresh `LiteralNode` (or simplified operand) when it
- * folds; the CALLER's `visitXxxNode` detects the identity change
- * (`newR !== oldR`) and reassigns the parent's child reference
- * via in-place mutation. The runner discards the return value,
- * but the parent's mutation persists.
- *
- * Root folds (an operator node whose result IS the chain return —
- * has no parent in `allNodes`) are tracked and pushed onto
- * `fn.allNodes` in `onEnd` so the downstream chain analysis sees
- * them. Degenerate constant-only chains produce no commands —
- * the bridge emit path bails out cleanly because the provider
- * plan is empty.
- */
 export class ConstantFoldingVisitor extends MathVisitor {
-  /**
-   * The math function currently being walked — set by the
-   * overridden `run(fn)` below. Lets `visitReturnNode` set
-   * `fn.constantResult` (the chain analysis reads it to
-   * synthesise an update for constant-result math).
-   */
   private _fn: MathFunctionNode | null = null
-
-  /** Wrapping nodes absorbed during this pass — drained by the runner. */
-  readonly orphans: Array<BinaryOpNode | AggregateNode | UnaryOpNode | ConversionNode> = []
-  /**
-   * Fresh `LiteralNode`s whose source operator was a root in
-   * `allNodes` (had no parent to mutate). Pushed onto `fn.allNodes`
-   * in `onEnd` so the chain analysis can classify them.
-   */
+  readonly orphans: MathNode[] = []
   private readonly _newRootLiterals: LiteralNode[] = []
 
   override onStart(fn: MathFunctionNode): void {
-    // Capture the function so `visitReturnNode` can stash the folded
-    // constant on it. Without this `_fn` stays null and the
-    // `if (this._fn)` guard silently drops every `constantResult`
-    // write — the chain analysis then sees no synthetic update and
-    // the compiler emits no `set value Xf` for the result path.
     this._fn = fn
   }
 
@@ -149,6 +75,10 @@ export class ConstantFoldingVisitor extends MathVisitor {
       this.orphans.push(node)
       return filtered
     }
+
+    // Partial constant folding: the constant inputs collapse into a
+    // single constant, so `add([x, 1, 2, 3])` becomes `add([x, 6])`.
+    this.tryFoldConstantInputs(node)
 
     // All-literal evaluation.
     const folded = this.tryFoldAllLiteralAggregate(node)
@@ -422,6 +352,72 @@ export class ConstantFoldingVisitor extends MathVisitor {
     return undefined
   }
 
+  /**
+   * Fold the CONSTANT inputs of an aggregate into one.
+   *
+   * `add([x, 1, 2, 3])` → `add([x, 6])` — the constants collapse into
+   * a single literal and the aggregate keeps the rest. This is what
+   * keeps an unrolled loop's provider small: a loop that adds 0…99
+   * becomes one `add` with a single constant beside the accumulator.
+   *
+   * Only the ops whose constant inputs combine into a single constant
+   * are folded: `add` (their sum), `mul` (their product), `min` (the
+   * smallest), `max` (the largest). `avg` and `length` count their
+   * inputs, so their constants are part of the count and can't be
+   * pulled out of it.
+   *
+   * The aggregate's FIRST input is left alone: it is the chain's
+   * root — the handle's own value — and folding it would change the
+   * chain's identity.
+   *
+   * In the float family the constants are combined in double
+   * precision and rounded once, where MC's runtime rounds after every
+   * operation. The folded value is the more accurate of the two: it
+   * has fewer roundings in it.
+   */
+  private tryFoldConstantInputs(node: AggregateNode): void {
+    if (node.op !== 'add' && node.op !== 'mul' && node.op !== 'min' && node.op !== 'max') return
+
+    const constants: number[] = []
+    const absorbed: MathExpressionNode[] = []
+    let firstConstantAt = -1
+    node.inputs.forEach((input, index) => {
+      // The first input is the chain's root — leave it be.
+      if (index === 0) return
+      const value = input.evaluateAsConstant()
+      if (value === undefined) return
+      constants.push(value)
+      absorbed.push(input)
+      if (firstConstantAt < 0) firstConstantAt = index
+    })
+    // One constant is already as small as it gets.
+    if (constants.length < 2) return
+
+    let folded: number
+    switch (node.op) {
+      case 'add': folded = constants.reduce((a, b) => a + b, 0); break
+      case 'mul': folded = constants.reduce((a, b) => a * b, 1); break
+      case 'min': folded = Math.min(...constants); break
+      case 'max': folded = Math.max(...constants); break
+      default: return
+    }
+
+    if (node.kind === 'integer' && validateIntegerRange(folded, `SandstoneMath:${node.getStructuralKey()}`, -2147483648)) return
+
+    const literal = this.literal(node.sandstoneCore, folded, node.kind)
+
+    // The constants collapse into the first one's place.
+    const inputs = node.inputs.filter((input) => !absorbed.includes(input))
+    inputs.splice(firstConstantAt, 0, literal)
+    node.inputs = inputs
+
+    // The absorbed constants are gone from the tree — the runner
+    // drops them from the audit trail.
+    for (const input of absorbed) {
+      this.orphans.push(input)
+    }
+  }
+
   private tryFoldAllLiteralAggregate(node: AggregateNode): LiteralNode | undefined {
     // Accept any node whose `evaluateAsConstant` returns a number.
     // Includes LiteralNode directly, plus CopyNode unwrapping to
@@ -452,22 +448,6 @@ export class ConstantFoldingVisitor extends MathVisitor {
     return folded
   }
 
-  /**
-   * Build a `LiteralNode` carrying `value`, rounded to match MC's
-   * runtime math semantics for the expression's kind.
-   *
-   * Float: MC runs all math in single precision (`float`); JS uses
-   * double. `0.1 + 0.2` is `0.30000000000000004` in JS, `0.3f` in
-   * Java. Every folded constant rounds through `Math.fround` to match
-   * MC's runtime value. The serialized SNBT may have extra digits (JS
-   * formats doubles more verbosely than Java formats floats), but
-   * the parsed value is identical to what MC would compute.
-   *
-   * Integer: no rounding at all — `Math.fround` would silently lose
-   * precision above 2^24 (`fround(16777217)` is `16777216`). The
-   * value is truncated to an integer instead, matching MC's int
-   * provider semantics.
-   */
   private literal(core: SandstoneCore, value: number, kind: MathKind): LiteralNode {
     return new LiteralNode(
       core,

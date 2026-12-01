@@ -2,30 +2,10 @@ import { expect } from 'bun:test'
 import { createSandstonePack } from '../../dist/exports/index.js'
 
 export type CompileOptions = {
-  /**
-   * Distinct prefix for auto-generated storage paths. Should be an 8-char
-   * alphanumeric id matching what the CLI generates via `nanoid(8)` —
-   * see `sandstone-cli/src/commands/create.ts:392`. Each test file should
-   * pass a stable id so snapshots stay deterministic across runs.
-   */
   packUid?: string
-  /** Pack description. Defaults to `flow snapshot tests`. */
   description?: string
 }
 
-/**
- * Compile a single MCFunction and return every resource produced by the
- * visitor pipeline as `Map<relativePath, string>`.
- *
- * Uses `pack.compile()` — the public helper that runs the same visitor
- * pipeline as a real `pack.save()`, but returns a `Map<path, string>`
- * instead of writing to disk. This is the canonical way to inspect
- * Sandstone's output in tests.
- *
- * `pack.compile()` recreates what `pack.MCFunction` does: the callback
- * runs inside a real MCFunction context, with `currentMCFunction` set
- * and command emissions routed into the new function's body.
- */
 export const compile = (
   name: string,
   callback: (pack: ReturnType<typeof createSandstonePack>) => void,
@@ -37,7 +17,7 @@ export const compile = (
     packUid: options.packUid ?? 'kZZpDK67',
     packOptions: {
       datapack: {
-        packFormat: 80,
+        packFormat: 121,
         description: options.description ?? 'flow snapshot tests',
       },
     },
@@ -66,10 +46,6 @@ export const mcfunctionBody = (out: Map<string, string>, fnName: string): string
  * Run `fn` with a debug env var set and `console.log` intercepted,
  * returning the captured lines whose first argument starts with `prefix`,
  * together with `fn`'s return value.
- *
- * The visitor reads the env var once at construction, so this must wrap
- * the *whole* call to `compile()` / `pack.compile()` — setting the env
- * after the visitor already exists has no effect.
  *
  * Lines that don't match `prefix` pass through to the original
  * `console.log`, so unrelated output from `fn` (or Bun's test runner)

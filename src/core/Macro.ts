@@ -43,9 +43,7 @@ export class MacroArgument {
             + (registered.length > 0
               ? `It is only registered in: ${registered.map((name) => `\`${name}\``).join(', ')}.`
               : 'It is not registered in any MCFunction.')
-            + ' A macro argument has to be declared by the MCFunction that uses it —'
-            + ' pass it in the env array (`MCFunction(name, [arg], ...)`, `_.with([arg], ...)`)'
-            + ' or declare it as a callback parameter.',
+            + ' A macro argument has to be declared by the MCFunction that uses it.'
         )
       }
 

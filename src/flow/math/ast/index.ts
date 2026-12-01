@@ -1,10 +1,3 @@
-// Barrel for the Math DSL AST.
-//
-// The AST skeleton is intentionally minimal — base classes, handles,
-// let-bindings, leaf/operator/control node types. No user-facing wiring
-// to `SandstoneMath` and no compile pass yet. See `SandstoneMath.Math()`
-// for the planned entry point.
-
 export { MathNode } from './MathNode'
 export { MathContainerNode } from './MathContainerNode'
 export { MathExpressionNode, type MathKind } from './MathExpressionNode'
@@ -21,7 +14,7 @@ export {
   integerFromDataPoint,
   float,
   integer,
-  handleFromKind,
+  fromKind as handleFromKind,
   Float,
   Integer,
   type Float as FloatType,
@@ -33,8 +26,6 @@ export {
   BinaryOpNode,
   AggregateNode,
   UnaryOpNode,
-  ArcSineNode,
-  ArcCosineNode,
   type BinaryOp,
   type UnaryOp,
   type AggregateOp,
@@ -51,6 +42,8 @@ export {
   EnvironmentAttributeNode,
 } from './nodes/leaves'
 
+export { ConditionalNode } from './nodes/conditional'
+
 export {
   MathFlowClauseNode,
   MathIfNode,
@@ -58,7 +51,7 @@ export {
   MathElseNode,
   MathReturnNode,
   MathSwitchNode,
-  MathCaseNode,
+  MathStaticCaseNode as MathCaseNode,
   MathConditionCaseNode,
   MathDefaultCaseNode,
   MathLoopNode,
@@ -86,7 +79,6 @@ export {
   NotConditionNode,
   PredicateRefConditionNode,
   McfunctionCheckConditionNode,
-  ConstantConditionNode,
   compare,
   andOf,
   orOf,

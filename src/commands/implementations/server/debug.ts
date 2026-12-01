@@ -88,7 +88,7 @@ export class DebugCommand<MACRO extends boolean> extends CommandArguments<typeof
     }
     // A callback has been given
     if (typeof func === 'function') {
-      this.sandstoneCore.insideContext(node, func as () => void | Promise<void>, false)
+      this.sandstoneCore.balanceContext(node, func as () => void | Promise<void>, false)
       return this.finalCommand(['function', undefined], node)
     }
 

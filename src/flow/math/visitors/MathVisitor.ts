@@ -3,7 +3,7 @@ import { MathContainerNode } from '../ast/MathContainerNode'
 import { MathExpressionNode } from '../ast/MathExpressionNode'
 import { MathFunctionNode } from '../ast/MathFunctionNode'
 import {
-  MathCaseNode,
+  MathStaticCaseNode,
   MathConditionCaseNode,
   MathDefaultCaseNode,
   MathElseIfNode,
@@ -13,12 +13,12 @@ import {
   MathReturnNode,
   MathSwitchNode,
 } from '../ast/nodes/control'
-import { AggregateNode, ArcCosineNode, ArcSineNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
+import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
+import { ConditionalNode } from '../ast/nodes/conditional'
 import {
   AndConditionNode,
   ComparisonConditionNode,
-  ConstantConditionNode,
   McfunctionCheckConditionNode,
   NotConditionNode,
   OrConditionNode,
@@ -29,76 +29,26 @@ import {
   EnchantmentLevelNode,
   EnvironmentAttributeNode,
   LiteralNode,
+  LoopIteratorNode,
   PickNode,
   RandomNode,
   ScoreboardRefNode,
   StorageRefNode,
 } from '../ast/nodes/leaves'
 
-/**
- * Base class for Math DSL optimizer/feature passes — mirrors
- * Sandstone's `GenericCoreVisitor` (`core/visitors.ts`).
- *
- * Each pass extends this class and overrides specific `visit*` methods
- * to transform the AST. `visit(node)` dispatches by concrete type.
- *
- * **Return convention:** each `visit*` method returns the node that
- * should replace the original in its parent. Pass-through visits return
- * the original; transformations return the new node. The parent's
- * `genericVisit` handles list updates.
- *
- * **Default behavior:** `genericVisit(node)` recurses into the node's
- * `body` array (for containers) and into operand/condition children
- * (for expressions/conditions). Subclasses override specific `visit*`
- * methods to transform particular shapes without disturbing the rest.
- *
- * **Optimizer vs lowering:** this is the optimizer side — passes that
- * analyze, fold, dedup, or otherwise transform the AST. Lowering (emit
- * to provider JSON / mcfunction commands) lives elsewhere.
- *
- * Example subclass:
- * ```ts
- * class ConstantFolder extends MathVisitor {
- *   override visitBinaryOpNode(node: BinaryOpNode): BinaryOpNode {
- *     const folded = node.evaluateAsConstant()
- *     if (folded !== undefined) {
- *       return new LiteralNode(node.sandstoneCore, folded)
- *     }
- *     return super.genericVisit(node)
- *   }
- * }
- * ```
- */
 export abstract class MathVisitor {
-  /**
-   * Nodes this visitor absorbed (consumed by another node, now
-   * orphaned). Drained by the runner after all visitors complete —
-   * filtered out of `fn.allNodes` so the compiler's chronological
-   * walk doesn't re-emit imperative commands for them.
-   *
-   * The visitor itself never deletes nodes — orphan removal is the
-   * runner's responsibility. This keeps visitors composable: a
-   * downstream visitor that wants to inspect the pre-removal AST
-   * can read `fn.allNodes` directly during its own pass.
-   */
   readonly orphans: MathNode[] = []
 
   /**
-   * Lifecycle hook — called by the runner BEFORE `run(fn)`. Subclasses
-   * override for setup (e.g. build caches from `fn.allNodes`).
-   * Default: no-op.
+   * Called BEFORE `run(fn)`. Subclasses override for setup (e.g. build caches from `fn.allNodes`). Default: no-op.
    */
   onStart(_fn: MathFunctionNode): void {
-    void _fn
   }
 
   /**
-   * Lifecycle hook — called by the runner AFTER `run(fn)`. Subclasses
-   * override for cleanup. Default: no-op.
+   * Called AFTER `run(fn)`. Subclasses override for cleanup. Default: no-op.
    */
-  onEnd(_fn: MathFunctionNode): void {
-    void _fn
-  }
+  onEnd(_fn: MathFunctionNode): void {}
 
   /**
    * Run this visitor against a math function's audit trail. Walks
@@ -118,7 +68,7 @@ export abstract class MathVisitor {
   }
 
   /**
-   * Entry point — dispatch by concrete node type. Returns the
+   * Entry point: dispatch by concrete node type. Returns the
    * replacement node (same instance for pass-through).
    */
   visit(node: MathNode): MathNode {
@@ -127,11 +77,12 @@ export abstract class MathVisitor {
     if (MathElseIfNode.is(node)) return this.visitElseIfNode(node)
     if (MathElseNode.is(node)) return this.visitElseNode(node)
     if (MathSwitchNode.is(node)) return this.visitSwitchNode(node)
-    if (MathCaseNode.is(node)) return this.visitCaseNode(node)
+    if (MathStaticCaseNode.is(node)) return this.visitCaseNode(node)
     if (MathConditionCaseNode.is(node)) return this.visitConditionCaseNode(node)
     if (MathDefaultCaseNode.is(node)) return this.visitDefaultCaseNode(node)
     if (MathLoopNode.is(node)) return this.visitLoopNode(node)
     if (LiteralNode.is(node)) return this.visitLiteralNode(node)
+    if (LoopIteratorNode.is(node)) return this.visitLoopIteratorNode(node)
     if (CopyNode.is(node)) return this.visitCopyNode(node)
     if (StorageRefNode.is(node)) return this.visitStorageRefNode(node)
     if (ScoreboardRefNode.is(node)) return this.visitScoreboardRefNode(node)
@@ -143,15 +94,13 @@ export abstract class MathVisitor {
     if (AggregateNode.is(node)) return this.visitAggregateNode(node)
     if (UnaryOpNode.is(node)) return this.visitUnaryOpNode(node)
     if (ConversionNode.is(node)) return this.visitConversionNode(node)
-    if (ArcSineNode.is(node)) return this.visitArcSineNode(node)
-    if (ArcCosineNode.is(node)) return this.visitArcCosineNode(node)
+    if (ConditionalNode.is(node)) return this.visitConditionalNode(node)
     if (ComparisonConditionNode.is(node)) return this.visitComparisonConditionNode(node)
     if (AndConditionNode.is(node)) return this.visitAndConditionNode(node)
     if (OrConditionNode.is(node)) return this.visitOrConditionNode(node)
     if (NotConditionNode.is(node)) return this.visitNotConditionNode(node)
     if (PredicateRefConditionNode.is(node)) return this.visitPredicateRefConditionNode(node)
     if (McfunctionCheckConditionNode.is(node)) return this.visitMcfunctionCheckConditionNode(node)
-    if (ConstantConditionNode.is(node)) return this.visitConstantConditionNode(node)
     if (MathFunctionNode.is(node)) return this.visitMathFunctionNode(node)
     return node
   }
@@ -170,16 +119,12 @@ export abstract class MathVisitor {
     }
     if (MathExpressionNode.is(node)) {
       // No body to recurse — leaf nodes (LiteralNode, StorageRefNode,
-      // ScoreboardRefNode, ArcSineNode, etc.) return as-is. Operator
+      // ScoreboardRefNode, etc.) return as-is. Operator
       // nodes recurse into operands via their own visit* override.
       return node
     }
     return node
   }
-
-  // -------------------------------------------------------------------------
-  // Control flow nodes — subclasses typically override these.
-  // -------------------------------------------------------------------------
 
   visitIfNode(node: MathIfNode): MathNode {
     return this.genericVisit(node)
@@ -196,7 +141,7 @@ export abstract class MathVisitor {
   visitSwitchNode(node: MathSwitchNode): MathNode {
     return this.genericVisit(node)
   }
-  visitCaseNode(node: MathCaseNode): MathNode {
+  visitCaseNode(node: MathStaticCaseNode): MathNode {
     return this.genericVisit(node)
   }
   visitConditionCaseNode(node: MathConditionCaseNode): MathNode {
@@ -212,11 +157,10 @@ export abstract class MathVisitor {
     return this.genericVisit(node)
   }
 
-  // -------------------------------------------------------------------------
-  // Expression nodes — operator nodes recurse into operands.
-  // -------------------------------------------------------------------------
-
   visitLiteralNode(_node: LiteralNode): MathNode {
+    return _node
+  }
+  visitLoopIteratorNode(_node: LoopIteratorNode): MathNode {
     return _node
   }
   visitCopyNode(node: CopyNode): MathNode {
@@ -229,27 +173,21 @@ export abstract class MathVisitor {
     return node
   }
   visitStorageRefNode(node: StorageRefNode): MathNode {
-    void node
     return node
   }
   visitScoreboardRefNode(node: ScoreboardRefNode): MathNode {
-    void node
     return node
   }
   visitRandomNode(node: RandomNode): MathNode {
-    void node
     return node
   }
   visitPickNode(node: PickNode): MathNode {
-    void node
     return node
   }
   visitEnchantmentLevelNode(node: EnchantmentLevelNode): MathNode {
-    void node
     return node
   }
   visitEnvironmentAttributeNode(node: EnvironmentAttributeNode): MathNode {
-    void node
     return node
   }
   visitBinaryOpNode(node: BinaryOpNode): MathNode {
@@ -277,105 +215,50 @@ export abstract class MathVisitor {
     if (newOperand === oldOperand) return node
     return new UnaryOpNode(node.sandstoneCore, node.op, newOperand)
   }
-  visitArcSineNode(node: ArcSineNode): MathNode {
-    void node
-    return node
-  }
-  visitArcCosineNode(node: ArcCosineNode): MathNode {
-    void node
-    return node
-  }
   visitConversionNode(node: ConversionNode): MathNode {
-    void node
     return node
   }
+  visitConditionalNode(node: ConditionalNode): MathNode {
+    const oldTrue = node.onTrue
+    const oldFalse = node.onFalse
+    const newTrue = this.visit(oldTrue) as MathExpressionNode
+    const newFalse = this.visit(oldFalse) as MathExpressionNode
+    if (newTrue === oldTrue && newFalse === oldFalse) return node
+    return new ConditionalNode(node.sandstoneCore, node.condition, newTrue, newFalse, node.kind)
+  }
 
-  // -------------------------------------------------------------------------
-  // Condition nodes — combinators recurse into children.
-  // -------------------------------------------------------------------------
-
-  visitComparisonConditionNode(_node: ComparisonConditionNode): MathNode {
-    return _node
+  visitComparisonConditionNode(node: ComparisonConditionNode): MathNode {
+    return node
   }
   visitAndConditionNode(node: AndConditionNode): MathNode {
-    void node
     return node
   }
   visitOrConditionNode(node: OrConditionNode): MathNode {
-    void node
     return node
   }
   visitNotConditionNode(node: NotConditionNode): MathNode {
-    void node
     return node
   }
   visitPredicateRefConditionNode(node: PredicateRefConditionNode): MathNode {
-    void node
     return node
   }
   visitMcfunctionCheckConditionNode(node: McfunctionCheckConditionNode): MathNode {
-    void node
-    return node
-  }
-  visitConstantConditionNode(node: ConstantConditionNode): MathNode {
-    void node
     return node
   }
 }
 
-/**
- * `MathAnalysisVisitor<TOutput>` — read-only analysis pass that
- * produces a typed result instead of mutating `fn.allNodes`.
- *
- * Mirrors `MathVisitor`'s lifecycle shape (`onStart` / `onEnd`)
- * but replaces the mutating `run(fn)` with a value-returning
- * `analyze(fn)`. The pipeline runner invokes each analysis visitor
- * AFTER the transform visitors have run (so the analysis sees the
- * post-transform AST) and stores the result in
- * `fn.analyses.get(this.key)`.
- *
- * Use cases:
- *   - Chain reachability analysis (which nodes belong to which
- *     handle's chain).
- *   - Return-handle identification.
- *   - Dead-store analysis (which handle storages are never read).
- *   - Constant-folding opportunity detection.
- *
- * Use a TRANSFORM visitor (not this) when the pass mutates the
- * AST — the pipeline runner handles `orphans` cleanup uniformly for
- * transforms, while analysis outputs are stored verbatim and
- * consumed by the downstream compiler.
- */
 export abstract class MathAnalysisVisitor<TOutput> {
-  /**
-   * Where the analysis output lands in `fn.analyses`. Each
-   * analysis visitor MUST use a unique key — collisions silently
-   * overwrite earlier outputs.
-   */
   abstract readonly key: string
 
-  /**
-   * Run the analysis against a math function. Subclasses inspect
-   * `fn.allNodes` (and `fn.analyses` for cross-analysis deps) and
-   * return their result. The pipeline runner stores it under
-   * `this.key`.
-   */
   abstract analyze(fn: MathFunctionNode): TOutput
 
   /**
-   * Lifecycle hook — called by the runner BEFORE `analyze(fn)`.
-   * Override for setup (e.g. build caches from `fn.allNodes`).
-   * Default: no-op.
+   * Called BEFORE `analyze(fn)`. Override for setup (e.g. build caches from `fn.allNodes`). Default: no-op.
    */
-  onStart(_fn: MathFunctionNode): void {
-    void _fn
-  }
+  onStart(_fn: MathFunctionNode): void {}
 
   /**
-   * Lifecycle hook — called by the runner AFTER `analyze(fn)`.
-   * Override for cleanup. Default: no-op.
+   * Called by the runner AFTER `analyze(fn)`. Override for cleanup. Default: no-op.
    */
-  onEnd(_fn: MathFunctionNode): void {
-    void _fn
-  }
+  onEnd(_fn: MathFunctionNode): void {}
 }

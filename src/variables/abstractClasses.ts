@@ -27,10 +27,10 @@ export class ConditionClass {
 
   /**
    * Optional commands that must run before this condition's predicate is evaluated.
-   * Conditions that emit side-effect commands at construction (e.g. `data.equals`
-   * building `execute store result ...`) capture them here so the visitor pass can
-   * re-emit them at the right location — inline before the IfNode, or inside the
-   * child MCFunction when AND/OR extracts. Optional; pure predicates leave it unset.
+   * Conditions that emit side-effect commands at construction time (e.g. `data.equals`
+   * building an `execute store result ...`) capture them here so the visitor pass can
+   * re-emit inline before the IfNode or inside the child MCFunction when AND/OR extracts.
+   * Pure predicates leave it unset.
    */
   preNodes?: Node[]
 

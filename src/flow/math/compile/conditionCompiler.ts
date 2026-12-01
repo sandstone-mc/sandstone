@@ -18,57 +18,11 @@ import type { ComparisonOp } from '../ast/nodes/conditions'
 import { compileFloatOperand, compileIntOperand } from './mathProviderCompiler'
 import { LiteralNode } from '../ast/nodes/leaves'
 
-/**
- * Compile a math condition into an MC **loot condition** (a
- * predicate).
- *
- * MC's number providers can branch on a predicate — the `conditional`
- * provider's `condition`, and the `number_dispatcher`'s per-case
- * `condition` — and the predicates that fit a numeric test are
- * `minecraft:int_value_check` / `minecraft:float_value_check`:
- *
- * ```json
- * { "type": "minecraft:int_value_check", "value": <int provider>, "test": { "min": 1, "max": 3 } }
- * ```
- *
- * `value` is a PROVIDER and `test`'s bounds are providers too — so
- * the comparison is evaluated by MC, exactly, in the provider's own
- * numeric context. No mcfunction, no score round-trip, no precision
- * loss.
- *
- * The predicate's family follows the comparison's kind: an integer
- * comparison lowers to `int_value_check`, a float one to
- * `float_value_check`. A mixed comparison is bridged by the numeric
- * tower's `from_int` / `from_float` provider, exactly like an
- * operator's operands are.
- */
-
-/**
- * The kind a comparison is evaluated in — the widest of its two
- * operands (the numeric tower), so `int == float` compares in the
- * float context.
- */
 function comparisonKind(node: ComparisonConditionNode): MathKind {
   if (node.left.kind === 'float' || node.right.kind === 'float') return 'float'
   return 'integer'
 }
 
-/**
- * The bounds a comparison's range test uses.
- *
- * MC's value-check ranges are INCLUSIVE on both ends (verified live
- * against the server) and have no exclusivity flag. So:
- *
- *   - `==` → `[y, y]`
- *   - `<=` → `(-inf, y]`
- *   - `>=` → `[y, +inf)`
- *   - `<`  → `(-inf, y)` — expressed as `[.., y-1]` for integers, and
- *     as `[.., the float just below y]` for floats.
- *   - `>`  → `(y, +inf)` — the mirror image.
- *
- * A strict comparison against a float needs the neighbouring
- * representable value, because the range's upper bound is inclusive.
- */
 interface RangeBounds {
   min?: number
   max?: number
@@ -76,11 +30,6 @@ interface RangeBounds {
 
 /**
  * The float immediately below `value` (in MC's single precision).
- *
- * MC's float providers run in single precision, so the neighbouring
- * value is the next float32 — not the next JS double. `Math.fround`
- * rounds to single precision; stepping down one ULP needs the bit
- * pattern.
  */
 function floatBelow(value: number): number {
   const bits = new Int32Array(1)
@@ -88,6 +37,15 @@ function floatBelow(value: number): number {
   floats[0] = Math.fround(value)
   if (Number.isNaN(floats[0])) return value
   if (floats[0] === Infinity) return Math.fround(3.4028234663852886e38)
+  if (floats[0] === 0) {
+    // Zero is its own case: the bit patterns step from `+0`
+    // (`0x00000000`) straight to NaN, but the next value in IEEE
+    // order is the largest NEGATIVE denormal (`0x80000001`). `−0`
+    // (`0x80000000`) compares equal to `+0`, so it is not the
+    // neighbour. Without this, `x < 0` would also match `x == 0`.
+    bits[0] = 0x80000001
+    return floats[0]
+  }
   // Decrement the magnitude: for negatives the bit pattern grows.
   bits[0] = floats[0] > 0 ? bits[0] - 1 : bits[0] + 1
   return floats[0]
@@ -102,6 +60,13 @@ function floatAbove(value: number): number {
   floats[0] = Math.fround(value)
   if (Number.isNaN(floats[0])) return value
   if (floats[0] === -Infinity) return Math.fround(-3.4028234663852886e38)
+  if (floats[0] === 0) {
+    // The mirror of `floatBelow`'s zero case; the next value above
+    // zero is the smallest positive denormal (`0x00000001`), not
+    // NaN.
+    bits[0] = 1
+    return floats[0]
+  }
   bits[0] = floats[0] > 0 ? bits[0] + 1 : bits[0] - 1
   return floats[0]
 }
@@ -109,11 +74,6 @@ function floatAbove(value: number): number {
 /**
  * The range a comparison tests, given the operator and the value
  * being compared against.
- *
- * `against` is the right-hand operand's CONSTANT value — the bound of
- * the range. A comparison against a non-constant is handled by the
- * caller (its bound is a provider, and a strict comparison against a
- * provider can't be expressed exactly).
  */
 function boundsFor(
   op: ComparisonOp,
@@ -132,24 +92,14 @@ function boundsFor(
       if (kind === 'integer') return { min: against + 1 }
       return { min: floatAbove(against) }
     }
-    // `!=` is the inverse of `==` — handled by the caller (it wraps
-    // the equality test in `inverted`).
+    // `!=` is handled by the caller
     default: return {}
   }
 }
 
-/**
- * Compile a comparison into an `int_value_check` / `float_value_check`
- * predicate.
- *
- * The compared value is the LEFT operand (the RIGHT is the bound). A
- * literal on the left and an expression on the right is swapped, so
- * `5 == x` compares the same way `x == 5` does.
- */
-function compileComparison(node: ComparisonConditionNode): JsonPredicateRef {
+function compileComparison(node: ComparisonConditionNode) {
   const kind = comparisonKind(node)
 
-  // `!=` is `inverted` around the equality test.
   if (node.op === '!=') {
     return {
       type: 'minecraft:inverted',
@@ -159,29 +109,15 @@ function compileComparison(node: ComparisonConditionNode): JsonPredicateRef {
   return compileTest(node, node.op, kind)
 }
 
-/**
- * Compile the range test for a comparison operator.
- *
- * Two shapes, depending on whether the bound is a literal:
- *
- *   - A LITERAL bound → the range's bound is the number itself (a
- *     strict comparison steps to the neighbouring representable
- *     value).
- *   - A COMPUTED bound → the range's bound is a PROVIDER (MC's
- *     ranges accept providers), and a strict comparison is rewritten
- *     so the range stays exact — see `compileComputedTest`.
- */
 function compileTest(
   node: ComparisonConditionNode,
   op: ComparisonOp,
   kind: MathKind,
-): JsonPredicateRef {
+) {
   const { left, right } = node
 
-  // Which side is the bound? A constant side is the bound; the other
-  // side is the value being tested.
-  const rightIsConstant = isConstantNode(right)
-  const leftIsConstant = isConstantNode(left)
+  const rightIsConstant = LiteralNode.is(right)
+  const leftIsConstant = LiteralNode.is(left)
 
   if (!leftIsConstant && !rightIsConstant) {
     return compileComputedTest(node, op, kind)
@@ -213,27 +149,6 @@ function compileTest(
   } as JsonPredicateRef
 }
 
-/**
- * Compile a comparison whose bound is COMPUTED — neither side is a
- * literal.
- *
- * MC's value-check ranges take PROVIDERS as their bounds, so an
- * inclusive comparison against a computed value is exact:
- *
- *   - `==` → `[y, y]`
- *   - `<=` → `(-inf, y]`
- *   - `>=` → `[y, +inf)`
- *
- * A STRICT comparison needs an exclusive bound, and MC's ranges have
- * no exclusivity flag — so the comparison is rewritten:
- *
- *   - Integers: the bound becomes a provider expression — `y - 1` /
- *     `y + 1` — so `x < y` is the range `(-inf, y-1]`, exactly.
- *   - Floats: there's no "the float just below y" provider, so the
- *     VALUE side is rewritten instead — `x < y` ⟺
- *     `floor(x - y) <= -1`. A negative difference floors to at most
- *     -1, a non-negative one to at least 0, so the test is exact.
- */
 function compileComputedTest(
   node: ComparisonConditionNode,
   op: ComparisonOp,
@@ -288,9 +203,6 @@ function compileComputedTest(
   )
 }
 
-/**
- * An `int_value_check` predicate.
- */
 function intCheck(
   value: JsonIntRef,
   test: { min?: JsonIntRef, max?: JsonIntRef },
@@ -302,9 +214,6 @@ function intCheck(
   } as JsonPredicateRef
 }
 
-/**
- * A `float_value_check` predicate.
- */
 function floatCheck(
   value: JsonFloatRef,
   test: { min?: JsonFloatRef, max?: JsonFloatRef },
@@ -316,16 +225,6 @@ function floatCheck(
   } as JsonPredicateRef
 }
 
-/** True iff the node is a literal with a known value. */
-function isConstantNode(node: MathExpressionNode): boolean {
-  return LiteralNode.is(node)
-}
-
-/**
- * An int range bound. MC's int ranges are plain numbers (or int
- * providers) — the exclusive upper bound of a strict comparison is
- * folded into the number itself.
- */
 function toIntRange(bounds: RangeBounds): { min?: number, max?: number } {
   const range: { min?: number, max?: number } = {}
   if (bounds.min !== undefined) range.min = bounds.min
@@ -333,9 +232,6 @@ function toIntRange(bounds: RangeBounds): { min?: number, max?: number } {
   return range
 }
 
-/**
- * A float range bound — same shape, but the bounds are floats.
- */
 function toFloatRange(bounds: RangeBounds): { min?: number, max?: number } {
   const range: { min?: number, max?: number } = {}
   if (bounds.min !== undefined) range.min = Math.fround(bounds.min)
@@ -343,15 +239,6 @@ function toFloatRange(bounds: RangeBounds): { min?: number, max?: number } {
   return range
 }
 
-/**
- * Compile any math condition into an MC predicate.
- *
- * - A comparison → `int_value_check` / `float_value_check` (or
- *   `inverted` around one, for `!=`).
- * - `and(a, b)` → `all_of`.
- * - `or(a, b)` → `any_of`.
- * - `not(a)` → `inverted`.
- */
 export function compileCondition(condition: MathConditionNode): JsonPredicateRef {
   if (ComparisonConditionNode.is(condition)) {
     return compileComparison(condition)
@@ -380,14 +267,7 @@ export function compileCondition(condition: MathConditionNode): JsonPredicateRef
   )
 }
 
-/**
- * The provider family a condition's predicate belongs to — the
- * comparison's kind. Used to pick the `int_value_check` vs
- * `float_value_check` shape at the call site.
- */
 export function conditionKind(condition: MathConditionNode): MathKind {
   if (ComparisonConditionNode.is(condition)) return comparisonKind(condition)
   return 'float'
 }
-
-export type { JsonFloatRef, JsonIntRef }

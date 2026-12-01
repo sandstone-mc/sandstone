@@ -32,9 +32,9 @@ export class ReturnRunCommandNode extends ContainerCommandNode {
    * is inlined.
    *
    * Distinct from `isFlowControl`:
-   *   - `isFlowControl` — set by IfElseTransformationVisitor to preserve early-exit
+   *   - `isFlowControl` - set by IfElseTransformationVisitor to preserve early-exit
    *     semantics for `if/elseIf` chains.
-   *   - `isFunctionBoundary` — set by visitors that wrap a function call in
+   *   - `isFunctionBoundary` - set by visitors that wrap a function call in
    *     `return run function X` to carry X's return value up one level.
    *
    * User-written `returnCmd.run(...)` and `_.return.run(...)` leave both flags
@@ -146,7 +146,7 @@ export class ReturnArgumentsCommand<MACRO extends boolean> extends CommandArgume
       commands,
       (callback: () => void) => {
         node.isSingleExecute = false
-        this.sandstoneCore.insideContext(node, callback, true)
+        this.sandstoneCore.balanceContext(node, callback, true)
         return new FinalCommandOutput(node)
       },
       true,
@@ -185,11 +185,6 @@ export class ReturnCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   get return() {
-    // Pass `this.isMacro` through so `Macro.returnCmd.run.<x>` chains land
-    // in the macro command graph. Without this, the inner ReturnArgumentsCommand
-    // is constructed with isMacro=false and its `.run` proxy forwards to
-    // `this.sandstonePack.commands` (always <false>), silently stripping the
-    // macro flag — even though the outer ReturnCommand was created via Macro.
     const run = new ReturnArgumentsCommand<MACRO>(this.sandstonePack, this.isMacro)
 
     return makeCallable(

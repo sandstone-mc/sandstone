@@ -5,130 +5,18 @@ import { LiteralNode } from '../ast/nodes/leaves'
 import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
 import { MathVisitor } from './MathVisitor'
 
-/**
- * `AlgebraicSimplificationVisitor` — apply safe algebraic identity
- * rewrites that reduce work WITHOUT requiring operands to be
- * constants.
- *
- * Sibling to `ConstantFoldingVisitor`:
- *
- * - **ConstantFoldingVisitor** turns expressions whose value is
- *   statically known into a `LiteralNode`. Operands must be
- *   literals (or foldable via identities) for the result to fold.
- * - **AlgebraicSimplificationVisitor** turns one expression shape
- *   into another equivalent shape — often (but not always) a
- *   literal. The result feeds `ConstantFoldingVisitor` downstream,
- *   which then collapses any literal outputs further.
- *
- * ## Safe rewrites (v1)
- *
- * Binary:
- *   - `sub(0, x)` → `negate(x)`
- *   - `sub(x, x)` → `0`  (structural identity on operands)
- *   - `div(x, x)` → `1`  (structural identity on operands)
- *   - `add(x, negate(x))` → `0`  (and symmetric `add(negate(x), x)`)
- *
- * Unary:
- *   - `negate(negate(x))` → `x`
- *
- * Intentionally omitted (unsafe / unclear win):
- *   - `mul(x, x)` → `pow(x, 2)` — `mul` and `pow` use different
- *     MC evaluation paths; rounding can differ at edges.
- *   - `add(x, x)` → `mul(2, x)` — same reason.
- *   - `sub(x, negate(x))` → `mul(2, x)` — needs careful kind
- *     handling (float result for `sub(float, negate(float))`,
- *     integer-only if both integer).
- *
- * ## Structural identity
- *
- * `x op x` and `x op negate(x)` cases compare operands via
- * `getStructuralKey()` — the same audit-trail key the chain
- * analysis uses. Two nodes are "the same" if their keys match,
- * which means same shape AND same literal value (for literals).
- * Two literals `5` and `5` at different AST positions have
- * distinct structural keys via position-uniqueness, so they don't
- * fold together (correct — they may be semantically independent).
- *
- * ## Pipeline position
- *
- * Runs AFTER `FlattenExpressionChainVisitor` (so LHS-extending
- * chains like `sub(sub(a, b), c)` are already absorbed) and
- * BEFORE `ConstantFoldingVisitor` (so literal results — `0`, `1`,
- * the surviving operand of double-negation — can be folded by
- * the folder's identity rules, and so `add([x, negate(x), 0])`
- * collapses to `add([x])`).
- *
- * ## Fixpoint via recursive `run`
- *
- * The visitor overrides `MathVisitor.run(fn)` to loop until no
- * pass produces any rewrites. A single bottom-up pass only cancels
- * pairs from the inside out — `negate(negate(negate(negate(x))))`
- * folds to `negate(negate(x))` on the first pass and only
- * collapses to `x` after a second. The fixpoint loop keeps
- * iterating until every reachable rewrite has been applied, so
- * the visitor fully reduces arbitrarily-nested identity chains
- * in a single registration.
- *
- * Each pass:
- *   1. Walks every node in `fn.allNodes` (chronological order).
- *   2. After the walk, drains the pass's new orphans from
- *      `fn.allNodes` (the runner's post-pass orphan filter would
- *      see stale references if we didn't).
- *   3. Pushes the pass's fresh replacements onto `fn.allNodes`
- *      (so the chain analysis sees them as roots or transients,
- *      not as orphan ghosts).
- *   4. Stops when a pass produces zero orphans AND zero fresh
- *      replacements — every rewrite reachable from the current
- *      AST has been applied.
- *
- * Fresh replacements are tracked generically (LiteralNode,
- * UnaryOpNode) — not just literals — because `sub(0, x) → negate(x)`
- * produces a fresh unary whose chain-rootedness depends on the
- * rewritten node's position. The chain analysis sorts out roots
- * vs. transients correctly once the fresh node is in `fn.allNodes`.
- */
 export class AlgebraicSimplificationVisitor extends MathVisitor {
-  /** Wrapping nodes absorbed during this run — drained per pass. */
   readonly orphans: Array<BinaryOpNode | AggregateNode | UnaryOpNode> = []
-  /**
-   * Fresh replacements created during this run. Pushed onto
-   * `fn.allNodes` per pass so the chain analysis can classify
-   * them. Includes `UnaryOpNode` (from `sub(0, x) → negate(x)`)
-   * and `LiteralNode` (from `sub(x, x) → 0` etc.).
-   */
   private readonly _freshNodes: Array<LiteralNode | UnaryOpNode> = []
-
-  /**
-   * Set of nodes that are referenced as a child (operand/input)
-   * by some OTHER node in `fn.allNodes`. Such nodes were
-   * "captured" by an enclosing expression at handle-construction
-   * time — replacing them with a new sub-AST would change the
-   * captured value of any handle whose `.node` points at them,
-   * silently mutating downstream computations that read those
-   * handles.
-   *
-   * Recomputed each pass because the AST mutates during rewrites.
-   * Used to gate NON-LITERAL-producing rewrites at captured nodes
-   * (literal-producing rewrites are always safe — literals have
-   * no identity that other code can depend on).
-   */
   private _capturedNodes: Set<MathNode> = new Set()
 
   override run(fn: MathFunctionNode): void {
-    // Fixpoint loop: keep walking until a pass produces no
-    // rewrites. Each pass drains its own orphans and pushes its
-    // own fresh replacements onto `fn.allNodes` so the next pass
-    // sees the up-to-date AST.
     while (true) {
       this._capturedNodes = computeCapturedNodes(fn)
 
       const orphansBefore = this.orphans.length
       const freshBefore = this._freshNodes.length
 
-      // Walk all surviving nodes (post-orphan-filter from prior
-      // passes). Each visit may mutate operands in place; the
-      // return value threads through the parent's in-place
-      // mutation (same pattern as the flattener / constant folder).
       for (const node of fn.allNodes) {
         this.visit(node)
       }
@@ -154,7 +42,6 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
   }
 
   override visitBinaryOpNode(node: BinaryOpNode): MathNode {
-    // Recurse first so deeper rewrites are visible.
     const oldL = node.operands[0]
     const oldR = node.operands[1]
     const newL = this.visit(oldL) as MathExpressionNode
@@ -175,8 +62,6 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
     const oldOperand = node.operand
     const newOperand = this.visit(oldOperand) as MathExpressionNode
     if (newOperand !== oldOperand) {
-      // Operand changed — allocate a fresh node carrying the new
-      // operand and let the caller's in-place mutation wire it in.
       const replacement = new UnaryOpNode(
         node.sandstoneCore,
         node.op,
@@ -190,8 +75,6 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
     const result = this.tryRewriteUnary(node)
     if (result === undefined) return node
     this.orphans.push(node)
-    // `negate(negate(x)) → x` returns an EXISTING operand (already
-    // in `fn.allNodes` from a prior visit) — no fresh tracking.
     if (LiteralNode.is(result) || UnaryOpNode.is(result)) {
       this._freshNodes.push(result)
     }
@@ -215,10 +98,6 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
     }
     return result
   }
-
-  // -------------------------------------------------------------------------
-  // Rewrites
-  // -------------------------------------------------------------------------
 
   private tryRewriteBinary(node: BinaryOpNode): MathExpressionNode | undefined {
     const [a, b] = node.operands
@@ -338,24 +217,6 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
   }
 }
 
-/**
- * Build the set of nodes referenced as a child (operand/input) by
- * some OTHER node in `fn.allNodes`. Such nodes were captured by an
- * enclosing expression at handle-construction time — a downstream
- * handle, aggregate, or binary already read them.
- *
- * Algebraic simplification gates non-literal-producing rewrites on
- * this set: if a captured `sub(0, x)` is rewritten to a fresh
- * `negate(x)`, the handle that held the `sub(0, x)` still points at
- * the OLD (now-orphaned) binary, while the downstream expression
- * that captured the node reads it as the FRESH unary. The two
- * diverge — downstream computations silently see a different value
- * than what the handle was mutated to.
- *
- * Captured-set membership is recomputed each pass because the AST
- * mutates during rewrites (a fresh replacement may itself be
- * captured by a surviving parent).
- */
 function computeCapturedNodes(fn: MathFunctionNode): Set<MathNode> {
   const captured = new Set<MathNode>()
   for (const node of fn.allNodes) {

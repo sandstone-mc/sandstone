@@ -1637,21 +1637,7 @@ export class SandstonePack {
 
   /**
    * Create an MCFunction from a body callback and run the full default
-   * visitor pipeline, returning every compiled resource as a
-   * `Map<relativePath, string>`.
-   *
-   * Acts exactly like `MCFunction(name, callback)` for context purposes
-   * — the callback runs inside the new MCFunction's context, with
-   * `currentMCFunction` set and command emissions going to its body.
-   *
-   * Unlike `save()`, this does NOT touch the filesystem. It runs the
-   * visitor pipeline synchronously. Intended for tests, REPL tooling,
-   * and downstream inspection of Sandstone's output — including the
-   * auto-created child MCFunctions that visitors spawn (e.g. `__if`,
-   * `__loop`,`__switch`, `__sleep`, etc.).
-   *
-   * Binary resources and non-string outputs are skipped — for full
-   * output capture use `save({ dry: true, fileHandler })` instead.
+   * visitor pipeline, returning every compiled resource as a `Map<relativePath, string>`.
    *
    * @example
    * ```ts
@@ -1708,7 +1694,7 @@ export class SandstonePack {
  * `save()`. Exposed so tests, tooling, and downstream pack implementations
  * can run the same compilation steps without re-deriving the order.
  *
- * Order matters — see `pack.ts#save` for the rationale of each group.
+ * Order matters, see `pack.ts#save` for the rationale of each group.
  */
 export function defaultVisitors(pack: SandstonePack) {
   return [
@@ -1748,12 +1734,6 @@ export function defaultVisitors(pack: SandstonePack) {
  * MCFunction instead of the ones that extract to helper MCFunctions +
  * `return run`. Used by `sand run --ts` so a script's if/else/switch/OR
  * blocks don't leak wrapper MCFunctions that the script can't see.
- *
- * Functionally equivalent to `defaultVisitors` for normal MCFs — the
- * inline visitors emit code MC accepts without `return` or helper
- * MCFunctions — but produces different output. Existing test/build
- * snapshots are tied to `defaultVisitors`; this set is for ephemeral
- * scratch use, not for building real packs.
  */
 export function inlineDefaultVisitors(pack: SandstonePack) {
   return [
@@ -1762,7 +1742,7 @@ export function inlineDefaultVisitors(pack: SandstonePack) {
     new InitConstantsVisitor(pack),
     new GenerateLazyMCFunction(pack),
 
-    // Transformation visitors — inline-only variants
+    // Transformation visitors (inline-only variants)
     new LoopTransformationVisitor(pack),
     new InlineSwitchTransformationVisitor(pack),
     new InlineOrTransformationVisitor(pack),

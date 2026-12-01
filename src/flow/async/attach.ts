@@ -33,7 +33,7 @@ export interface AttachOptions {
 }
 
 /**
- * `await attach(...)` — synchronises a `MCFunction`'s continuation to
+ * `await attach(...)` - synchronises a `MCFunction`'s continuation to
  * another `MCFunction`'s active `AwaitNode` at runtime.
  *
  * Implementation notes:
@@ -48,9 +48,7 @@ export interface AttachOptions {
  *     continuation.
  */
 export class AttachClass extends AwaitNode {
-  // `tag` — placeholder command; the actual tick body is emitted by
-  // AttachVisitor. This field exists because AwaitNode is a
-  // ContainerCommandNode and requires a `command` property.
+  // placeholder command; the actual tick body is emitted by AttachVisitor
   command = 'tag' as const
 
   public mcfunction

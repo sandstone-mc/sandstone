@@ -3,20 +3,6 @@ import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { MathReturnNode } from '../ast/nodes/control'
 import { MathAnalysisVisitor } from './MathVisitor'
 
-/**
- * `ReturnHandleVisitor` — walk `_.return(value)`'s value back to its
- * chain root. Returns the root's handle ID (used by the compiler
- * to fold the LAST update on that chain into the result storage),
- * or `null` if the return is unreachable / a literal.
- *
- * Replaces the inline `findReturnHandleName` helper that lived
- * inside `MathChainAnalysisVisitor`. Extracted so the return-handle
- * resolution can be tested / reused independently and doesn't add
- * another responsibility to the chain analysis visitor.
- *
- * **Storage**: result lives in
- * `fn.analyses.get('returnHandle')` as `string | null`.
- */
 export class ReturnHandleVisitor extends MathAnalysisVisitor<string | null> {
   override readonly key = 'returnHandle'
 
@@ -40,10 +26,21 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<string | null> {
   }
 
   /**
-   * Walk a return value via `operands[0]`/`inputs[0]` reverse chain
-   * until reaching a chain root. Returns the root's handle ID, or
-   * null if no chain root is reachable (e.g. a return of a literal
-   * or a RandomNode that isn't bound to a handle).
+   * Walk a return value back to its chain root and return that root's
+   * handle ID — or null if no chain root is reachable (e.g. a return
+   * of a literal).
+   *
+   * The walk mirrors the chain analysis's own: a node that IS a chain
+   * root (a fresh handle's start node — a binary op built by one of
+   * the `math.*` helpers, a conditional) is its own root, so its own
+   * ID is the answer. A node that EXTENDS someone else's chain is
+   * found by walking `operands[0]` / `inputs[0]` back to the root it
+   * extends.
+   *
+   * Checking the node's own ID first is what makes a returned
+   * binary op or conditional resolve: the chain analysis names such
+   * an update after the op ITSELF, while the walk would otherwise
+   * descend into its first operand and name the wrong chain.
    */
   private walkReturn(
     returnValue: unknown,
@@ -62,20 +59,19 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<string | null> {
     const seen = new Set<unknown>()
     while (current && typeof current === 'object' && !seen.has(current)) {
       seen.add(current)
+      // The node's own ID — it is its own chain root.
+      const ownId = rootToId.get(current as MathExpressionNode)
+      if (ownId) return ownId
       const ast = current as {
         operands?: unknown[]
         inputs?: unknown[]
       }
       if (Array.isArray(ast.operands) && ast.operands.length > 0) {
         current = ast.operands[0]
-        const id = rootToId.get(current as MathExpressionNode)
-        if (id) return id
         continue
       }
       if (Array.isArray(ast.inputs) && ast.inputs.length > 0) {
         current = ast.inputs[0]
-        const id = rootToId.get(current as MathExpressionNode)
-        if (id) return id
         continue
       }
       // Leaf — the returned value may itself BE a chain root (a

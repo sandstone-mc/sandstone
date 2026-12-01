@@ -36,7 +36,7 @@ import { TestMCFunctionClass, TestMCFunctionNode } from 'sandstone/test/mcfuncti
  *
  * `value` may arrive pre-parsed from `getVanillaResource`; in that case the
  * JSON parse is skipped. Returns silently if the value doesn't fit the sink
- * — the caller can still use the returned value directly.
+ * (the caller can still use the returned value directly).
  */
 function assignToResource(resource: ResourceClass, value: ArrayBuffer | Buffer | string | object): void {
   const target = resource as unknown as Record<string, unknown>
@@ -74,12 +74,7 @@ const TextEncodersSet = new Set(['ascii', 'utf8', 'utf-8', 'utf16le', 'utf-16le'
 
 export class SandstoneCore {
   /**
-   * Stateless helpers that coalesce any of `Promise<Blob | ArrayBuffer | Buffer> | Blob | ArrayBuffer | Buffer`
-   * into the advertised shape. Awaited internally, so callers receive a resolved
-   * value of the named type — never a `Promise`.
-   *
-   * Mirror the `Objective.create` / `Objective.get` access pattern on the pack:
-   * `Binary.asArrayBuffer(...)`, `Binary.asLegacyBuffer(...)`, `Binary.asBlob(...)`.
+   * Coalesce any of `Promise<Blob | ArrayBuffer | Buffer> | Blob | ArrayBuffer | Buffer` into another shape.
    */
   Binary = {
     /** Resolve any binary blob into an `ArrayBuffer`. */
@@ -89,7 +84,6 @@ export class SandstoneCore {
       const value = await input
       if (value instanceof ArrayBuffer) return value
       if (value instanceof Blob) return await value.arrayBuffer()
-      // Buffer — slice the underlying memory so the result respects byteOffset/byteLength.
       return new Uint8Array(value).buffer
     },
 
@@ -100,7 +94,6 @@ export class SandstoneCore {
       const value = await input
       if (Buffer.isBuffer(value)) return value
       if (value instanceof ArrayBuffer) return Buffer.from(value)
-      // Blob
       return Buffer.from(await value.arrayBuffer())
     },
 
@@ -111,7 +104,6 @@ export class SandstoneCore {
       const value = await input
       if (value instanceof Blob) return value
       if (value instanceof ArrayBuffer) return new Blob([value])
-      // Buffer — slice the underlying ArrayBuffer so Blob sees the active range, not the wider pool.
       return new Blob([new Uint8Array(value).buffer])
     },
   }
@@ -121,7 +113,7 @@ export class SandstoneCore {
 
   mcfunctionStack: (MCFunctionNode | TestMCFunctionNode)[]
 
-  /** Math DSL container stack — top is the active `MathContainerNode` (a `MathFunctionNode` for top-level). */
+  /** Math DSL container stack */
   mathStack: MathContainerNode[] = []
 
   /**
@@ -274,9 +266,6 @@ export class SandstoneCore {
 
     return node as never
   }
-
-  insideContext: MCFunctionNode['insideContext'] = (...args) =>
-    this.getCurrentMCFunctionOrThrow().insideContext(...args)
 
   /** See `MCFunctionNode.balanceContext`. */
   balanceContext: MCFunctionNode['balanceContext'] = (...args) =>

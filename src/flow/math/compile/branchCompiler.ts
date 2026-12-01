@@ -20,129 +20,28 @@ import {
   MathSwitchNode,
 } from '../ast/nodes/control'
 import { compileCondition } from './conditionCompiler'
-import { compileFloatProvider, compileIntProvider } from './mathProviderCompiler'
+import { compileFloatProvider, compileIntProvider, MathProviderJson } from './mathProviderCompiler'
 import { NBTPrimitive } from '../../../variables/nbt/NBTs'
 import type { MathCaseValue } from '../ast/nodes/control'
 
 /**
- * Compile a math block's control flow into a single number provider.
- *
- * MC's providers can't branch on a computed value — but they CAN
- * branch on a PREDICATE, and the predicates that fit a numeric test
- * (`minecraft:int_value_check` / `minecraft:float_value_check`)
- * evaluate their `value` as a provider. So a branch becomes:
- *
- *   - an `if` / `elseIf` / `else` chain → nested `conditional`
- *     providers (MC's `context_*_provider`'s `conditional` shape:
- *     `{condition, on_true, on_false}`), and
- *   - a `switch` / `case` → a `number_dispatcher`
- *     (`{cases: [{condition, value}], default}`).
- *
- * The whole control flow collapses into ONE provider, so the block's
- * result is a single value like any other — MC evaluates the
- * predicate and the matching branch lazily, at read time.
- *
- * ## The model
- *
- * A math block's body is a sequence of statements, and the block's
- * result is "the value of the first branch whose condition holds".
- * That is exactly the semantics of a straight-line sequence of early
- * returns, and it lowers to nested `conditional` providers:
- *
- * ```ts
- * _.if(c1, () => { _.return(v1) })
- *   .elseIf(c2, () => { _.return(v2) })
- *   .else(() => { _.return(v3) })
- * ```
- *
- * → `conditional(c1, v1, conditional(c2, v2, v3))` — the first
- * condition that holds wins.
- *
- * **Every path must produce a value.** The end of the block is not
- * one: a chain whose false path reaches the end — an `if` with no
- * `else`, an `elseIf` chain with no final `else`, a `switch` with no
- * `default` — is a compile error, not a silent zero. A zero would
- * hand the caller a number nobody chose, and the block's result would
- * quietly differ from what the source says.
- *
- * The rules, in full:
- *
- *   - A branch WITH a `_.return(...)` is **terminal**: its value is
- *     the returned expression, and the flow after it is not
- *     evaluated.
- *   - A branch WITHOUT a return but WITH a nested branch contributes
- *     the nested branch's value (the nested branch's own false path
- *     continues past the enclosing branch).
- *   - A branch with NEITHER contributes nothing: its body doesn't
- *     affect the result, so the condition is dropped and the flow
- *     continues as if the branch weren't there.
- *   - An `if` chain's false path moves to the next clause; an `else`
- *     clause is the chain's fallback, and a chain without an `else`
- *     continues into whatever follows the chain — the next branch
- *     structure, or the end of the block (a compile error).
- *   - Straight-line code that follows a branch can never affect the
- *     result — the branch's `else` (or the next structure) already
- *     covers the path that reaches the end. Such a chain update is a
- *     dead store, and the plan builder drops it.
- *
- * ## Branch values are snapshots
- *
- * A branch's value is the expression captured by its `_.return(...)`
- * — the handle's node AT THAT MOMENT. Compiling it directly (not
- * through the chain-read substitution) inlines the whole chain from
- * its root, so the branch's provider is self-contained: it doesn't
- * depend on a chain update having run first.
- *
- * That also means a branch's value sees the chain state as of the
- * branch, not as of the end of the block — the snapshot is the point.
- */
-
-/**
- * A compiled provider — either numeric family. The concrete family
- * follows the block's kind, so the two never mix in one tree.
- */
-type CompiledProvider = JsonContextFloatProvider | JsonContextIntProvider
-
-/**
- * The end of the block — a path that reaches it has NO value.
- *
- * Every path through the block's control flow must produce one, so
- * this is never a valid provider: a branch that leaves a path
- * uncovered (an `if` with no `else`, a switch with no `default`) is a
- * compile error, not a silent zero. Falling through to a zero would
- * hand the caller a number nobody chose — the block's result would
- * quietly differ from what the source says.
+ * A full branch path that reaches no valuable statement, causes a compile error.
  */
 const NO_VALUE = Symbol('math-no-value')
 
-/**
- * What follows a branch: the next branch structure's value, or
- * {@link NO_VALUE} when the block ends there.
- */
-type Continuation = CompiledProvider | typeof NO_VALUE
+type Continuation = MathProviderJson | typeof NO_VALUE
 
-/**
- * A branch body — an `if` / `elseIf` / `else` clause, or a switch
- * case. Both hold their statements in `body`.
- */
 interface BranchBody {
   body: MathNode[]
   sandstoneCore: SandstoneCore
 }
 
-/**
- * A branch structure in a math body — an if-chain or a switch.
- */
 type BranchStructure = MathIfNode | MathSwitchNode
 
-/**
- * Compile a value into the given numeric context, bridging a kind
- * mismatch with MC's `from_int` / `from_float`.
- */
 function compileValue(
   value: MathExpressionNode,
   kind: MathKind,
-): CompiledProvider {
+): MathProviderJson {
   const coerced = value.kind === kind
     ? value
     : new ConversionNode(value.sandstoneCore, value, kind)
@@ -151,13 +50,6 @@ function compileValue(
     : compileFloatProvider(coerced)
 }
 
-/**
- * The branch structures a math function's body holds — the if-chains
- * and switches, in the order they appear.
- *
- * Only the DIRECT children of the body count: a branch nested inside
- * another branch belongs to that branch, not to the block.
- */
 export function findBranches(fn: MathFunctionNode): BranchStructure[] {
   const branches: BranchStructure[] = []
   for (const node of fn.body) {
@@ -168,38 +60,23 @@ export function findBranches(fn: MathFunctionNode): BranchStructure[] {
 }
 
 /**
- * Compile a math function's control flow into ONE provider.
- *
- * Returns `undefined` when the function has no branch structure —
- * the block's result then comes from its straight-line chain.
+ * Returns `undefined` when the function has no branch structure.
  */
 export function compileBranchResult(
   fn: MathFunctionNode,
   kind: MathKind,
   field?: string,
-): CompiledProvider | undefined {
+): MathProviderJson | undefined {
   const branches = findBranches(fn)
   if (branches.length === 0) return undefined
 
-  // Fold the structures from the last one backwards: each structure's
-  // FALSE path continues into the next one, so the first structure
-  // whose condition holds wins — the semantics of a straight-line
-  // sequence of early returns.
-  //
-  // The block's END is the last structure's false path — and it has
-  // no value. A structure that leaves its false path uncovered throws
-  // (see `NO_VALUE`).
   let result: Continuation = NO_VALUE
   for (let i = branches.length - 1; i >= 0; i--) {
     result = compileStructure(branches[i], kind, result, field)
   }
-  return result as CompiledProvider
+  return result as MathProviderJson
 }
 
-/**
- * Compile one branch structure — an if-chain or a switch — with
- * `continuation` as the value of its false path.
- */
 function compileStructure(
   structure: BranchStructure,
   kind: MathKind,
@@ -211,13 +88,6 @@ function compileStructure(
     : compileSwitch(structure, kind, continuation, field)
 }
 
-/**
- * Compile an `if` / `elseIf` / `else` chain into nested `conditional`
- * providers.
- *
- * The chain is built from the tail backwards: the last clause is the
- * innermost `on_false`, and each clause wraps the rest.
- */
 export function compileIfChain(
   head: MathIfNode,
   kind: MathKind,
@@ -327,20 +197,14 @@ export function compileIfChain(
 /**
  * Compile a `switch` / `case` into a `number_dispatcher`.
  *
- * Each static case tests the dispatch value against the case's value
- * (`[v, v]` — an exact match); each condition case uses the
- * condition its callback returned; the default case (if any) becomes
- * the dispatcher's `default`.
- *
- * MC tests the cases in order and uses the first that passes — the
- * same "first match wins" rule the if-chain follows.
+ * MC tests the cases in order and uses the first that passes.
  */
 export function compileSwitch(
   node: MathSwitchNode,
   kind: MathKind,
   continuation: Continuation,
   field?: string,
-): Continuation {
+) {
   // The dispatch value is a handle (or an expression) — the provider
   // needs the expression it wraps.
   const dispatch = (node.dispatchValue as { node?: MathExpressionNode }).node
@@ -366,6 +230,7 @@ export function compileSwitch(
     )
   }
 
+  // TODO: Types
   const cases: Array<{ condition: unknown, value: unknown }> = []
 
   for (const staticCase of node.staticCases) {
@@ -403,12 +268,11 @@ export function compileSwitch(
     default: defaultProvider,
   }
 
-  return dispatcher as unknown as CompiledProvider
+  return dispatcher as unknown as Continuation
 }
 
 /**
- * The value a branch contributes — or `undefined` when the branch
- * contributes NOTHING.
+ * The value a branch contributes or `undefined` when the branch contributes nothing.
  *
  * A branch contributes:
  *
@@ -429,7 +293,7 @@ function clauseValue(
   kind: MathKind,
   continuation: Continuation,
   field?: string,
-): CompiledProvider | undefined {
+): MathProviderJson | undefined {
   const returns = clause.body.filter((n) => MathReturnNode.is(n))
   if (returns.length > 1) {
     throw new Error(
@@ -441,32 +305,20 @@ function clauseValue(
     return compileReturnValue((returns[0] as MathReturnNode).value, kind, field)
   }
 
-  // No return — the branch's value comes from a nested branch
-  // structure, if it has one.
   const nested = clause.body.filter((n) => MathIfNode.is(n) || MathSwitchNode.is(n))
   if (nested.length === 0) return undefined
-  // Several nested structures in one branch: fold them like the top
-  // level — the first one that matches wins.
   let result: Continuation = continuation
   for (let i = nested.length - 1; i >= 0; i--) {
     result = compileStructure(nested[i], kind, result, field)
   }
-  return result as CompiledProvider
+  return result as MathProviderJson
 }
 
-/**
- * Compile a branch's returned value.
- *
- * A SCALAR block returns a single expression. A RECORD block returns
- * a record of expressions — one per output field — and the branch is
- * compiled ONCE PER FIELD, so this picks the field's own expression
- * out of the returned record.
- */
 function compileReturnValue(
   value: unknown,
   kind: MathKind,
   field?: string,
-): CompiledProvider {
+): MathProviderJson {
   if (value === null || typeof value !== 'object') {
     throw new Error('Math: a branch must return a value.')
   }
@@ -479,7 +331,6 @@ function compileReturnValue(
     }
     return compileValue(value as MathExpressionNode, kind)
   }
-  // A record return — take this field's expression out of it.
   const record = value as Record<string, unknown>
   const fieldValue = record[field]
   if (fieldValue === undefined) {
@@ -496,12 +347,6 @@ function compileReturnValue(
   return compileValue(fieldValue as MathExpressionNode, kind)
 }
 
-/**
- * A constant bound in the given numeric context.
- *
- * The integer context truncates a fractional value toward zero —
- * the same rule MC's `from_float` bridge applies.
- */
 function constantBound(
   value: number,
   kind: MathKind,
@@ -510,13 +355,6 @@ function constantBound(
   return bound
 }
 
-/**
- * The bound a static case compares the dispatch value against.
- *
- * A case's value is a literal, an NBT numeric primitive, or a handle
- * — either way it compiles to a provider in the dispatcher's context,
- * and the range's bounds accept providers.
- */
 function compileCaseBound(
   caseValue: MathCaseValue,
   kind: MathKind,
@@ -525,9 +363,6 @@ function compileCaseBound(
     return constantBound(caseValue, kind)
   }
   if (caseValue instanceof NBTPrimitive) {
-    // An NBT primitive carries its number — `NBT.int(3)` is the
-    // integer 3. In the integer context a float value is truncated
-    // toward zero, exactly like MC's `from_float`.
     return constantBound(Number(caseValue.value), kind)
   }
   const node = caseValue.node

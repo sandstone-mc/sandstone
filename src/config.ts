@@ -129,7 +129,7 @@ export type BeforeAllLocal = {
   // The entrypoint module path as declared in `package.json#module`.
   entrypoint: string
 
-  // Resolved destinations (mutable — scripts can reroute)
+  // Resolved destinations
   worldName: string | undefined
   root: boolean | undefined
   clientPath: string | undefined
@@ -403,7 +403,7 @@ export interface SandstoneConfig {
      * Overrides each `PackType`'s `archiveOutput` default.
      * - `true` forces every pack to export as a `.zip` archive.
      * - `false` forces every pack to export as a folder.
-     * - `undefined` (default) uses the `archiveOutput` value the pack was constructed with — `false` for `DataPack`, `true` for `ResourcePack`.
+     * - `undefined` (default) uses the `archiveOutput` value the pack was constructed with (`false` for `DataPack`, `true` for `ResourcePack`).
      */
     exportZips?: boolean
   }

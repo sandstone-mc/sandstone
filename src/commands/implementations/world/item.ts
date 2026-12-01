@@ -18,17 +18,6 @@ export class ItemCommandNode extends CommandNode {
   command = 'item' as const
 }
 
-/**
- * A slot source for the `/item` and `/execute if items/slots` commands.
- *
- * Accepts:
- * - String shorthand slot ranges (e.g. `armor.chest`, `container.*`).
- * - A reference to a registered slot source resource (`namespace:path`).
- * - A `SlotSourceClass` instance.
- * - A `#namespace:path` slot source tag reference.
- *
- * Inline slot source JSON is not supported — use a `SlotSourceClass` instead.
- */
 export type ItemSlotSource =
   | ContainerSlotSelector
   | EntitySlotSelector

@@ -110,10 +110,8 @@ export abstract class CommandArguments<
   }
 
   /**
-   * Enforce the `testExclusive` flag — throw if a `testExclusive` node
-   * would commit outside a `TestMCFunctionClass` context. Subclasses
-   * overriding `finalCommand` should call this on the node they're about
-   * to commit so the gate still runs.
+   * Throws if a `testExclusive` node would commit outside a `TestMCFunctionClass`.
+   * Subclasses overriding `finalCommand` must call this so the gate still runs.
    *
    * @internal
    */

@@ -333,21 +333,11 @@ export class DataModifyValuesCommand<MACRO extends boolean> extends CommandArgum
   value = (value: Macroable<NBTObject, MACRO>) => this.finalCommand(['value', nbtResolver(value)])
 }
 
-/**
- * `data modify <target> compute` — selects the target context (`default` /
- * `block <pos>` / `entity <target>`), then picks integer / float on the
- * returned chain.
- */
 export class DataModifyComputeCommand<MACRO extends boolean> extends CommandArguments {
-  /**
-   * `compute default` — only common arguments (position, `this` entity) in scope.
-   */
   default = (): DataModifyComputeContext<MACRO> =>
     this.subCommand(['default'], DataModifyComputeContext<MACRO>, false)
 
   /**
-   * `compute block <pos>` — binds the `command_compute_position` context.
-   *
    * @param pos Block position whose context is bound to the provider.
    */
   block = (
@@ -356,8 +346,6 @@ export class DataModifyComputeCommand<MACRO extends boolean> extends CommandArgu
     this.subCommand(['block', coordinatesParser(pos)], DataModifyComputeContext<MACRO>, false)
 
   /**
-   * `compute entity <target>` — binds the `command_compute_entity` context.
-   *
    * @param entity Selector for the entity whose context is bound to the provider.
    */
   entity = <T extends string>(
@@ -366,10 +354,6 @@ export class DataModifyComputeCommand<MACRO extends boolean> extends CommandArgu
     this.subCommand(['entity', targetParser(entity)], DataModifyComputeContext<MACRO>, false)
 }
 
-/**
- * `data modify <target> compute <context>` — picks integer or float provider
- * kind for the final command.
- */
 export class DataModifyComputeContext<MACRO extends boolean> extends CommandArguments {
   /**
    * Modify with the value of an `minecraft:context_int_provider`.
@@ -386,8 +370,7 @@ export class DataModifyComputeContext<MACRO extends boolean> extends CommandArgu
     this.finalCommand(['integer', integerNumberProviderArgument(this.sandstoneCore, provider)])
 
   /**
-   * Modify with the value of an `minecraft:context_float_provider`. No scale
-   * modifier — `/data compute` is provider-only.
+   * Modify with the value of an `minecraft:context_float_provider`.
    *
    * @example
    * ```ts

@@ -103,7 +103,7 @@ export class ScheduleCommand<MACRO extends boolean> extends CommandArguments<typ
     // A callback has been given
     if (typeof func === 'function') {
       console.log('hello!')
-      this.sandstoneCore.insideContext(node, func as () => void | Promise<void>, false)
+      this.sandstoneCore.balanceContext(node, func as () => void | Promise<void>, false)
       return this.finalCommand(['function', undefined, delay, type], node)
     }
 

@@ -139,12 +139,6 @@ export function ensureLiveMC() {
 
 /**
  * Stop the daemon this process started.
- *
- * The teardown cannot live in `process.on('exit')`: Bun's test runner
- * tears the process down without ever firing the `exit` event (neither
- * `exit` nor `beforeExit` fire under `bun test`), so the daemon — and
- * with it the MC server holding the world lock — used to survive the
- * test run. `afterAll` is the only teardown hook that reliably runs.
  */
 async function stopDaemon(): Promise<void> {
   const proc = daemonProc
@@ -168,10 +162,7 @@ async function stopDaemon(): Promise<void> {
 /**
  * Call this at the bottom of `index.test.ts` (after every
  * `register*Tests()` call) to signal that all tests are registered
- * and the run can start. Replaces the old `expectedCount` mechanic —
- * the grace timer / count-watching is fragile under Bun's
- * concurrent runner (N>20 tests queue up and never register before
- * the timer fires). Explicit start is reliable.
+ * and the run can start.
  */
 export function startTests() {
   if (runStarted) return
@@ -206,10 +197,6 @@ export function registerTest(name: string, buildCb: (create: CreateFn, pack: San
       description: options?.description,
       optional: options?.optional,
     })
-
-    // Run start is driven exclusively by `startTests()` from
-    // `index.test.ts` — the auto-start heuristic (count vs
-    // expectedTotal) was fragile and now obsolete.
   })
 
   return promise
@@ -243,10 +230,6 @@ export function test(
 async function startDaemon() {
   await ensureTestingPackDir()
 
-  // Mirror the template's host config (`sandstone-template/sandstone.config.ts`)
-  // — integrated host with packtest disabled + the additionalMods jar.
-  // Passed via CLI args instead of a `sandstone.config.ts` so the
-  // test project doesn't need its own config file.
   const hostConfig = JSON.stringify(INTEGRATED_HOST_CONFIG)
 
   const proc = Bun.spawn([
@@ -408,8 +391,8 @@ async function finishRun() {
         const created = pack.Test.tests.size - sizeBefore
         if (created !== 1) {
           const message = created === 0
-            ? `Test was ignored: buildCb did not register any Test.create() call — expected exactly 1, got 0.`
-            : `Test was ignored: buildCb registered ${created} TestMCFunctions — expected exactly 1.`
+            ? `Test was ignored: buildCb did not register any Test.create() call - expected exactly 1, got 0.`
+            : `Test was ignored: buildCb registered ${created} TestMCFunctions - expected exactly 1.`
           console.log(chalk`{red [test failed]}`, name, message)
           entry.resolve({
             buildSucceeded: false,

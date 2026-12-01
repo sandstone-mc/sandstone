@@ -8,7 +8,7 @@ import { SleepClass } from './sleep'
 const UNTIL_CHILD_NAME = '__until'
 
 /**
- * `await until(condition, pollRate)` — pauses execution until the condition
+ * `await until(condition, pollRate)` - pauses execution until the condition
  * is met, re-checking at `pollRate` intervals. Built on top of `SleepClass`
  * via `_.if(...).else(...)`:
  *
@@ -24,10 +24,6 @@ const UNTIL_CHILD_NAME = '__until'
  *     applies between subsequent polls.
  */
 export class UntilClass extends AwaitNode {
-  // `return` command — emits `return run function __until/_poller` so the
-  // continuation's return value (if any) propagates back out of the
-  // caller. The poller is invoked synchronously via `function`, no
-  // `schedule` prefix and no async-timer setup on the caller side.
   command = 'return'
 
   /** @internal */
@@ -79,9 +75,7 @@ export class UntilClass extends AwaitNode {
 
     const baseName = `${currentFunction.resource.path.slice(2).join('/')}/${UNTIL_CHILD_NAME}`
 
-    // Continuation: receives whatever commands follow the `await until(...)`
-    // call. asyncContext so user code can itself await — only if the
-    // enclosing MCFunction has asyncContext.
+    // Receives whatever commands follow the `await until(...)` call
     this.continuation = core.pack.MCFunction(
       `${baseName}/_continuation`,
       () => {},
@@ -105,9 +99,6 @@ export class UntilClass extends AwaitNode {
             this.continuation()
           })
           .else(() => {
-            // Reuse SleepClass — its mcfunction (`<poller>/__sleep`) is
-            // what runs after the poll delay. Inject a re-poll into its
-            // body so the loop keeps going until the condition is met.
             const sleep = new SleepClass(core, this.pollRate, false)
             this.sleepClass = sleep
             sleep.mcfunction.node.body.push(
@@ -135,10 +126,6 @@ export class UntilClass extends AwaitNode {
 
     currentFunction.enterContext(this)
 
-    // The continuation is what the caller resumes into after the poller
-    // returns. We don't actually need it to be the active context — the
-    // poller calls it directly when the condition is true — but track it
-    // so it survives save() and is serialized.
     this.mcfunction = this.continuation
 
     core.awaitNodes.add(this)

@@ -11,19 +11,6 @@ import type { NBTAllArrays, NBTAllNumbers, NBTAllValues, NBTString } from './nbt
 import { NBTAnyValue, NBTClass, NBTInt, NBTIntArray, NBTPrimitive } from './nbt'
 import { Score } from './Score'
 
-/**
- * Single AST node that wraps every command produced by `ResolveNBT`.
- *
- * While `_resolveNBT` runs we push this node onto the current MCFunction's
- * `contextStack` (via `enterContext(this, addNode=true)`), so the
- * `data modify` / `execute store` commands it emits commit into our body
- * instead of escaping into the caller's MCFunction body. After the resolve
- * we `exitContext()` and the node — already added to the parent context's
- * body — serializes as one block of lines when `getValue()` runs.
- *
- * Modelled on `ExecuteCommandNode` / `FlowClauseNode`: a `ContainerCommandNode`
- * whose `command` field reflects the first command in its body.
- */
 export class ResolveNBTNode extends ContainerCommandNode {
   dataPoint: DataPointClass<'storage'>
 

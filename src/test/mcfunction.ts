@@ -95,39 +95,7 @@ export class TestMCFunctionNode extends ContainerNode implements ResourceNode {
   }
 
   /**
-   * Switch the current context to the given node, run the given function, and switch back to the original context.
-   * Also adds the node to the body of the current context, except if addNode is False.
-   *
-   * @param node The node to switch to.
-   * @param callback The function to run.
-   * @param addNode Whether to add the node to the body of the current context.
-   *
-   * @return The previously active context.
-   * @throws Error if there is no previous context.
-   * 
-   * @internal
-   */
-  insideContext = (node: ContainerNode | ContainerCommandNode, callback: () => void, addNode: boolean = true) => {
-    this.enterContext(node, addNode)
-    callback()
-    return this.exitContext()
-  }
-
-  /**
-   * Enters `node`'s context, runs `callback`, then pops the entire stack
-   * back to the pre-enter depth (not just one level).
-   *
-   * Use this when the callback may contain awaits — `_.await.until(...)`
-   * inside the callback calls `enterContext(this=UntilClass)` and never
-   * pops itself, so a single `exitContext()` here would leave the await's
-   * `UntilClass` (or the wrapper `ExecuteCommandNode` it was nested
-   * inside) on the stack, causing subsequent commands to commit to the
-   * wrong body.
-   *
-   * Mirrors the `while (length > preDepth) exit()` pattern that
-   * `FlowClauseNode.append` and the various flow-node constructors
-   * already use for the same reason (see CLAUDE.md "MCFunction Context
-   * System"). Prefer calling this over open-coding the while-loop.
+   * Enters `node`'s context, runs `callback`, then pops the entire stack back to the pre-enter depth.
    * 
    * @internal
    */
@@ -180,15 +148,7 @@ export class TestMCFunctionNode extends ContainerNode implements ResourceNode {
    */
   currentIndex: number = 0
 
-  /**
-   * Test MCFunctions always use the inline flow transform visitors —
-   * PackTest's per-test result tracking forbids the helper MCFunctions
-   * + `return run` shape that the main `IfElseTransformationVisitor`
-   * produces. Set by construction so the inline visitors fire without
-   * the caller needing to flag it.
-   *
-   * @internal
-   */
+  /** @internal */
   useInlineTransforms = true
 
   throwableStack: Map<string, { trace: CommandStackFrame, command: string, line: number}> = new Map()
@@ -279,11 +239,13 @@ export class _RawTestMCFunctionClass extends CallableResourceClass<TestMCFunctio
    */
   readonly sourceFile: string | undefined
 
-  /** Line where `Test.create(...)` was invoked — used by `sand test` as a
-   *  fallback `build_trace` when a runtime failure can't be tied to a
-   *  specific source line (e.g. the failure was caused by a Java
-   *  exception thrown from inside PackTest rather than by a `fail`
-   *  command in the user's code). */
+  /** 
+   * Line where `Test.create(...)` was invoked. Used by `sand test` as a
+   * fallback `build_trace` when a runtime failure can't be tied to a
+   * specific source line (e.g. the failure was caused by a Java
+   * exception thrown from inside PackTest rather than by a `fail`
+   * command in the user's code).
+   */
   readonly sourceLine: number | undefined
 
   /** Column where `Test.create(...)` was invoked. */
@@ -413,7 +375,7 @@ export class _RawTestMCFunctionClass extends CallableResourceClass<TestMCFunctio
       }
     } else {
       this.core.enterMCFunction(this)
-      this.core.insideContext(this.node, contents[0], false)
+      this.core.balanceContext(this.node, contents[0], false)
       this.core.exitMCFunction()
     }
   }
@@ -435,7 +397,7 @@ export class _RawTestMCFunctionClass extends CallableResourceClass<TestMCFunctio
       }
     } else {
       this.core.enterMCFunction(fake)
-      this.core.insideContext(fake.node, contents[0], false)
+      this.core.balanceContext(fake.node, contents[0], false)
       this.core.exitMCFunction()
       fake.generate()
       this.node.body.unshift(...fake.node.body)
@@ -459,7 +421,7 @@ export class _RawTestMCFunctionClass extends CallableResourceClass<TestMCFunctio
       }
     } else {
       this.core.enterMCFunction(fake)
-      this.core.insideContext(fake.node, contents[0], false)
+      this.core.balanceContext(fake.node, contents[0], false)
       this.core.exitMCFunction()
       fake.generate()
       fullBody.push(...fake.node.body)

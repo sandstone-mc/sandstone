@@ -9,7 +9,7 @@ import { TestMCFunctionNode } from 'sandstone/test';
 const WITH_CHILD_NAME = '__with_macro'
 
 /**
- * `_.with(env, callback)` — runs the callback in a context where the given
+ * `_.with(env, callback)` - runs the callback in a context where the given
  * `MacroArgument`s become macro parameters inside a child MCFunction.
  *
  * `_.with(env)` is the callback-less form: see `withCommands` below.
@@ -59,9 +59,8 @@ export class WithClass extends ContainerCommandNode {
   /**
    * The MCFunction currently containing this WithClass. Updated by
    * `MCFunctionNode.claimNodes()` after `ContainerCommandsToMCFunctionVisitor`
-   * extracts an enclosing execute's body into a new wrapper — without
-   * the update, `withClass.hostFunction` (captured at construction) would
-   * still point at the original caller MCFunction.
+   * extracts an enclosing execute's body into a new wrapper. Otherwise `withClass.hostFunction`
+   * (captured at construction) would still point at the original caller MCFunction.
    */
   public containingMCFunction: TestMCFunctionNode | MCFunctionNode | null = null
 
@@ -178,10 +177,9 @@ export class WithClass extends ContainerCommandNode {
     // WithClass serializes as `function <name> with storage ...`.
     //
     // `mcfunction()` appended the `data.modify` prep and the
-    // FunctionCommandNode to the END of the current context's body —
-    // after `this`. To get the correct order (`data.modify` THEN the
-    // function call), move `this` from its current position to just
-    // after the prep.
+    // FunctionCommandNode to the END of the current context's body.
+    // To get the correct order (`data.modify` THEN the function call),
+    // move `this` from its current position to just after the prep.
     //
     // Use the current context (top of contextStack), not the parent
     // MCFunction body, because `_.with` may be nested inside an execute
@@ -201,7 +199,7 @@ export class WithClass extends ContainerCommandNode {
       if (fnCmdIdx !== -1) {
         // Remove the FunctionCommandNode (we've absorbed its args).
         parentBody.splice(fnCmdIdx, 1)
-        // Move `this` to right after the data.modify prep — i.e. to the
+        // Move `this` to right after the data.modify prep, i.e. to the
         // position the FunctionCommandNode used to occupy (minus 1 for
         // the splice), so the body becomes [..., prep..., this (→ call)].
         parentBody.splice(myIndex, 1)
@@ -212,7 +210,7 @@ export class WithClass extends ContainerCommandNode {
 }
 
 /**
- * Callback-less `_.with(env)` — returns a `SandstoneCommands<true>` proxy
+ * Callback-less `_.with(env)` - returns a `SandstoneCommands<true>` proxy
  * whose first accessed command becomes the body of the child macro
  * MCFunction. Equivalent to passing that single command as the callback:
  *
@@ -223,14 +221,10 @@ export class WithClass extends ContainerCommandNode {
  * ```
  */
 export function withCommands(core: SandstoneCore, env: MacroArgument[]): SandstoneCommands<true> {
-  // Route through `macroCommands` so the commands inside the child function
-  // carry `isMacro: true` — the body always runs in a macro context.
   const commandsSource = core.pack.macroCommands as any
 
   return new Proxy(commandsSource, {
     get: (target, p, receiver) => {
-      // Don't create a WithClass for incidental probes (util.inspect,
-      // `then` on await, etc.) — only for real command accesses.
       if (typeof p === 'symbol' || !(p in target)) {
         return Reflect.get(target, p, receiver)
       }

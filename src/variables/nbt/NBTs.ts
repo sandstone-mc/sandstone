@@ -20,74 +20,53 @@ export class NBTPrimitive<Unit extends string, V extends number | bigint = numbe
     this.unit = unit
   }
 
-  /**
-   * @internal
-   */
+  /** @internal */
   toJSON() {
-    // `bigint` isn't JSON-serializable — `JSON.stringify` throws on it.
-    // Longs are the only bigint-backed primitive; convert back to a
-    // plain number so their JSON shape is unchanged from before longs
-    // became bigint-backed.
     return typeof this.value === 'bigint' ? Number(this.value) : this.value
   }
 
   [util.inspect.custom] = () => `${this.value}${this.unit}`
 }
 
-/**
- * Format a JavaScript `number` as Java's `Float.toString` would —
- * shortest unique decimal within the
- * `[-10^7, -10^-3] ∪ [10^-3, 10^7]` range, scientific (`E`)
- * notation outside it.
- *
- * MC's parser round-trips through single-precision float, so any
- * extra JS-double digits are noise (e.g. `1.0750000476837158f`
- * parses to the same float as `1.075f`). This helper keeps the
- * SNBT byte-identical to what a hand-written `1.075f` would
- * produce — important for the CLI's incremental-cache hash and
- * for diff-readability of generated commands.
- *
- * Edge cases mirror Java:
- *   - `0` / `-0` → `0.0` / `-0.0`
- *   - `Infinity` → `Infinity`; `-Infinity` → `-Infinity`; `NaN` → `NaN`
- *   - integer values in the decimal range retain a trailing `.0`
- *     (Java does this; matches hand-written `21.0f`).
- *
- * NOTE: Bun's `Math.fround()` is broken — it returns the input
- * unchanged for some values. We route the round through a
- * `Float32Array` (write side correctly narrows to float32; the
- * resulting JS number is a float32-precision value stored as a
- * 64-bit double, which `toPrecision(7)` then renders as Java's
- * 7-significant-digit form).
- */
 function javaFloatToString(value: number): string {
   if (Number.isNaN(value)) return 'NaN'
   if (value === Infinity) return 'Infinity'
   if (value === -Infinity) return '-Infinity'
   if (value === 0) return Object.is(value, -0) ? '-0' : '0'
 
-  // Round to float32 via typed array write. Bun's `Math.fround`
+  // Round to float32 via typed array write. `Math.fround`
   // returns the input unchanged; the typed-array write correctly
   // narrows to float32-precision storage.
   const f32 = new Float32Array(1)
   f32[0] = value
   const rounded = f32[0]
 
+  // How many significant digits are needed for the decimal to read
+  // back as this exact float32? Java's rule: the fewest that work.
+  // Nine is the most a float32 can ever need.
+  const probe = new Float32Array(1)
+  let precision = 1
+  while (precision < 9) {
+    probe[0] = Number(rounded.toPrecision(precision))
+    if (probe[0] === rounded) break
+    precision++
+  }
+
   const abs = Math.abs(rounded)
   if (abs < 1e-3 || abs >= 1e7) {
     // Scientific notation. Java uses `E` (capital), no plus sign
     // on positive exponents, and a `.` in the mantissa.
-    let exp = rounded.toExponential()
+    let exp = rounded.toExponential(precision - 1)
     exp = exp.replace('e', 'E')
     exp = exp.replace(/E\+/, 'E')
     exp = exp.replace(/(\.\d*?)0+E/, '$1E')
     return exp
   }
-  // Decimal range. `toPrecision(7)` emits Java's 7-significant-
-  // digit form; strip trailing zeros after the decimal. Integer
-  // values stay as `21` (not Java's `21.0`) — the trailing `.0`
-  // is cosmetic; MC parses both identically.
-  let s = rounded.toPrecision(7)
+  // Decimal range. The digits are the ones the round-trip found; the
+  // decimal exponent comes from the exponential form rather than
+  // `Math.log10`, whose rounding would put `1000` at exponent 2.
+  const exponent = Number(rounded.toExponential(precision - 1).split('e')[1])
+  let s = rounded.toFixed(Math.max(0, precision - 1 - exponent))
   if (s.includes('.')) {
     s = s.replace(/0+$/, '')
     if (s.endsWith('.')) s = s.slice(0, -1)
@@ -99,14 +78,6 @@ export type NBTRange = { min?: number, max?: number, leftExclusive?: boolean, ri
 
 /* oxlint-disable no-unused-vars */
 
-/**
- * A 64-bit signed integer.
- *
- * Backed by a `bigint` — a JS `number` can't hold every value in
- * MC's int64 range, so longs would silently lose precision above
- * 2^53. The SNBT writer emits the value verbatim (`11l`), and the
- * parser reads every `l` / `L` literal back as a bigint.
- */
 export class NBTLong<Range extends NBTRange = {}> extends NBTPrimitive<'l', bigint> {
   constructor(value: number | bigint) {
     super(BigInt(value), 'l')
@@ -130,13 +101,6 @@ export class NBTFloat<Range extends NBTRange = {}> extends NBTPrimitive<'f'> {
     super(value, 'f')
   }
 
-  /**
-   * Float-precision formatting — see `javaFloatToString` above.
-   * Default `NBTPrimitive.inspect` would emit JS's full-double
-   * string (`1.0750000476837158f`), which MC parses to the same
-   * float as `1.075f` but bloats the SNBT and breaks the CLI's
-   * incremental-cache hash.
-   */
   override [util.inspect.custom] = () => `${javaFloatToString(this.value)}${this.unit}`
 }
 

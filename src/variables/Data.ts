@@ -171,24 +171,26 @@ export class DataPointClass<TYPE extends DATA_TYPES = any>
     value: NBTObject | DataPointClass | DataPointPickClass,
   ) => {
     /* @ts-ignore */
-    const data = cb(this.sandstonePack.commands.data.modify[this.type](this.currentTarget as any, this.path))
+    const data = cb(this.sandstonePack.commands.data.modify[this.type](this.currentTarget, this.path))
 
-    // The value is a StringDataPoint (slice result) — preserve bounds
     if (value instanceof StringDataPointClass) {
 
-      if (!value.sliceBounds[1]) data.string[value.type as DATA_TYPES](value.currentTarget as any, value.path, value.sliceBounds[0])
-      else data.string[value.type as DATA_TYPES](value.currentTarget as any, value.path, value.sliceBounds[0], value.sliceBounds[1])
+      if (!value.sliceBounds[1]) {
+        data.string[value.type as DATA_TYPES](value.currentTarget, value.path, value.sliceBounds[0])
+      } else {
+        data.string[value.type as DATA_TYPES](value.currentTarget, value.path, value.sliceBounds[0], value.sliceBounds[1])
+      }
       return this
     }
 
     // The value is another Data Point
     if (value instanceof DataPointClass) {
-      data.from[value.type as DATA_TYPES](value.currentTarget as any, value.path)
+      data.from[value.type as DATA_TYPES](value.currentTarget, value.path)
       return this
     }
 
     if (value instanceof DataPointPickClass) {
-      this.set(value._toDataPoint() as any)
+      this.set(value._toDataPoint())
       return this
     }
 
@@ -204,15 +206,18 @@ export class DataPointClass<TYPE extends DATA_TYPES = any>
     end?: number,
   ) => {
     /* @ts-ignore */
-    const data = cb(this.sandstonePack.commands.data.modify[this.type](this.currentTarget as any, this.path))
+    const data = cb(this.sandstonePack.commands.data.modify[this.type](this.currentTarget, this.path))
 
-    if (!end) data.string[value.type as DATA_TYPES](value.currentTarget as any, value.path, start)
-    else data.string[value.type as DATA_TYPES](value.currentTarget as any, value.path, start, end)
+    if (!end) {
+      data.string[value.type as DATA_TYPES](value.currentTarget, value.path, start)
+    } else {
+      data.string[value.type as DATA_TYPES](value.currentTarget, value.path, start, end)
+    }
   }
 
   protected executeStore = (storeType: StoreType, scale: number) =>
     this.sandstonePack.commands.execute.store.result[this.type](
-      this.currentTarget as any,
+      this.currentTarget as never,
       this.path,
       storeType as StoreType,
       scale,
@@ -342,15 +347,6 @@ export class StringDataPointClass<TYPE extends DATA_TYPES = any> extends DataPoi
   }
 }
 
-/**
- * Shadow class on top of `DataPointClass` that carries an integer-typed
- * NBT path marker. The math DSL's `rebindInput` checks for this class
- * first to know the NBT kind (integer vs float) without inspecting the
- * runtime path — the user's `_.float(...)` / `_.integer(...)` choice at
- * construction time propagates through this marker.
- *
- * Mirrors the `StringDataPointClass` shadow class pattern above.
- */
 export class IntegerDataPointClass<TYPE extends DATA_TYPES = any> extends DataPointClass {
   declare readonly __integerDataPointBrand: true
 

@@ -3,48 +3,26 @@ import { DataPointClass } from 'sandstone/variables/Data'
 import { DataPointPickClass } from 'sandstone/core/Macro'
 import { Score } from 'sandstone/variables/Score'
 import {
-  CopyNode,
   EnchantmentLevelNode,
   EnvironmentAttributeNode,
   isNBTNumericOperand,
-  LiteralNode,
   nbtOperandKind,
   nbtOperandToLiteral,
   PickNode,
   RandomNode,
-  ScoreboardRefNode,
-  StorageRefNode,
 } from './ast/nodes/leaves'
 import type { NBTNumericOperand } from './ast/nodes/leaves'
 import {
   AggregateNode,
-  ArcCosineNode,
-  ArcSineNode,
   BinaryOpNode,
   UnaryOpNode,
   type AggregateOp,
   type BinaryOp,
   type UnaryOp,
 } from './ast/nodes/operators'
-import {
-  float as floatFromNode,
-  floatFromDataPoint,
-  floatFromFloat,
-  floatFromLiteral,
-  floatFromNBT,
-  floatFromScore,
-  handleFromKind,
-  handleFromNBT,
-  handleToExpr,
-  integerFromDataPoint,
-  integerFromFloat,
-  integerFromInteger,
-  integerFromLiteral,
-  integerFromNBT,
-  integerFromScore,
-  Float,
-  Integer,
-} from './ast/handles'
+import { ConditionalNode } from './ast/nodes/conditional'
+import { Float, Integer } from './ast/handles'
+import * as handle from './ast/handles'
 import type { FloatOperand } from './ast/handles'
 import type { MathExpressionNode, MathKind } from './ast/MathExpressionNode'
 import { MathConditionNode } from './ast/MathConditionNode'
@@ -54,13 +32,12 @@ import {
   orOf,
 } from './ast/nodes/conditions'
 import {
-  MathElseNode,
-  MathIfNode,
   MathLoopNode,
   MathReturnNode,
 } from './ast/nodes/control'
 import type { MathCaseValue } from './ast/nodes/control'
 import { MathFunctionNode, type MathFunctionOutputs } from './ast/MathFunctionNode'
+import * as polyfill from './polyfills'
 import { MathIfStatement, MathIfReturnOnlyStatement } from './ast/MathIfStatement'
 import { snapshotMathValue } from './ast/nodes/control'
 import {
@@ -68,44 +45,15 @@ import {
   executeMathSwitchTuple,
   type MathSwitchCaseTuple,
 } from './ast/MathSwitchStatement'
-
-// ---------------------------------------------------------------------------
-// User-facing handle aliases.
-//
-// The placeholder Math.ts exported `class Float { ... }` and
-// `class Integer { ... }` as stubs. The real handles live in
-// `ast/handles.ts` — `FloatHandle` and `IntegerHandle`. Re-exported
-// under the short names (`Float`, `Integer`) so user code keeps the
-// placeholder surface.
-// ---------------------------------------------------------------------------
+import type { MCFunctionClass } from 'sandstone'
 
 export { Float, Integer }
 
-// ---------------------------------------------------------------------------
-// Output schema for `_.Math<R>(outputs, callback)`.
-//
-// (MathOutputsSchema is defined near the top of the file alongside
-// the `_Math<R>` type alias.)
-// ---------------------------------------------------------------------------
-
-/**
- * `mathFunction<R>(core, outputs, callback)` — generic entry point.
- * Creates a `MathFunctionNode`, runs the callback (populating the AST),
- * disposes, returns the node for the lowerer.
- *
- * Most callers go through `Flow.Math<R>(schema, cb)` on the outer `_`
- * rather than calling this directly. Kept exported for testability.
- */
 export function mathFunction<R>(
   sandstoneCore: SandstoneCore,
   outputs: R,
   callback: () => void,
 ): MathFunctionNode {
-  // Convert class-based schema to the discriminated `MathFunctionOutputs`.
-  // Scalar `typeof Float` / `typeof Integer` → `{ kind: 'scalar', value: ... }`.
-  // Record → `{ kind: 'record', fields: { key: kind, ... } }`.
-  // Discriminated union avoids `result`-style key collisions with
-  // user-defined record schemas.
   let schema: MathFunctionOutputs
   if (outputs === Float) {
     schema = { kind: 'scalar', value: 'float' }
@@ -128,46 +76,13 @@ export function mathFunction<R>(
   return fn
 }
 
-// ---------------------------------------------------------------------------
-// SandstoneMath — user surface. Mirrors the placeholder shape.
-// ---------------------------------------------------------------------------
-
-/**
- * `MathOutputsSchema` is the TS type the user passes as the first arg
- * to `_.Math(schema, cb)`.
- *
- * The kind markers are the `Float` and `Integer` *classes* (also
- * exposed as types via declaration merging). Three shapes:
- *   - Scalar: `typeof Float` (scalar float) or `typeof Integer` (scalar int)
- *   - Record: `{ x: typeof Float, y: typeof Integer, ... }` — one
- *     provider resource per key, with the key's kind given by the class type
- *
- * `Float` and `Integer` as values (the classes) are the kind markers —
- * no string `'float'` / `'integer'` forms leak into the user-facing API.
- * Internally the compiler converts to MC kind strings.
- *
- * Threaded through the generic `R` of `SandstoneMath<R>` / `_Math<R>` so
- * `return<V extends R>(value)` constrains the value to match.
- */
 export type MathOutputsSchema =
   | typeof Float
   | typeof Integer
   | { readonly [K: string]: typeof Float | typeof Integer }
 
-/**
- * Extract the value type from a schema. Scalar `typeof Float` → `Float`.
- * Scalar `typeof Integer` → `Integer`. Record → exact per-field mapping
- * `{ [K in keyof R]: R[K] extends typeof Float ? Float : R[K] extends typeof Integer ? Integer }`.
- *
- * The exact-key mapping catches excess properties at the call site
- * (TS's structural excess-property check fires on literal → mapped
- * type assignment). Wider `Float | Integer` fields would let
- * `_.return({f: rx, y, z})` slip through with extra `f`.
- *
- * Used to derive the `return` overloads — e.g., `return(value: R)`
- * where R is the record form becomes
- * `return<V extends R>(value: V)`.
- */
+
+// TODO: Determine what the point of this is
 export type MathSchemaValue<R> =
   R extends Float | typeof Float ? Float :
   R extends Integer | typeof Integer ? Integer :
@@ -175,63 +90,38 @@ export type MathSchemaValue<R> =
     ? { [K in keyof R]: R[K] extends typeof Float | Float ? Float : R[K] extends typeof Integer | Integer ? Integer : never }
     : never
 
-/**
- * The generic schema type passed as `R` to `SandstoneMath<R>` /
- * `_Math<R>`. Defaults to the broadest schema (any record) so non-
- * generic usages still compile.
- */
 export type _Math<R = MathOutputsSchema> = SandstoneMath<R>
 
-/**
- * `SandstoneMath<R>` — the user-facing math helper, generic over the
- * outputs schema `R`.
- *
- * When `R` is concrete (e.g., `{x: 'float', y: 'float', z: 'float'}`),
- * TS constrains `return<V extends R>(value: V)` so the user's
- * `_.return({x, y, z})` matches the schema. Typos like
- * `_.return({x, y, foo})` fail at compile time.
- *
- * When `R` is unconstrained (default), the constraints loosen — the
- * non-generic `SandstoneMath` still works for ad-hoc usage.
- *
- * Implementation note: most methods are type-hacks on top of the
- * non-generic behavior. The `R` is a phantom — it flows through
- * `.if`/`.elseIf`/`.else`/`.return` chains via generic wrappers but
- * has no runtime effect on the AST.
- */
+const DEGREES_PER_RADIAN = Math.fround(180 / Math.PI)
+
+const RADIANS_PER_DEGREE = Math.fround(Math.PI / 180)
+
 export class SandstoneMath<R = MathOutputsSchema> {
   constructor(public sandstoneCore: SandstoneCore) {}
 
-  // -------------------------------------------------------------------------
-  // Constructors.
-  // -------------------------------------------------------------------------
-
-  float(init: number | Float | Score | DataPointClass | DataPointPickClass | NBTNumericOperand = 0): Float {
-    if (typeof init === 'number') return floatFromLiteral(this.sandstoneCore, init)
-    if (isNBTNumericOperand(init)) return floatFromNBT(this.sandstoneCore, init)
-    if (init instanceof Score) return floatFromScore(this.sandstoneCore, init)
+  float(init: number | Float | Integer | Score | DataPointClass | DataPointPickClass | NBTNumericOperand = 0): Float {
+    if (typeof init === 'number') return handle.floatFromLiteral(this.sandstoneCore, init)
+    if (isNBTNumericOperand(init)) return handle.floatFromNBT(this.sandstoneCore, init)
+    if (init instanceof Score) return handle.floatFromScore(this.sandstoneCore, init)
     if (init instanceof DataPointClass || (init as { constructor?: { name?: string } }).constructor?.name === 'DataPointPickClass') {
-      return floatFromDataPoint(this.sandstoneCore, init as DataPointClass | DataPointPickClass)
+      return handle.floatFromDataPoint(this.sandstoneCore, init as DataPointClass | DataPointPickClass)
     }
-    return floatFromFloat(this.sandstoneCore, init as Float)
+    if ((init as Float | Integer).kind === 'integer') {
+      return handle.floatFromInteger(this.sandstoneCore, init as Integer)
+    }
+    return handle.floatFromFloat(this.sandstoneCore, init as Float)
   }
 
   integer(init: number | Integer | Float | Score | DataPointClass | DataPointPickClass | NBTNumericOperand = 0): Integer {
-    if (typeof init === 'number') return integerFromLiteral(this.sandstoneCore, init)
-    if (isNBTNumericOperand(init)) return integerFromNBT(this.sandstoneCore, init)
-    if (init instanceof Score) return integerFromScore(this.sandstoneCore, init)
+    if (typeof init === 'number') return handle.integerFromLiteral(this.sandstoneCore, init)
+    if (isNBTNumericOperand(init)) return handle.integerFromNBT(this.sandstoneCore, init)
+    if (init instanceof Score) return handle.integerFromScore(this.sandstoneCore, init)
     if (init instanceof DataPointClass || init instanceof DataPointPickClass) {
-      return integerFromDataPoint(this.sandstoneCore, init)
+      return handle.integerFromDataPoint(this.sandstoneCore, init)
     }
-    // A float read in the integer context is TRUNCATED toward zero —
-    // exactly what MC's `from_float` provider does.
-    if (init.kind === 'float') return integerFromFloat(this.sandstoneCore, init)
-    return integerFromInteger(this.sandstoneCore, init)
+    if (init.kind === 'float') return handle.integerFromFloat(this.sandstoneCore, init)
+    return handle.integerFromInteger(this.sandstoneCore, init)
   }
-
-  // -------------------------------------------------------------------------
-  // Aggregates — always produce fresh intermediates (don't mutate inputs).
-  // -------------------------------------------------------------------------
 
   sum(values: Float[]): Float
   sum(...values: Float[]): Float
@@ -269,9 +159,29 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return aggregate(this.sandstoneCore, 'avg', args, 'float', 'avg')
   }
 
-  // -------------------------------------------------------------------------
-  // Binary operations — produce fresh intermediates.
-  // -------------------------------------------------------------------------
+  max(values: Float[]): Float
+  max(...values: Float[]): Float
+  max(values: Integer[]): Integer
+  max(...values: Integer[]): Integer
+  max(values: (Float | Integer | NBTNumericOperand)[]): Float
+  max(...values: (Float | Integer | NBTNumericOperand)[]): Float
+  max(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
+  max(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
+  max(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+    return aggregate(this.sandstoneCore, 'max', args, 'float', 'max')
+  }
+
+  min(values: Float[]): Float
+  min(...values: Float[]): Float
+  min(values: Integer[]): Integer
+  min(...values: Integer[]): Integer
+  min(values: (Float | Integer | NBTNumericOperand)[]): Float
+  min(...values: (Float | Integer | NBTNumericOperand)[]): Float
+  min(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
+  min(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
+  min(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+    return aggregate(this.sandstoneCore, 'min', args, 'float', 'min')
+  }
 
   subtract(a: Float, b: Float | Integer | NBTNumericOperand): Float
   subtract(a: Integer, b: Float | Integer | NBTNumericOperand): Integer
@@ -338,6 +248,51 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return unaryOp(this.sandstoneCore, 'sqrt', this.unaryOperand(value), 'float')
   }
 
+  /**
+   * MC has no Natural Logarithm provider, so this is a polyfill: the algorithm is
+   * inlined into the expression tree as ordinary arithmetic and lowers
+   * to one nested provider. See `polyfills/ln.ts` for the derivation.
+   */
+  ln(value: Float | NBTNumericOperand): Float {
+    return polyfill.buildLn(this as SandstoneMath, this.unaryOperand(value) as Float)
+  }
+
+  /**
+   * @param base Defaults to 10.
+   * 
+   * MC has no Logarithm provider, so this is a polyfill: the algorithm is
+   * inlined into the expression tree as ordinary arithmetic and lowers
+   * to one nested provider. See `polyfills/log.ts` for the derivation.
+   */
+  log(value: Float | NBTNumericOperand, base: number | Float | NBTNumericOperand = 10): Float {
+    const operand = this.unaryOperand(value) as Float
+    const staticBase = polyfill.staticBaseValue(base)
+    if (staticBase !== undefined) {
+      if (staticBase <= 0 || staticBase === 1) {
+        throw new Error(`Math.log: the base must be positive and not 1 (got ${staticBase}).`)
+      }
+      if (staticBase === 2) {
+        return polyfill.buildLog2(this as SandstoneMath, operand)
+      }
+      if (staticBase === 10) {
+        polyfill.buildLog10(this as SandstoneMath, operand)
+      }
+    }
+    return polyfill.buildLog(this as SandstoneMath, operand, this.baseHandle(base))
+  }
+
+  private baseHandle(base: number | Float | NBTNumericOperand): Float {
+    if (typeof base === 'number') return this.float(base)
+    if (isNBTNumericOperand(base)) return this.float(base)
+    if (!(base instanceof Float)) {
+      throw new Error(
+        'Math.log: the base must be a number, an NBT primitive, or a float '
+        + `handle. Got ${(base as any)?.constructor?.name ?? typeof base}.`,
+      )
+    }
+    return base
+  }
+
   vectorLength(components: Float[]): Float
   vectorLength(...components: Float[]): Float
   vectorLength(components: (Float | Integer | NBTNumericOperand)[]): Float
@@ -346,41 +301,106 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return aggregate(this.sandstoneCore, 'length', args as never, 'float', 'length')
   }
 
-  // -------------------------------------------------------------------------
-  // Rounding — unary. Float-only per placeholder signature.
-  // -------------------------------------------------------------------------
-
   ceil(value: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'ceil', this.unaryOperand(value), 'float') }
   truncate(value: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'truncate', this.unaryOperand(value), 'float') }
   round(value: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'round', this.unaryOperand(value), 'float') }
   floor(value: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'floor', this.unaryOperand(value), 'float') }
 
-  // -------------------------------------------------------------------------
-  // Trig — unary. Float-only. arcSine/arcCosine throw (polyfill gap).
-  // -------------------------------------------------------------------------
-
   sine(angle: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'sin', this.unaryOperand(angle), 'float') }
-  arcSine(ratio: Float): Float {
-    return floatFromNode(this.sandstoneCore, new ArcSineNode(this.sandstoneCore, ratio.node))
-  }
   cosine(angle: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'cos', this.unaryOperand(angle), 'float') }
-  arcCosine(ratio: Float): Float {
-    return floatFromNode(this.sandstoneCore, new ArcCosineNode(this.sandstoneCore, ratio.node))
-  }
-
-  // -------------------------------------------------------------------------
-  // Utility ops.
-  // -------------------------------------------------------------------------
 
   /**
-   * `_.random(range, result)` — a uniform random value.
-   *
-   * The `result` argument picks the numeric kind, and the return type
-   * follows it: an integer random yields an `Integer` handle (which
-   * lowers to MC's `uniform` INT provider), a float one a `Float`.
+   * MC has no hyperbolic trig functions, so this is a polyfill: the algorithm is
+   * inlined into the expression tree as ordinary arithmetic and lowers
+   * to one nested provider. See `polyfills/tanh.ts` for the derivation.
    */
-  random(range: { min?: Float | Integer | NBTNumericOperand; max?: Float | Integer | NBTNumericOperand }, result: 'integer'): Integer
+  tanh(value: Float | NBTNumericOperand): Float {
+    return polyfill.buildTanh(this as SandstoneMath, this.floatOperand(value))
+  }
+
+  /**
+   * MC has no arc trig functions, so this is a polyfill: the algorithm is
+   * inlined into the expression tree as ordinary arithmetic and lowers
+   * to one nested provider. See `polyfills/arc.ts` for the derivation.
+   */
+  arcSine(ratio: Float | NBTNumericOperand): Float {
+    return polyfill.buildArcSine(this as SandstoneMath, this.floatOperand(ratio))
+  }
+
+  /**
+   * MC has no arc trig functions, so this is a polyfill: the algorithm is
+   * inlined into the expression tree as ordinary arithmetic and lowers
+   * to one nested provider. See `polyfills/arc.ts` for the derivation.
+   */
+  arcCosine(ratio: Float | NBTNumericOperand): Float {
+    return polyfill.buildArcCosine(this as SandstoneMath, this.floatOperand(ratio))
+  }
+
+  /**
+   * MC has no arc trig functions, so this is a polyfill: the algorithm is
+   * inlined into the expression tree as ordinary arithmetic and lowers
+   * to one nested provider. See `polyfills/arc.ts` for the derivation.
+   */
+  arcTangent(ratio: Float | NBTNumericOperand): Float {
+    return polyfill.buildAtan(this as SandstoneMath, this.floatOperand(ratio))
+  }
+
+  toDegrees(radians: Float | NBTNumericOperand): Float {
+    return this.multiply([this.unaryOperand(radians), this.float(DEGREES_PER_RADIAN)])
+  }
+
+  toRadians(degrees: Float | NBTNumericOperand): Float {
+    return this.multiply([this.unaryOperand(degrees), this.float(RADIANS_PER_DEGREE)])
+  }
+
+  /**
+   * `-1`, `0` or `+1`, by the sign of the value.
+   */
+  sign(value: Float): Float
+  sign(value: Integer): Integer
+  sign(value: NBTNumericOperand): Float | Integer
+  sign(value: Float | Integer | NBTNumericOperand): Float | Integer {
+    const operand = this.unaryOperand(value)
+
+    if (operand.kind === 'integer') {
+      const zero = this.integer(0)
+      return this.conditional(
+        operand['>'](zero),
+        this.integer(1),
+        this.conditional(operand['<'](zero), this.integer(-1), zero),
+      )
+    }
+
+    const zero = this.float(0)
+    return this.conditional(
+      operand['>'](zero),
+      this.float(1),
+      this.conditional(operand['<'](zero), this.float(-1), zero),
+    )
+  }
+
+  /**
+   * Angle of the point `(x, y)` in radians.
+   */
+  atan2(y: Float | NBTNumericOperand, x: Float | NBTNumericOperand): Float {
+    return polyfill.buildAtan2(
+      this as SandstoneMath,
+      this.floatOperand(y),
+      this.floatOperand(x),
+    )
+  }
+
+  conditional(condition: MathConditionNode, onTrue: Float, onFalse: Float): Float
+  conditional(condition: MathConditionNode, onTrue: Integer, onFalse: Integer): Integer
+  conditional(condition: MathConditionNode, onTrue: Float | Integer, onFalse: Float | Integer): Float
+  conditional(condition: MathConditionNode, onTrue: Float | Integer, onFalse: Float | Integer): Float | Integer {
+    const kind: MathKind = onTrue.kind === 'float' || onFalse.kind === 'float' ? 'float' : 'integer'
+    const node = new ConditionalNode(this.sandstoneCore, condition, onTrue.node, onFalse.node, kind)
+    return handle.fromKind(this.sandstoneCore, node, kind)
+  }
+
   random(range?: { min?: Float | Integer | NBTNumericOperand; max?: Float | Integer | NBTNumericOperand }, result?: 'float'): Float
+  random(range: { min?: Float | Integer | NBTNumericOperand; max?: Float | Integer | NBTNumericOperand }, result: 'integer'): Integer
   random(
     range: { min?: Float | Integer | NBTNumericOperand; max?: Float | Integer | NBTNumericOperand } = {},
     result: 'float' | 'integer' = 'float',
@@ -388,14 +408,10 @@ export class SandstoneMath<R = MathOutputsSchema> {
     const minNode = range.min ? operandNode(this.sandstoneCore, range.min) : undefined
     const maxNode = range.max ? operandNode(this.sandstoneCore, range.max) : undefined
     const node = new RandomNode(this.sandstoneCore, minNode, maxNode, result)
-    return handleFromKind(this.sandstoneCore, node, node.kind)
+    return handle.fromKind(this.sandstoneCore, node, node.kind)
   }
 
-  /**
-   * `_.pick(values)` — a weighted random pick. The picked values'
-   * kind decides the result: integer values yield an `Integer` handle
-   * (MC's `weighted_list` INT provider), float ones a `Float`.
-   */
+  /** Weighted random pick from values */
   pick(values: { value: Integer; weight: number | Float | NBTNumericOperand }[]): Integer
   pick(values: { value: Float; weight: number | Float | NBTNumericOperand }[]): Float
   pick(values: { value: Float | Integer | NBTNumericOperand; weight: number | Float | NBTNumericOperand }[]) {
@@ -407,33 +423,23 @@ export class SandstoneMath<R = MathOutputsSchema> {
       return { value, weight }
     })
     const node = new PickNode(this.sandstoneCore, entries)
-    return handleFromKind(this.sandstoneCore, node, node.kind)
+    return handle.fromKind(this.sandstoneCore, node, node.kind)
   }
 
   enchantmentLevel(): Float {
-    // MC has no `enchantment_level` int provider — float only.
-    return floatFromNode(this.sandstoneCore, new EnchantmentLevelNode(this.sandstoneCore))
+    return handle.float(this.sandstoneCore, new EnchantmentLevelNode(this.sandstoneCore))
   }
 
   environmentAttribute(): Float {
-    // Float only — `IntegerEnvironmentAttribute` registry is `never` in
-    // vanilla (no integer environment attributes are dispatchable).
-    return floatFromNode(this.sandstoneCore, new EnvironmentAttributeNode(this.sandstoneCore))
+    return handle.float(this.sandstoneCore, new EnvironmentAttributeNode(this.sandstoneCore))
   }
 
-  // -------------------------------------------------------------------------
-  // Flow control.
-  // -------------------------------------------------------------------------
-
-  if(condition: MathConditionNode, callback: () => void): MathIfStatement
   if(condition: MathConditionNode): MathIfReturnOnlyStatement
+  if(condition: MathConditionNode, callback: () => void): MathIfStatement
   if(condition: MathConditionNode, callback?: () => void): any {
     if (callback) {
       return new MathIfStatement(this.sandstoneCore, condition, callback)
     }
-    // `_.if(cond)` with no body — the RETURN-ONLY form. The clause
-    // is created by the `.return(...)` that follows it; there's no
-    // else chain (use the callback form for that).
     return new MathIfReturnOnlyStatement(this.sandstoneCore, condition)
   }
 
@@ -455,35 +461,15 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return notOf(this.sandstoneCore, condition)
   }
 
-  /**
-   * Snapshot a value the user passed to `_.return(...)`: walk plain
-   * records and pluck each handle's CURRENT `node` so the inspector
-   * shows what was actually being set at the moment of the return,
-   * not the final mutated state. Scalar / array / primitive values
-   * pass through.
-   */
-  private snapshotValue(v: unknown): unknown {
-    return snapshotMathValue(v)
-  }
-
-  /**
-   * `_.return(value)` — append a return statement to the current clause.
-   *
-   * Schema-constrained via `MathSchemaValue<R>`:
-   *   - R = `'float' | 'integer'` (scalar) → value is `Float | Integer`
-   *   - R = `{x: 'float', y: 'float'}` (record) → value is `{x: Float, y: Float}`
-   *
-   * Typos in the record keys / wrong kinds fail at compile time.
-   *
-   * Each handle in the value is SNAPSHOTTED to its current `node` so the
-   * inspector shows what was actually being set at this moment — `if`s
-   * that fire early in the block see the early values, not the
-   * final post-mutation state.
-   */
   return(value: MathSchemaValue<R>) {
-    const snap = this.snapshotValue(value) as Float | Integer | Record<string, Float | Integer>
+    const snap = snapshotMathValue(value) as Float | Integer | Record<string, Float | Integer>
     const ret = new MathReturnNode(this.sandstoneCore, snap)
     const stack = this.sandstoneCore.mathStack
+    if (stack.some((frame) => MathLoopNode.is(frame))) {
+      throw new Error(
+        '_.Math.return: a return inside a loop is not supported. Use the loop\'s condition to end the loop instead.',
+      )
+    }
     const top = stack[stack.length - 1] as { append?: (n: MathReturnNode) => void } | undefined
     if (top && typeof top.append === 'function') {
       top.append(ret)
@@ -500,48 +486,46 @@ export class SandstoneMath<R = MathOutputsSchema> {
     initial: number | Float | Integer | NBTNumericOperand,
     end: (iterator: Float | Integer) => MathConditionNode,
     iterate: (iterator: Float | Integer) => Float | Integer,
-    callback: (iterator: Float | Integer | number | NBTNumericOperand, _continue: () => void) => unknown,
+    callback: (iterator: Float | Integer) => unknown,
   ): MathLoopNode
   for(
     range: [start: number | Float | Integer | NBTNumericOperand, end: number | Float | Integer | NBTNumericOperand],
     type: 'iterate',
-    callback: (iterator: Float | Integer, _continue: () => void) => unknown,
+    callback: (iterator: Float | Integer) => unknown,
   ): MathLoopNode
   for(
     arg1: number | Float | Integer | NBTNumericOperand | [start: number | Float | Integer | NBTNumericOperand, end: number | Float | Integer | NBTNumericOperand],
     arg2: ((iterator: Float | Integer) => MathConditionNode) | 'iterate',
-    arg3: ((iterator: Float | Integer) => Float | Integer) | ((iterator: Float | Integer, _continue: () => void) => unknown),
-    arg4?: (iterator: Float | Integer, _continue: () => void) => unknown,
+    arg3: ((iterator: Float | Integer) => Float | Integer) | ((iterator: Float | Integer) => unknown),
+    arg4?: (iterator: Float | Integer) => unknown,
   ): MathLoopNode {
     if (arg2 === 'iterate' && Array.isArray(arg1)) {
-      // Range form: `_.for([start, end], 'iterate', cb)`. Defaults: step
-      // = `it['+='](1)`, end-condition = `it['=='](end)`.
+      // Range form: `_.for([start, end], 'iterate', cb)`.
       const range = arg1 as [number | Float | Integer | NBTNumericOperand, number | Float | Integer | NBTNumericOperand]
       const start = range[0]
       const end = range[1]
       const endHandle: Float | Integer = this.numericHandle(end)
-      const cb = arg3 as (iterator: Float | Integer, _continue: () => void) => unknown
+      const cb = arg3 as (iterator: Float | Integer) => unknown
       const iterateFn = (it: Float | Integer): Float | Integer => it['+='](1)
-      const stubIterator = this.float(0)
-      const endFn = (it: Float | Integer): MathConditionNode => (it as Float)['=='](endHandle as Float)
-      const condition = endFn(stubIterator as Float | Integer)
+      const { handle: stubIterator } = handle.loopIterator(this.sandstoneCore, this.numericKind(start))
+      const condition = (stubIterator as Float)['<='](endHandle as Float)
       return new MathLoopNode(
         this.sandstoneCore,
         { condition, initial: start, iterate: iterateFn, iterator: stubIterator },
-        () => cb(stubIterator, () => {}),
+        () => cb(stubIterator),
       )
     }
     if (typeof arg2 === 'function') {
       // Explicit form: `_.for(initial, end, iterate, cb)`.
       const initial = arg1 as number | Float | Integer | NBTNumericOperand
-      const cb = (arg4 ?? arg3) as (iterator: Float | Integer | number | NBTNumericOperand, _continue: () => void) => unknown
+      const cb = (arg4 ?? arg3) as (iterator: Float | Integer) => unknown
       const realIterate = arg3 as (iterator: Float | Integer) => Float | Integer
-      const stubIterator: Float | Integer = this.numericHandle(initial)
+      const { handle: stubIterator } = handle.loopIterator(this.sandstoneCore, this.numericKind(initial))
       const condition = arg2(stubIterator)
       return new MathLoopNode(
         this.sandstoneCore,
         { condition, initial, iterate: realIterate, iterator: stubIterator },
-        () => cb(initial, () => {}),
+        () => cb(stubIterator),
       )
     }
     throw new Error('_.Math.for: invalid arguments')
@@ -552,8 +536,6 @@ export class SandstoneMath<R = MathOutputsSchema> {
     cases: MathSwitchCaseTuple[],
   ): MathSwitchStatement {
     const statement = executeMathSwitchTuple(this.sandstoneCore, value, cases)
-    // Build the switch node now, so it lands in the math function's
-    // body (the lowerer walks the body to find the branch structure).
     statement.finalize()
     return statement
   }
@@ -562,47 +544,34 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return { __case: { value, callback } } as const
   }
 
-  /**
-   * A numeric value as a handle — an NBT primitive becomes a handle of
-   * its OWN kind (the kind is intrinsic to the value), a bare number
-   * becomes a float literal.
-   */
   private numericHandle(value: number | Float | Integer | NBTNumericOperand): Float | Integer {
     if (typeof value === 'number') return this.float(value)
-    if (isNBTNumericOperand(value)) return handleFromNBT(this.sandstoneCore, value)
+    if (isNBTNumericOperand(value)) return handle.fromNBT(this.sandstoneCore, value)
     return value
   }
 
-  /**
-   * A unary operand as a handle — an NBT primitive becomes a handle of
-   * its own kind, a handle passes through.
-   */
+  private numericKind(value: number | Float | Integer | NBTNumericOperand): MathKind {
+    if (typeof value === 'number') return 'float'
+    if (isNBTNumericOperand(value)) return nbtOperandKind(value)
+    return value.kind
+  }
+
   private unaryOperand(value: Float | Integer | NBTNumericOperand): Float | Integer {
-    if (isNBTNumericOperand(value)) return handleFromNBT(this.sandstoneCore, value)
+    if (isNBTNumericOperand(value)) return handle.fromNBT(this.sandstoneCore, value)
     return value
   }
 
-  mcfunction(fn: unknown): Integer {
-    throw new Error('_.Math.mcfunction: TODO — needs mcfunction-tracker flag plumbing.')
+  private floatOperand(value: Float | Integer | NBTNumericOperand): Float {
+    const operand = this.unaryOperand(value)
+    return operand.kind === 'integer' ? this.float(operand) : operand
+  }
+
+  // TODO
+  mcfunction(_fn: MCFunctionClass): Integer {
+    throw new Error('_.Math.mcfunction: TODO')
   }
 }
 
-// ---------------------------------------------------------------------------
-// Internal helpers.
-// ---------------------------------------------------------------------------
-
-/**
- * Aggregate helper behind `_.add` / `_.sum` / `_.product` / `_.average`.
- *
- * Result kind — the numeric tower:
- *   - An explicit `'float'` / `'integer'` argument wins outright.
- *   - Otherwise, all-integer operands → `integer`; any float operand
- *     → `defaultKind` (the mixed-operand result kind, always `float`).
- *
- * The kind travels onto the `AggregateNode`, which is what the
- * provider compiler reads to pick MC's `context_int_provider` vs
- * `context_float_provider`.
- */
 function aggregate(
   core: SandstoneCore,
   op: AggregateOp,
@@ -632,32 +601,18 @@ function aggregate(
   if (flat.length === 0) {
     throw new Error(`SandstoneMath.aggregate(${op}): no inputs provided.`)
   }
-  // A bare number is a literal — it takes the aggregate's kind, and a
-  // fractional one makes the aggregate float (the numeric tower). An
-  // NBT primitive carries its own kind.
   const allInt = flat.every((v) => (typeof v === 'number' ? Number.isInteger(v) : operandKindOf(v) === 'integer'))
   const kind: MathKind = explicitKind ?? (allInt ? 'integer' : defaultKind)
-  const inputs = flat.map((v) => handleToExpr(core, v, kind))
-  return handleFromKind(core, new AggregateNode(core, op, inputs, kind), kind)
+  const inputs = flat.map((v) => handle.toExpr(core, v, kind))
+  return handle.fromKind(core, new AggregateNode(core, op, inputs, kind), kind)
 }
 
-/**
- * The numeric kind a value contributes to the numeric tower.
- *
- * A bare number has no kind of its own — it takes the kind of the
- * context it's used in. A handle carries its own kind, and so does an
- * NBT primitive (`NBT.int(3)` is an integer, `NBT.float(2.5)` a float).
- */
 function operandKindOf(value: Float | Integer | number | NBTNumericOperand): MathKind | undefined {
   if (typeof value === 'number') return undefined
   if (isNBTNumericOperand(value)) return nbtOperandKind(value)
   return value.kind
 }
 
-/**
- * A value as an expression node — a handle's own node, or a literal
- * for an NBT primitive.
- */
 function operandNode(
   core: SandstoneCore,
   value: Float | Integer | NBTNumericOperand,
@@ -673,7 +628,7 @@ function binaryOp<K extends MathKind>(
   b: FloatOperand,
   resultKind: K,
 ): K extends 'float' ? Float : Integer {
-  return handleFromKind(core, new BinaryOpNode(core, op, [a.node, handleToExpr(core, b, resultKind)], resultKind), resultKind) as K extends 'float' ? Float : Integer
+  return handle.fromKind(core, new BinaryOpNode(core, op, [a.node, handle.toExpr(core, b, resultKind)], resultKind), resultKind) as K extends 'float' ? Float : Integer
 }
 
 function unaryOp<K extends MathKind>(
@@ -682,5 +637,5 @@ function unaryOp<K extends MathKind>(
   value: Float | Integer,
   resultKind: K,
 ): K extends 'float' ? Float : Integer {
-  return handleFromKind(core, new UnaryOpNode(core, op, value.node), resultKind) as K extends 'float' ? Float : Integer
+  return handle.fromKind(core, new UnaryOpNode(core, op, value.node), resultKind) as K extends 'float' ? Float : Integer
 }

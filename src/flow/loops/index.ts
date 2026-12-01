@@ -19,11 +19,6 @@ export class LoopNode extends ContainerNode {
     this.parentMCFunction = currentNode
 
     if (callback.toString() !== '() => {}') {
-      // Generate the body of the loop node. Awaits inside the callback
-      // enter their own context without balancing it — `balanceContext`
-      // pops the whole stack back to the pre-enter depth for us. We
-      // include `loopback()` in the balanced block so any awaits it
-      // triggers are also popped.
       currentNode.balanceContext(this, () => {
         this.callback()
         this.loopback()

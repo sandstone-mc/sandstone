@@ -5,6 +5,7 @@
     "": {
       "name": "sandstone",
       "dependencies": {
+        "@stdlib/math": "^0.4.1",
         "@types/bun": "^1.3.14",
         "@types/nearley": "^2.11.5",
         "acorn": "^8.18.0",
@@ -151,6 +152,76 @@
 
     "@sandstone-mc/mcdoc-ts-generator": ["@sandstone-mc/mcdoc-ts-generator@link:@sandstone-mc/mcdoc-ts-generator", { "bin": { "mcdoc-ts-generator": "./dist/cli.js" } }],
 
+    "@stdlib/array": ["@stdlib/array@0.5.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/iter": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/proxy": "^0.4.0", "@stdlib/slice": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-Cl/V1gSgZ0qJWwtm/h+v8seYJL2z6zv9tGSXDd71vHfUXGKk8Oatby7ApWzIr87zxAkeHm/6RZjzVnBisrgoHw=="],
+
+    "@stdlib/assert": ["@stdlib/assert@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/boolean": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/fs": "^0.4.0", "@stdlib/function": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/os": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/slice": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/time": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "@stdlib/wasm": "^0.2.0" }, "os": "!android" }, "sha512-Z/3UYJGIo3RAuiq18wPx34jnZaZSWifczeJcEM4rAk5+/9VLYYwz+KskjgbhEIi/MWgrESNICB+QHLoEbdrKnw=="],
+
+    "@stdlib/bigint": ["@stdlib/bigint@0.4.1", "", { "dependencies": { "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-QQaS7NPYmeWAbQzabtC3G2CZ13JLrouAZgE9HYZgJh6a2glnxTbyxh1vLgWwxJhE5+V/kLeuqkzPgIQXKbddgg=="],
+
+    "@stdlib/blas": ["@stdlib/blas@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "@stdlib/wasm": "^0.2.0" }, "os": "!android" }, "sha512-nXBCNWZroljIEeHAsgK8YfTuuorMnWz9+SWyUaA17iwU3ULeri6KV/lGr/IfLQNjWAczDdbR+cF4o21xDBXP9w=="],
+
+    "@stdlib/boolean": ["@stdlib/boolean@0.4.1", "", { "dependencies": { "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-ayYR1MqG5yR1vdRlPnXpJNDDCCNYo791ffpKhxi7MKnvLeUb/2Va6/HEFpt/I7mIuhFcfHWz4I+qwMpyQFzS+A=="],
+
+    "@stdlib/buffer": ["@stdlib/buffer@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-yIHxWBgaSlE0cUmmd5rMTe6MaVmElgjbEwYMk4dfV3wbQoXSVOr6rpWUieJE09QPia3i2kQfPH6LgEbm0bIjhQ=="],
+
+    "@stdlib/cli": ["@stdlib/cli@0.4.1", "", { "dependencies": { "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0", "minimist": "^1.2.0" }, "os": "!android" }, "sha512-0J+4RJTeMzi/pJ8rOgpxCwW03yj2Yt1laqBHfp3GBHnCTV5Ls11cBP05oJ4JeGNzXbo/tF/m/6jwg5ohkb9djw=="],
+
+    "@stdlib/complex": ["@stdlib/complex@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-KjxCE2vc8poStD++O6jx+/td9tP9ac/L6ud37iqL4ixflXR4PZiL6pHzuyn8r7AIiCsSJ+7/j/dVZGfImR+8Eg=="],
+
+    "@stdlib/constants": ["@stdlib/constants@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-bx+LXEOQ0G237xK06ZjsNyHmoneDUlPFzvdEodTCFkQD0+X5Hivol9+sXlr0dt8mBjdjrNM3VvdaXvDRcn9sdg=="],
+
+    "@stdlib/dstructs": ["@stdlib/dstructs@0.1.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-7L+atqyO7lBFsTzk2t9oOCV2o+EkuyJLEIzWEnqW5y1UdeW3we2piKoKxBp4a4o3V7hojsqppI7YwvbcvOWDZQ=="],
+
+    "@stdlib/fs": ["@stdlib/fs@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9" }, "os": "!android" }, "sha512-W8bSbh8dSry1Vs2JbToYiyoYnSj3sWsFg1jsBHEus0qRWG4D05gGyr3O4i8Erl+pnRNlaKXUlg/UHDbwPR6nMA=="],
+
+    "@stdlib/function": ["@stdlib/function@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-gTMjK1Q6psdF7gmjNibE/L/QC6qyUkMOpW/SJubj/KBZuyAJoczBSezL77PBBoPoYBEqLTSVCAXxcRu3VcxtkQ=="],
+
+    "@stdlib/iter": ["@stdlib/iter@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/math": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-ogdGN3r4vQcZDXkdkR2OdVo12FXGPW7SBbU0F9J4EkxjM2T95TaqvlPcGcmv8l4oabWWJEqZtljOkdodzwKwgw=="],
+
+    "@stdlib/lapack": ["@stdlib/lapack@0.2.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-Oj2T7LG24lZOGg3RoaYzztXpdj2Ce2b+h+Bmp14RjySKesIv17KjeMAdIEsXvBuSd3pRPRc7zIh/op3U3aRpFw=="],
+
+    "@stdlib/math": ["@stdlib/math@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/function": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9" }, "os": "!android" }, "sha512-SjO3cCy9rlWaDGx2hSxQo4YbPp7N7xuRyyBI2pts0lcPUpfp9ttLxPHwepGDCr2uvK6J62oibweh6WdSTK/pug=="],
+
+    "@stdlib/napi": ["@stdlib/napi@0.4.1", "", { "dependencies": { "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-S2w3XIbibb1ZaMpXDlBqI00PxmzoVnYrDRLngomlOHjicGRuTBjartPe86gj0d6hz5XUfTAoUE1teffrYX4qlA=="],
+
+    "@stdlib/ndarray": ["@stdlib/ndarray@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/bigint": "^0.4.1", "@stdlib/blas": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/math": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/proxy": "^0.4.0", "@stdlib/slice": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-ApMlmzOuOwLlOayT92nNlw5LUh97pmROjx306y08l7o8lQBfbwuip7ANtkHia+6C4BdnioApL1k2JB/vawsclA=="],
+
+    "@stdlib/nlp": ["@stdlib/nlp@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-UMxgUwiIL90CT0FMrLoWGsepaT+LP9meGeR5/TaIBZg5tN4BZIt18yHX768hUsa9ElwyG90zVHn7rVVeSAPDBQ=="],
+
+    "@stdlib/number": ["@stdlib/number@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/os": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-KcZAu3w4I/96mEl42UnVNX7eTcgcFCcII8CmD4vcttqp0/0dDLXmRYkcXBpjXEBbvkG+90ecFVZnWQp6SxEy8w=="],
+
+    "@stdlib/object": ["@stdlib/object@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-GDq8Cnh8x5RcJMrKANIBDQgM9rvR+oc+d7kAnPVVbswfk63CpmwQ35qP9czgX4oQHFE81z5QzTMrEUxbEP842g=="],
+
+    "@stdlib/os": ["@stdlib/os@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-/AfExpW8cy58gLc/nOoKe9gICcQJHkrOPo0yjvT+dNxQpdBQ+ftHer2zvDEIXfrQMse/HWfsu7MStWvdaJI47g=="],
+
+    "@stdlib/process": ["@stdlib/process@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-51on3TqppnlB9BORIOqam1qt1wP3agXzJblgKdTwTyMbXIj8++E1eGsSfCUEHb2HQ1HUV+5ZiDwWbokjyspM2A=="],
+
+    "@stdlib/proxy": ["@stdlib/proxy@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-omXl2HPlcmLzN4OXjsPSfHHykHMJ4dOMZAGtqg/iU1flp1+SCqC/ADJ2QjNqtR/vy22TfGuuz+QRnnmQVFbxZQ=="],
+
+    "@stdlib/random": ["@stdlib/random@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/stats": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9", "readable-stream": "^2.1.4" }, "os": "!android" }, "sha512-PIZdyB21mlpf1lXwhaURKtDAnBySGGUbZlP+CwmSJctB0EBXoyHCxzohzugcrfbVrvLsz5xCkUKAoLPaufPesQ=="],
+
+    "@stdlib/regexp": ["@stdlib/regexp@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/function": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-YtjHWaqv8b8secEb7cXNIcP6DZ2/OHq/UxrUH3+9RMB9fgtM7duxo0eTNDaZP9KgBYs001B1HAB4uUSB8tGnYw=="],
+
+    "@stdlib/slice": ["@stdlib/slice@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-B3DmONJLXR3Kawna+swbEvD72+JFc/pGyRjqvWE/V/tUDnUmrLs55SKvd/MfP40rJ3mwIBZMPGad4Nx4WTnlVg=="],
+
+    "@stdlib/stats": ["@stdlib/stats@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/lapack": "^0.2.1", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-h295QQcyR6YV1fA7NSvvZDgDVZ43ytW3iCdLIIF5kHsI5ZhEIa+Yket4fkmUbdY1osW/MKFH1Epk1zr9T9Y6eA=="],
+
+    "@stdlib/streams": ["@stdlib/streams@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9", "readable-stream": "^2.1.4" }, "os": "!android" }, "sha512-TUSAp4q2tYy8t9HEe6SZkuxrLXy1HwfZgatlnji+DsGWcBzbaISXY3Pn9+AhN6ees8kwMwAF5ymEXveSi7Yd5Q=="],
+
+    "@stdlib/strided": ["@stdlib/strided@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-k1djbNsZxUIt+d1V77AY6w5hgndcuUVV7lW4VtSPhZYhseWzQY0LFUd0ge52buAps/o19ZwcObEB/9GSRyRGUw=="],
+
+    "@stdlib/string": ["@stdlib/string@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/nlp": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-hhNggOPuouD3WKzjMpjEsgAmvNCTT2uKmmVPwFqx1yaLCwJ3+WIExrW28MkGuaLLuPwAdgfHAXpLkXZlw9uxbQ=="],
+
+    "@stdlib/symbol": ["@stdlib/symbol@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-eqw4DJg9f74Ya64EIcr6YwTp8Td/SkoWVt5rSI5+/JHKLbW+q/Sb/Lxe7i0M24h1beDYsy+uWA4DHZY1V2eivw=="],
+
+    "@stdlib/time": ["@stdlib/time@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-shSSiZPEg/S5iTUd1D9BE8HhQY9WJ8HntaWXibvDmupDPa2zf6717DXh0BSeqnO1137iLZ3bwOEn4wUvNhzz/Q=="],
+
+    "@stdlib/types": ["@stdlib/types@0.5.1", "", { "os": "!android" }, "sha512-izgmKuFyS4remXsYEHdYJKEX/0mAXwikYPSJ7+DHrSoA/vpJ7Wyv5pp7WXt2cSVw7gXLXhugTbUZpk16Dye3xw=="],
+
+    "@stdlib/utils": ["@stdlib/utils@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/function": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/os": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/time": "^0.4.0", "@stdlib/types": "^0.5.0", "debug": "^2.6.9" }, "os": "!android" }, "sha512-D/pGcvhUCMnJkinjVWn4yoH0dOL6F+f/ulC8HaIb+7PsbNtyAUBjWT3Wqt9E3tq627rO5k5aWubCSEEfpxhCLQ=="],
+
+    "@stdlib/wasm": ["@stdlib/wasm@0.2.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-1VLe0NT5FmTzyVem4aDRA6/x87wiIk/ADQV0uaaSzA0oVlox6bPsKfJc+uOr3g+5ovp2gsAi1UTIshLxWNqvxQ=="],
+
     "@stylistic/eslint-plugin": ["@stylistic/eslint-plugin@5.10.0", "", { "dependencies": { "@eslint-community/eslint-utils": "^4.9.1", "@typescript-eslint/types": "^8.56.0", "eslint-visitor-keys": "^4.2.1", "espree": "^10.4.0", "estraverse": "^5.3.0", "picomatch": "^4.0.3" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0" } }, "sha512-nPK52ZHvot8Ju/0A4ucSX1dcPV2/1clx0kLcH5wDmrE4naKso7TUC/voUyU1O9OTKTrR6MYip6LP0ogEMQ9jPQ=="],
 
     "@types/bun": ["@types/bun@1.3.14", "", { "dependencies": { "bun-types": "1.3.14" } }, "sha512-h1hFqFVcvAvD9j9K7ZW7vd82aSA+rTdznZa+5bwvCwqSB1jmmfLcbIWhOLx1/+boy/xmjgCs/OMUL8hRJSmnPw=="],
@@ -275,6 +346,8 @@
 
     "commander": ["commander@2.20.3", "", {}, "sha512-GpVkmM8vF2vQUkj2LvZmD35JxeJOLCwJ9cUkugyk2nuhbv3+mJvpLYYt+0+USMxE+oj+ey/lJEnhZw75x/OMcQ=="],
 
+    "core-util-is": ["core-util-is@1.0.3", "", {}, "sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ=="],
+
     "cross-spawn": ["cross-spawn@7.0.6", "", { "dependencies": { "path-key": "^3.1.0", "shebang-command": "^2.0.0", "which": "^2.0.1" } }, "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA=="],
 
     "debug": ["debug@4.4.3", "", { "dependencies": { "ms": "^2.1.3" }, "peerDependencies": { "supports-color": "*" }, "optionalPeers": ["supports-color"] }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
@@ -353,6 +426,8 @@
 
     "is-glob": ["is-glob@4.0.3", "", { "dependencies": { "is-extglob": "^2.1.1" } }, "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg=="],
 
+    "isarray": ["isarray@1.0.0", "", {}, "sha512-VLghIWNM6ELQzo7zwmcg0NmTVyWKYjvIeM83yjp0wRDTmUnrM678fQbcKBo6n2CJEF0szoG//ytg+TKla89ALQ=="],
+
     "isbinaryfile": ["isbinaryfile@6.0.0", "", {}, "sha512-2FN2B8MAqKv6d5TaKsLvMrwMcghxwHTpcKy0L5mhNbRqjNqo2++SpCqN6eG1lCC1GmTQgvrYJYXv2+Chvyevag=="],
 
     "isexe": ["isexe@2.0.0", "", {}, "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw=="],
@@ -383,6 +458,8 @@
 
     "minimatch": ["minimatch@10.2.6", "", { "dependencies": { "brace-expansion": "^5.0.8" } }, "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A=="],
 
+    "minimist": ["minimist@1.2.8", "", {}, "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA=="],
+
     "moo": ["moo@0.5.3", "", {}, "sha512-m2fmM2dDm7GZQsY7KK2cme8agi+AAljILjQnof7p1ZMDe6dQ4bdnSMx0cPppudoeNv5hEFQirN6u+O4fDE0IWA=="],
 
     "ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
@@ -412,6 +489,8 @@
     "prismarine-nbt": ["prismarine-nbt@2.8.0", "", { "dependencies": { "protodef": "^1.18.0" } }, "sha512-5D6FUZq0PNtf3v/41ImDlwThVesOv5adyqCRMZLzmkUGEmRJNNh5C6AsnvrClBftXs+IF0yqPnZoj8kcNPiMGg=="],
 
     "process": ["process@0.11.10", "", {}, "sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A=="],
+
+    "process-nextick-args": ["process-nextick-args@2.0.1", "", {}, "sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag=="],
 
     "protodef": ["protodef@1.19.0", "", { "dependencies": { "lodash.reduce": "^4.6.0", "protodef-validator": "^1.3.0", "readable-stream": "^4.4.0" } }, "sha512-94f3GR7pk4Qi5YVLaLvWBfTGUIzzO8hyo7vFVICQuu5f5nwKtgGDaeC1uXIu49s5to/49QQhEYeL0aigu1jEGA=="],
 
@@ -489,6 +568,20 @@
 
     "@eslint-community/eslint-utils/eslint-visitor-keys": ["eslint-visitor-keys@3.4.3", "", {}, "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="],
 
+    "@stdlib/fs/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/math/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/random/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/random/readable-stream": ["readable-stream@2.3.8", "", { "dependencies": { "core-util-is": "~1.0.0", "inherits": "~2.0.3", "isarray": "~1.0.0", "process-nextick-args": "~2.0.0", "safe-buffer": "~5.1.1", "string_decoder": "~1.1.1", "util-deprecate": "~1.0.1" } }, "sha512-8p0AUk4XODgIewSi0l8Epjs+EVnWiK7NoDIEGU0HhE7+ZyY8D1IMY7odu5lRrFXGg71L15KG8QrPmum45RTtdA=="],
+
+    "@stdlib/streams/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/streams/readable-stream": ["readable-stream@2.3.8", "", { "dependencies": { "core-util-is": "~1.0.0", "inherits": "~2.0.3", "isarray": "~1.0.0", "process-nextick-args": "~2.0.0", "safe-buffer": "~5.1.1", "string_decoder": "~1.1.1", "util-deprecate": "~1.0.1" } }, "sha512-8p0AUk4XODgIewSi0l8Epjs+EVnWiK7NoDIEGU0HhE7+ZyY8D1IMY7odu5lRrFXGg71L15KG8QrPmum45RTtdA=="],
+
+    "@stdlib/utils/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
     "@typescript-eslint/parser/@typescript-eslint/types": ["@typescript-eslint/types@8.67.0", "", {}, "sha512-sBtgslww8nsMYUjhdPBiSyUqSzT8uR6g93A2QXnQC8+cGdjz0CyaOdqHDRJb1AtORbZCNUJBBeFA/tNR2uQmww=="],
 
     "@typescript-eslint/project-service/@typescript-eslint/types": ["@typescript-eslint/types@8.67.0", "", {}, "sha512-sBtgslww8nsMYUjhdPBiSyUqSzT8uR6g93A2QXnQC8+cGdjz0CyaOdqHDRJb1AtORbZCNUJBBeFA/tNR2uQmww=="],
@@ -514,5 +607,23 @@
     "eslint/ignore": ["ignore@5.3.2", "", {}, "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g=="],
 
     "protodef/readable-stream": ["readable-stream@4.7.0", "", { "dependencies": { "abort-controller": "^3.0.0", "buffer": "^6.0.3", "events": "^3.3.0", "process": "^0.11.10", "string_decoder": "^1.3.0" } }, "sha512-oIGGmcpTLwPga8Bn6/Z75SVaH1z5dUut2ibSyAMVhmUggWpmDn2dapB0n7f8nwaSiRtepAsfJyfXIO5DCVAODg=="],
+
+    "@stdlib/fs/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/math/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/random/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/random/readable-stream/safe-buffer": ["safe-buffer@5.1.2", "", {}, "sha512-Gd2UZBJDkXlY7GbJxfsE8/nvKkUEU1G38c1siN6QP6a9PT9MmHB8GnpscSmMJSoF8LOIrt8ud/wPtojys4G6+g=="],
+
+    "@stdlib/random/readable-stream/string_decoder": ["string_decoder@1.1.1", "", { "dependencies": { "safe-buffer": "~5.1.0" } }, "sha512-n/ShnvDi6FHbbVfviro+WojiFzv+s8MPMHBczVePfUpDJLwoLT0ht1l4YwBCbi8pJAveEEdnkHyPyTP/mzRfwg=="],
+
+    "@stdlib/streams/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/streams/readable-stream/safe-buffer": ["safe-buffer@5.1.2", "", {}, "sha512-Gd2UZBJDkXlY7GbJxfsE8/nvKkUEU1G38c1siN6QP6a9PT9MmHB8GnpscSmMJSoF8LOIrt8ud/wPtojys4G6+g=="],
+
+    "@stdlib/streams/readable-stream/string_decoder": ["string_decoder@1.1.1", "", { "dependencies": { "safe-buffer": "~5.1.0" } }, "sha512-n/ShnvDi6FHbbVfviro+WojiFzv+s8MPMHBczVePfUpDJLwoLT0ht1l4YwBCbi8pJAveEEdnkHyPyTP/mzRfwg=="],
+
+    "@stdlib/utils/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
   }
 }

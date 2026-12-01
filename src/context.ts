@@ -47,10 +47,7 @@ export interface SandstoneContext {
   /**
    * Whether to generate `TestMCFunctionClass` instances.
    *
-   * Set by `sand build --test`. When `false` (the default), tests defined
-   * via `Test.create(...)` are skipped — their callbacks never run and no
-   * `data/<ns>/test/*.mcfunction` files are written. When `true`, tests
-   * are generated normally.
+   * Set by `sand build --test`. When `false` (the default), tests defined via `Test.create(...)` are skipped.
    */
   enableTests?: boolean
 }

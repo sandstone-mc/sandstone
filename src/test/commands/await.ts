@@ -198,7 +198,7 @@ export class AwaitCommand extends CommandArguments {
   delay = (time: TimeArgument) => this.finalCommand(['delay', time])
 
   /**
-   * Awaits the negative form — succeeds if the condition fails.
+   * Awaits the negative form; succeeds if the condition fails.
    */
   get not(): AwaitNotCommand {
     return new AwaitNotCommand(this.sandstonePack)

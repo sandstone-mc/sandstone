@@ -37,7 +37,7 @@ export class ExperienceCommand<MACRO extends boolean> extends CommandArguments {
     amount: Macroable<number, MACRO>,
     type?: Macroable<'levels' | 'points', MACRO>,
   ) => {
-    validateIntegerRange(amount, 'amount', -2147483648, 2147483647)
+    validateIntegerRange(amount, 'amount', -2147483648)
     return this.finalCommand(['add', targetParser(targets), amount, type])
   }
 

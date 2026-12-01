@@ -3,56 +3,31 @@ import type { MathExpressionNode } from '../ast/MathExpressionNode'
 import { MathExpressionNode as MathExpressionNodeClass } from '../ast/MathExpressionNode'
 import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
+import { ConditionalNode } from '../ast/nodes/conditional'
 import { RandomNode } from '../ast/nodes/leaves'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import type { MathNode } from '../ast/MathNode'
 import { MathAnalysisVisitor } from './MathVisitor'
 
-/**
- * Single chain update — one imperative `data modify ... compute ...`
- * command emitted to mcfunction output, plus the provider JSON it
- * references. `isFirst` distinguishes the FIRST op on its handle's
- * chain (full compile — provider computes its LHS from inputs
- * directly) from subsequent ops (incremental — LHS substituted with
- * a `minecraft:storage` read of the handle's intermediate storage).
- */
 export interface ChainUpdate {
   handleName: string
   expression: MathExpressionNode
-  /**
-   * Snapshot of each chain root's state at the moment this update
-   * was constructed. Used by `substituteRoots` to inline the
-   * previous chain state for first-op compiles without recursing
-   * back into earlier BinOps/Aggregates.
-   */
   statesBefore: Map<MathExpressionNode, MathExpressionNode>
   isFirst: boolean
 }
 
-/**
- * Static analysis of a math function's chain structure. Computed
- * by `MathChainAnalysisVisitor` and consumed by the compiler
- * (`planMultiStatementEmit`) when generating imperative commands
- * + provider JSONs.
- *
- * Lives behind a visitor so new analyses (constant folding,
- * dead-store elimination, common subexpression inlining) can
- * append to `defaultMathAnalyses()` without compiler changes.
- * Each transform visitor that runs before this analysis mutates
- * `fn.allNodes` first; the analysis reads the post-transform AST.
- */
 export interface MathChainAnalysis {
   /**
    * Two flavours of root:
    *
-   * - `InputRoots` — "no predecessor" leaves (CopyNode /
+   * - `InputRoots` - "no predecessor" leaves (CopyNode /
    *   LiteralNode / StorageRefNode from `_.float(input)` etc.).
    *   These are chain IDENTITIES (the baseline value the chain
    *   was constructed from). The incremental compiler MUST NOT
-   *   substitute them with handle-storage reads — that would yield
+   *   substitute them with handle-storage reads; that would yield
    *   the LAST chain update's value rather than the baseline.
    *
-   * - `chainStartRoots` — every currently-bound handle's
+   * - `chainStartRoots` - every currently-bound handle's
    *   `startNode` (the node created at handle construction time).
    *   These ARE independent chain ROOTS with their own allocated
    *   storage. Crucial for snapshot semantics: an inline
@@ -63,11 +38,10 @@ export interface MathChainAnalysis {
   inputRoots: Set<MathExpressionNode>
   chainStartRoots: Set<MathExpressionNode>
   /**
-   * `transients` — values consumed only by an enclosing operator
+   * Consumed only by an enclosing operator
    * (BinOp `operands[N>=1]`, Aggregate `inputs[N>=1]`). Excluded
    * from chain-root classification AND from being emitted as
-   * standalone updates. Their data lives inside the enclosing
-   * operator's provider JSON.
+   * standalone updates.
    */
   transients: Set<MathExpressionNode>
   /**
@@ -85,16 +59,6 @@ export interface MathChainAnalysis {
   rootToId: Map<MathExpressionNode, string>
 }
 
-/**
- * `MathChainAnalysisVisitor` — derive the math chain topology
- * (`MathChainAnalysisVisitor`) from `fn.allNodes`. Replaces the previous
- * top-level `analyzeMathChain` function so the chain analysis
- * participates in the visitor pipeline (transforms first, analyses
- * second; compiler reads `fn.analyses.get('chain')`).
- *
- * Output is stored under the key `'chain'` for the compiler to
- * pick up. Future analyses register their own keys.
- */
 export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnalysis> {
   override readonly key = 'chain'
 
@@ -103,10 +67,6 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
     // Pass 1: classify roots and transients.
     // -----------------------------------------------------------------------
 
-    // `transients` — values consumed only by an enclosing operator
-    // (BinOp `operands[N>=1]`, Aggregate `inputs[N>=1]`). Excluded
-    // from chain-root classification AND from being emitted as
-    // standalone updates.
     const transients = new Set<MathExpressionNode>()
     for (const node of fn.allNodes) {
       if (BinaryOpNode.is(node)) {
@@ -114,7 +74,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
           const operand = node.operands[i]
           transients.add(operand)
           // A conversion at an operand position consumes the value it
-          // wraps — mark that too, so the wrapped value stays inside
+          // wraps: mark that too, so the wrapped value stays inside
           // the enclosing operator's provider instead of being
           // materialised in its own handle storage.
           //
@@ -133,6 +93,23 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
           if (ConversionNode.is(input)) {
             transients.add(input.source)
           }
+        }
+      }
+      if (ConditionalNode.is(node)) {
+        // A conditional consumes BOTH of its branches — they are the
+        // provider's `on_true` / `on_false`, not chains of their own.
+        // (The generic "operands[1..]" rule above covers `on_false`;
+        // `on_true` is the conditional's chain head, so it needs
+        // marking explicitly.)
+        //
+        // EXCEPT when the conditional EXTENDS a chain: a branch
+        // inside a loop body becomes `conditional(cond, newValue,
+        // oldValue)`, and the `on_false` side is the chain's previous
+        // state — an update of its own, not a value the conditional
+        // swallows.
+        transients.add(node.onTrue)
+        if (fn.startNodes.has(node)) {
+          transients.add(node.onFalse)
         }
       }
     }
@@ -191,8 +168,13 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
           operands?: MathExpressionNode[]
           inputs?: MathExpressionNode[]
         }
-        const next: MathExpressionNode | undefined =
-          ast.operands?.[0] ?? ast.inputs?.[0]
+        // A conditional that EXTENDS a chain continues it on its
+        // `on_false` side — that is the chain's previous state. (A
+        // conditional that IS a chain root is caught by the
+        // `roots.has` check above.)
+        const next: MathExpressionNode | undefined = ConditionalNode.is(current)
+          ? current.onFalse
+          : ast.operands?.[0] ?? ast.inputs?.[0]
         if (next === undefined) return undefined
         current = next
       }
@@ -269,6 +251,28 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
           isFirst,
         })
         chainState.set(root, node)
+      } else if (ConditionalNode.is(node)) {
+        // A conditional expression is a chain HEAD: it is the start
+        // node of the handle that wraps it, and its value replaces
+        // the chain root's. So it is an update of its own chain —
+        // without it, a returned conditional (a value with no
+        // operation on top of it) would have no update to fold into
+        // the result, and the block would produce nothing.
+        if (transients.has(node)) continue
+        const root = chainRootOf(node)
+        if (!root) continue
+        if (!rootToId.has(root)) {
+          rootToId.set(root, `h_${handleCounter++}`)
+        }
+        const isFirst = firstPerRoot.has(root)
+        firstPerRoot.delete(root)
+        updates.push({
+          handleName: rootToId.get(root)!,
+          expression: node,
+          statesBefore: new Map(chainState),
+          isFirst,
+        })
+        chainState.set(root, node)
       } else if (RandomNode.is(node)) {
         // A random value is a leaf — it has no operands to walk back
         // through, so its own node is the chain root (it is the
@@ -323,5 +327,3 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
     }
   }
 }
-
-export { DataPointClass, MathExpressionNode, MathFunctionNode, MathNode }

@@ -143,6 +143,10 @@ async function deployBenchmarkPack(
   const compiled = pack.compile()
   compiled.set('pack.mcmeta', JSON.stringify(pack.dataPack().packMcmeta, null, 2))
 
+  await client.deleteEntry({
+    path: path.posix.join('world', 'datapacks', DATA_PACK_DIR_NAME),
+  }).catch(() => {})
+
   await mkdir(path.join(MC_WORLD_DATAPACKS, DATA_PACK_DIR_NAME), { recursive: true })
 
   for (const [absPath, content] of compiled) {

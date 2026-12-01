@@ -122,7 +122,7 @@ export class TestLogCommand extends CommandArguments<typeof TestLogCommandNode> 
     const entries = Object.entries(extras)
     if (entries.length !== 0) {
       const { commands: { data, scoreboard } } = this.sandstonePack
-      this.sandstoneCore.insideContext(command.node, () => {
+      this.sandstoneCore.balanceContext(command.node, () => {
         for (const [name, value] of entries) {
           if (value instanceof Score) {
             command.node.extras.push({
@@ -134,16 +134,7 @@ export class TestLogCommand extends CommandArguments<typeof TestLogCommandNode> 
             scoreboard.players.get(value)
             continue
           }
-          let dataPoint: DataPointClass
-          if (value instanceof DataPointClass) {
-            dataPoint = value
-          } else {
-            try {
-              dataPoint = (value as DataPointPickClass)._toDataPoint()
-            } catch {
-              dataPoint = value as unknown as DataPointClass
-            }
-          }
+          const dataPoint = value instanceof DataPointClass ? value : value._toDataPoint()
           command.node.extras.push({
             name,
             type: 'data',

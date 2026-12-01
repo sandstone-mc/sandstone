@@ -1,5 +1,6 @@
 import { RESOURCE_PATHS } from 'sandstone/arguments'
 import type { JsonSymbolResource } from 'sandstone/arguments/generated/_json/dispatcher'
+import type { AllowConst } from '../../../utils'
 import { ContainerNode } from '../../nodes'
 import type { SandstoneCore } from '../../sandstoneCore'
 import type { ResourceClassArguments, ResourceNode } from '../resource'
@@ -26,7 +27,7 @@ export type FloatNumberProviderClassArguments = {
   /**
    * The number provider's JSON payload.
    */
-  json: FloatNumberProviderJSON
+  json: AllowConst<FloatNumberProviderJSON>
 } & ResourceClassArguments<'default'>
 
 export class FloatNumberProviderClass extends ResourceClass<FloatNumberProviderNode> implements JsonResource {
@@ -72,7 +73,7 @@ export type IntegerNumberProviderClassArguments = {
   /**
    * The number provider's JSON payload.
    */
-  json: IntegerNumberProviderJSON
+  json: AllowConst<IntegerNumberProviderJSON>
 } & ResourceClassArguments<'default'>
 
 export class IntegerNumberProviderClass extends ResourceClass<IntegerNumberProviderNode> implements JsonResource {

@@ -37,8 +37,6 @@ export interface CommandStackFrame {
  * frames, plus the Sandstone command-class `finalCommand` wrapper that
  * initiated the capture, are stripped so the first remaining frame points
  * at the user's call site.
- *
- * @internal
  */
 export function captureCommandStackTrace(extraSkipFrames: string[] = []): CommandStackFrame[] {
   const stackHolder: { stack?: string } = {}
@@ -55,16 +53,12 @@ export function captureCommandStackTrace(extraSkipFrames: string[] = []): Comman
   ])
 
   const frames: CommandStackFrame[] = []
-  // Skip the leading "Error\n" line; remaining lines are V8 frame entries.
+  // Skip the leading "Error\n" line; remaining lines are frame entries.
   const lines = raw.split('\n').slice(1)
   for (const line of lines) {
     const frame = parseStackFrameLine(line)
     if (frame === null) continue
 
-    // Strip library-internal frames so the user sees their own call site
-    // first. Skip while we're still in the leading library frames; once
-    // we hit a user frame we stop, leaving the call site as the only
-    // entry — the test runner only needs the originating source line.
     if (
       frames.length === 0
       && (skipNames.has(frame.name ?? '') || isSandstoneInternalFrame(frame.file))
@@ -78,26 +72,18 @@ export function captureCommandStackTrace(extraSkipFrames: string[] = []): Comman
 }
 
 /**
- * `true` for frames whose source file lives inside the Sandstone
- * library — these are the ones to strip from the head of a captured
- * stack so the first remaining frame is the originating user call site.
- *
- * @internal
+ * `true` for frames whose source file lives inside the Sandstone library.
  */
 function isSandstoneInternalFrame(file: string): boolean {
-  // V8 reports inlined frames as `<anonymous>` in source position. Treat
-  // them as internal until proven otherwise — the user file path will
-  // never be empty.
-  if (!file) return false
   return (
-    file.includes('/sandstone/dist/')
+    file.endsWith('/sandstone/dist/_internal/index.js')
+    || file.includes('/sandstone/dist/')
     || file.includes('/sandstone/src/')
-    || file.endsWith('/sandstone/dist/_internal/index.js')
   )
 }
 
 /**
- * Parse a single V8 stack-trace line into a `CommandStackFrame`.
+ * Parse a single engine stack-trace line into a `CommandStackFrame`.
  *
  * Accepts both:
  * - `at funcName (file:line:col)`
@@ -106,7 +92,7 @@ function isSandstoneInternalFrame(file: string): boolean {
  * @internal
  */
 function parseStackFrameLine(line: string): CommandStackFrame | null {
-  // V8 prefixes every frame with "    at ".
+  // Engine prefixes every frame with "    at ".
   const match = line.match(/^\s*at\s+(.*?)(?:\s+\(([^)]+)\))?\s*$/)
   if (!match) return null
 
@@ -159,7 +145,7 @@ export abstract class ContainerNode extends Node {
 
   generateBody(callback: () => void): Node[] {
     // Enter the current node's body
-    this.sandstoneCore.insideContext(this, () => {
+    this.sandstoneCore.balanceContext(this, () => {
       callback()
     })
 
@@ -217,7 +203,7 @@ export abstract class CommandNode<ARGS extends unknown[] = unknown[]> extends No
   /**
    * When `true`, this command may only be committed from inside a test
    * mcfunction (`TestMCFunctionClass`). `finalCommand` will refuse to
-   * commit it if the current MCFunction is anything else — including
+   * commit it if the current MCFunction is anything else, including
    * the absence of an active MCFunction context.
    *
    * Set this to `true` on `CommandNode` subclasses that are provided by
@@ -257,19 +243,6 @@ export abstract class CommandNode<ARGS extends unknown[] = unknown[]> extends No
     this.sandstoneCore.commandSerializationDepth++
     const filteredArgs: unknown[] = this.command === '' ? [] : [this.command]
 
-    // `this.isMacro` is the sole signal that decides the `$` prefix. It must
-    // be set at construction by `Macro as $`, helpers.ts propagation, or the
-    // node's own constructor when the syntax is intrinsically macro (e.g.
-    // `function <name-with-$(...)>`).
-    //
-    // We track `hasMacroArgs` purely as a sanity check: an arg that IS a
-    // macro argument landing on a non-macro-declared node means the caller
-    // forgot to declare macro → throw.
-    //
-    // Note: `function <name> with storage <path>` is NOT a macro command.
-    // The `with` clause routes env-var resolution at runtime, but the
-    // function name has no `$(...)`, so the serialized args are plain
-    // strings — `hasMacroArgs` stays false.
     let hasMacroArgs = false
 
     for (const arg of this.args) {
@@ -362,7 +335,7 @@ export abstract class ContainerCommandNode<ARGS extends unknown[] = unknown[]>
 
   generateBody(callback: () => void): Node[] {
     // Enter the current node's body
-    this.sandstoneCore.insideContext(this, () => {
+    this.sandstoneCore.balanceContext(this, () => {
       callback()
     })
 

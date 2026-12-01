@@ -1,0 +1,6 @@
+export { buildArcCosine, buildArcSine } from './arc'
+export { buildArcTangentSeries, buildAtan } from './atan'
+export { buildAtan2 } from './atan2'
+export { buildAtanhSeries, buildLn, buildLnRange } from './ln'
+export { buildLog, buildLog2, buildLog10, staticBaseValue } from './log'
+export { buildTanh } from './tanh'

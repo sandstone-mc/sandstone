@@ -1081,6 +1081,19 @@ reproduce that, so `LiteralNode` rejects any integer outside
 `-2147483648 … 2147483647` at construction — a compile-time error beats
 a pack that quietly computes the wrong number.
 
+**Constant folding is partial, not all-or-nothing.** An aggregate folds
+the part of it that is constant: `add([x, 1, 2, 3])` becomes
+`add([x, 6])`, `min([x, 5, 3])` becomes `min([x, 3])`. Only `add`
+(their sum), `mul` (their product), `min` (the smallest) and `max` (the
+largest) fold — `avg` and `length` count their inputs, so their
+constants are part of the count. The aggregate's FIRST input is left
+alone: it is the chain's root (the handle's own value), and folding it
+would change the chain's identity.
+
+The float family folds the constants in double precision and rounds
+once, where MC's runtime rounds after every operation. The folded
+value is the more accurate of the two — it has fewer roundings in it.
+
 **Output field names must be snake_case.** A record output's field names
 end up in the provider resource names, and MC's resource ids only allow
 `[a-z0-9._-]` — a capital letter makes the provider file unloadable
@@ -1224,10 +1237,51 @@ enclosing CLAUSE when a branch is nested — a clause has no
 `balanceContext`, so taking the stack top as the parent crashes on the
 first nested branch.
 
-**Not implemented: `_.while` / `_.for`.** `MathLoopNode` exists in the
-AST, but the lowering (static unroll vs. an mcfunction-backed
-recursion) hasn't been built — the strategy depends on a performance
-benchmark that hasn't been run yet.
+**Loops are unrolled, and the compiler has to be able to COUNT them.**
+`_.Math.for` counts its iterations at compile time and inlines the body
+once per iteration — a loop whose count the compiler can't derive is a
+compile error, not a wrong result. `_.Math.while` isn't supported: a
+while loop has no iterator, so there's nothing to count.
+
+The count comes from the **static analysis** of the loop's iterator and
+condition (`src/flow/math/visitors/mathLoopAnalysis.ts`):
+
+| what | has to be |
+|---|---|
+| the starting value | a constant |
+| the step | a constant added to the iterator (`it['+='](1)`) |
+| the condition | a static bound — the iterator compared against a literal |
+
+A **dynamic** bound is fine as long as it is `and`-ed with a static one:
+the loop ends at whichever conjunct fails first, so the static conjunct
+is what caps the count. `_.for(0, i => i['<'](limit), …)` with a
+dynamic `limit` alone is refused — the compiler can't know when it
+ends.
+
+The cap is **100 iterations**. It is not a speed tradeoff (an unrolled
+body is always faster than the recursive lowering) — it is a size
+limit: the unrolled body lands in the provider tree, and MC's JSON
+parser refuses to nest deeper than 255 levels.
+
+The unroll itself is `MathLoopUnrollVisitor`
+(`src/flow/math/visitors/mathLoopUnroll.ts`), a transform that runs
+FIRST in the transform pipeline — the copies have to go through the
+same passes as the rest of the AST. The loop's ORIGINAL body becomes
+the LAST iteration (the user's handle points at it, so it can't be
+replaced), and the earlier iterations are copies chained in front of it.
+
+Two things about a loop's body:
+
+- **A `_.return` inside a loop is refused** — the body runs once per
+  iteration, and the iterations after the return have no value. There
+  is no `break` either: the condition is the only way out.
+- **A branch inside a loop body** becomes a CONDITIONAL update: the
+  chain advances only when the condition holds, and the branch
+  compiles to MC's `conditional` provider — the same shape the branch
+  compiler uses for a branch's value. A branch can't stay a branch
+  structure: a branch structure owns the block's result, and a loop
+  has many. A `switch` inside a loop body works the same way — its
+  cases (static, condition, default) become a nest of conditionals.
 
 ### Generated Types System
 

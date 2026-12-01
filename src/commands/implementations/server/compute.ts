@@ -79,15 +79,6 @@ export function integerNumberProviderArgument(
   return nbtResolver(provider as any)
 }
 
-/**
- * Target-selected `/compute` invocation — the user picks the context
- * (`default` / `block <pos>` / `entity <target>`) on `ComputeCommand`, then
- * picks the provider kind (`.integer(...)` / `.float(...)`) here.
- *
- * Each call to `.integer(...)` / `.float(...)` produces an independent
- * command node — identical to how `attribute(@s, foo).get()` produces one
- * `attribute ... get` command per call.
- */
 export class ComputeContext<MACRO extends boolean> extends CommandArguments {
   /**
    * Evaluate an `minecraft:context_int_provider` in the selected context.
@@ -139,8 +130,6 @@ export class ComputeCommand<MACRO extends boolean> extends CommandArguments {
   }
 
   /**
-   * `/compute block <pos>` — binds the `command_compute_position` context.
-   *
    * @param pos Block position whose context is bound to the provider.
    */
   block = (
@@ -149,8 +138,6 @@ export class ComputeCommand<MACRO extends boolean> extends CommandArguments {
     this.subCommand(['block', coordinatesParser(pos)], ComputeContext<MACRO>, false)
 
   /**
-   * `/compute entity <target>` — binds the `command_compute_entity` context.
-   *
    * @param entity Selector for the entity whose context is bound to the provider.
    */
   entity = <T extends string>(

@@ -142,7 +142,8 @@ export class TextureClass<Type extends TextureType> extends ResourceClass<Textur
 
 /**
  * A node representing a texture's `.png.mcmeta` file.
- * @internal — created lazily by `TextureClass.meta`; no public factory in `SandstonePack`.
+ *
+ * @internal
  */
 export class TextureMetaNode<Type extends TextureType> extends ContainerNode implements ResourceNode<TextureMetaClass<Type>> {
   constructor(

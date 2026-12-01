@@ -2,7 +2,7 @@ import type { SandstoneContext } from './context'
 import type { FillCommand, GiveCommand, SetBlockCommand, SummonCommand } from './commands'
 import { SandstonePack } from './pack'
 import type { Flow } from './flow'
-import type { LiteralUnion, NamespacedLiteralUnion, SetType } from './utils'
+import type { LiteralUnion, NamespacedLiteralUnion, AllowConst, SetType } from './utils'
 import { randomUUID, Set, createLazyProxy } from './utils'
 import * as coordinates from './variables/Coordinates'
 import { ResolveNBTPart } from './variables/ResolveNBT'
@@ -61,7 +61,7 @@ export function resetSandstonePack(ctx?: SandstoneContext): void {
   }
 }
 
-export { LiteralUnion, NamespacedLiteralUnion, randomUUID, Set, SetType }
+export { LiteralUnion, NamespacedLiteralUnion, randomUUID, AllowConst, Set, SetType }
 
 export { ResolveNBTPart }
 

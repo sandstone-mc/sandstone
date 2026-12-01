@@ -12,7 +12,6 @@ import type {
 } from 'sandstone/arguments'
 import type { ObjectiveClass } from 'sandstone/variables/Objective'
 import type { PredicateClass } from 'sandstone/core'
-import { CommandNode } from 'sandstone/core/nodes'
 import type { DataPointClass } from 'sandstone/variables/Data'
 import { type AllowConst, type NamespacedLiteralUnion } from 'sandstone/utils'
 import { nbtResolver } from 'sandstone/variables/nbt/NBTs'
@@ -21,9 +20,6 @@ import { blockStateStringifier } from '../../commands/implementations/block/setb
 import { CommandArguments, type FinalCommandOutput } from '../../commands/helpers'
 import { setParentTestMCFunction, ThrowableCommandNode } from './_throwable'
 import type { Score } from 'sandstone/variables/Score'
-
-// PackTest assert command — provided by the [PackTest](https://github.com/misode/packtest) server mod.
-// Asserts a condition; if the condition fails the current test fails and the function returns.
 
 type ParseLiteral<T> = (
   T extends 'true' | 'false' ? boolean :
@@ -210,7 +206,7 @@ export class AssertCommand extends CommandArguments {
   ) => this.finalCommand(['chat', pattern, receivers === undefined ? undefined : targetParser(receivers)] as unknown as [string])
 
   /**
-   * Asserts the negative form — fails if the condition succeeds.
+   * Asserts the negative form; fails if the condition succeeds.
    */
   get not(): AssertNotCommand {
     return new AssertNotCommand(this.sandstonePack)

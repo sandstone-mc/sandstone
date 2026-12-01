@@ -16,12 +16,6 @@ import type { SandstoneCore } from 'sandstone/core'
 export abstract class ThrowableCommandNode<ARGS extends unknown[] = unknown[]> extends CommandNode<ARGS> {
   readonly testExclusive: boolean = true
 
-  /**
-   * The test mcfunction node this command was created inside. Set by
-   * the command's `finalCommand` override via `setParentTestMCFunction`.
-   * `undefined` if the command was created outside any test mcfunction
-   * — in that case `getValue` just serializes without recording.
-   */
   parentTestMCFunction?: TestMCFunctionNode
 
   getValue() {

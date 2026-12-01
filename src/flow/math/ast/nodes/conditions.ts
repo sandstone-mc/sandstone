@@ -13,36 +13,14 @@ import { MathConditionContainerNode } from '../MathConditionContainerNode'
 import { LiteralNode } from './leaves'
 import { isNBTNumericOperand, nbtOperandToLiteral } from './leaves'
 import type { NBTNumericOperand } from './leaves'
+import type { NamespacedString, PredicateClass } from 'sandstone'
 
-/**
- * Operators supported by `ComparisonConditionNode`. Map 1:1 to the MC
- * provider's integer/float comparison ops. Lowering converts these to
- * Predicate resource JSON shapes (the Predicate dispatch table covers
- * all of these as `value_check`-style predicates).
- */
 export type ComparisonOp = '==' | '!=' | '<' | '<=' | '>' | '>='
 
 /**
- * `x == y`, `x < y`, etc. Both operands are expression nodes (Float or
- * Integer handles). Always lowers to an inline `LootCondition` JSON
- * embedded in the surrounding `number_dispatcher` case — no Predicate
- * resource file emitted.
- *
- * Concrete lowerings:
- *   - `Float == Float` / `Float < Float` / etc. →
- *     `{"condition":"minecraft:float_value_check","value":<x>,"test":<y>}`
- *     (or `{"min":<x>,"max":<y>}` for range form). Both sides accept
- *     `FloatNumberProviderRef` — provider refs, inline JSON, or class
- *     instances all valid.
- *   - `Integer == Integer` / etc. → same with `integer_value_check`.
- *   - `Float op Integer` / `Integer op Float` → lowerer inserts an
- *     implicit `from_int` / `from_float` provider to homogenize kinds.
- *
- * No mcfunction branching needed for pure comparisons — operands are
- * provider refs, evaluable by MC at dispatch time.
+ * Always lowers to an inline `float_value_check`/`integer_value_check` `LootCondition`
  */
 export class ComparisonConditionNode extends MathConditionNode {
-  /** Type guard. */
   static is(node: unknown): node is ComparisonConditionNode {
     return node instanceof ComparisonConditionNode
   }
@@ -54,9 +32,9 @@ export class ComparisonConditionNode extends MathConditionNode {
     readonly right: MathExpressionNode,
   ) {
     super(sandstoneCore)
-    // Comparison operands are independent values.
   }
 
+  /** @internal */
   getValue() {
     return {
       type: 'Comparison',
@@ -71,7 +49,7 @@ export class ComparisonConditionNode extends MathConditionNode {
     return `Comparison:${this.op}:${this.left.getStructuralKey()}:${this.right.getStructuralKey()}`
   }
 
-  /** @internal — comparisons are always inlineable LootConditions. */
+  /** @internal */
   canInlineAsLootCondition(): boolean {
     return true
   }
@@ -105,18 +83,9 @@ export class ComparisonConditionNode extends MathConditionNode {
 }
 
 /**
- * `and(a, b, c, ...)` — all sub-conditions must be true.
- *
  * Always lowers to inline `{"condition":"minecraft:all_of","terms":[...]}`
- * in the surrounding `number_dispatcher` case. No separate Predicate
- * resource, no mcfunction. Children are inlined recursively (their own
- * inline LootCondition JSON, or refs to existing predicates).
- *
- * Empty `and()` trivially holds (`true`) — lowerer drops the term and
- * uses the parent `default` branch.
  */
 export class AndConditionNode extends MathConditionContainerNode {
-  /** Type guard. */
   static is(node: unknown): node is AndConditionNode {
     return node instanceof AndConditionNode
   }
@@ -129,6 +98,7 @@ export class AndConditionNode extends MathConditionContainerNode {
     this._body = conditions
   }
 
+  /** @internal */
   getValue() {
     return {
       type: 'And',
@@ -152,10 +122,10 @@ export class AndConditionNode extends MathConditionContainerNode {
     for (const c of this.body) {
       const v = c.evaluateConstant()
       if (v === undefined) { sawUnknown = true; continue }
-      if (v === false) return false // short-circuit: any false → false
+      if (v === false) return false
     }
     if (sawUnknown) return undefined
-    return true // all true
+    return true
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -164,16 +134,9 @@ export class AndConditionNode extends MathConditionContainerNode {
 }
 
 /**
- * `or(a, b, c, ...)` — at least one sub-condition must be true.
- *
  * Always lowers to inline `{"condition":"minecraft:any_of","terms":[...]}`
- * in the surrounding `number_dispatcher` case. No separate resource.
- *
- * Empty `or()` trivially fails (`false`) — lowerer skips the parent
- * case entirely.
  */
 export class OrConditionNode extends MathConditionContainerNode {
-  /** Type guard. */
   static is(node: unknown): node is OrConditionNode {
     return node instanceof OrConditionNode
   }
@@ -186,6 +149,7 @@ export class OrConditionNode extends MathConditionContainerNode {
     this._body = conditions
   }
 
+  /** @internal */
   getValue() {
     return {
       type: 'Or',
@@ -209,7 +173,7 @@ export class OrConditionNode extends MathConditionContainerNode {
     for (const c of this.body) {
       const v = c.evaluateConstant()
       if (v === undefined) { sawUnknown = true; continue }
-      if (v === true) return true // short-circuit
+      if (v === true) return true
     }
     if (sawUnknown) return undefined
     return false
@@ -221,16 +185,9 @@ export class OrConditionNode extends MathConditionContainerNode {
 }
 
 /**
- * `not(c)` — inverts a single sub-condition.
- *
  * Always lowers to inline `{"condition":"minecraft:inverted","term":<inner>}`
- * in the surrounding `number_dispatcher` case. No separate resource,
- * no mcfunction — even when `c` itself would be `McfunctionCheck`, the
- * inversion still inlines (the inner mcfunction is the separate resource,
- * the inversion just wraps its predicate ref).
  */
 export class NotConditionNode extends MathConditionNode {
-  /** Type guard. */
   static is(node: unknown): node is NotConditionNode {
     return node instanceof NotConditionNode
   }
@@ -240,9 +197,9 @@ export class NotConditionNode extends MathConditionNode {
     readonly condition: MathConditionNode,
   ) {
     super(sandstoneCore)
-    // Operand stays parent-less (independent condition).
   }
 
+  /** @internal */
   getValue() {
     return {
       type: 'Not',
@@ -273,14 +230,7 @@ export class NotConditionNode extends MathConditionNode {
 }
 
 /**
- * Reference to an existing Predicate resource (built outside the Math
- * DSL and imported via id). Lowering inlines the resource id into the
- * generated Predicate's composition.
- *
- * `predicate` is intentionally typed `unknown` here — the actual
- * `PredicateClass` type lives in `core/resources/datapack/predicate.ts`
- * and would create a circular import. The lowering pass imports the
- * real type when it walks this node.
+ * Reference to an existing Predicate resource built outside the Math DSL
  */
 export class PredicateRefConditionNode extends MathConditionNode {
   /** Type guard. */
@@ -290,14 +240,16 @@ export class PredicateRefConditionNode extends MathConditionNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly predicate: unknown,
+    readonly predicate: NamespacedString | PredicateClass,
   ) {
     super(sandstoneCore)
   }
 
+  /** @internal */
   getValue() {
     return {
       type: 'PredicateRef',
+      // TODO: Here and in the inspect.custom we should include the id of the predicate in the same format as data storage refs
       predicate: '<PredicateClass>',
     }
   }
@@ -308,22 +260,17 @@ export class PredicateRefConditionNode extends MathConditionNode {
 }
 
 /**
- * Condition that requires an mcfunction to evaluate. `callback` runs
- * imperatively (e.g., mutating state, calling other mcfunctions, using
- * sleep, etc.) and must set a known flag storage path to 1 (true) or 0
- * (false) before returning.
+ * Condition that requires an mcfunction to evaluate, that must set 
+ * a known flag storage path to 1 (true) or 0 (false) before returning.
  *
  * Lowering:
  *   - Generates a child MCFunction named after the Math DSL call site
  *     that runs the callback and writes the flag.
- *   - Emits a Predicate resource that reads the flag path via
- *     `storage` predicate.
+ *   - Emits a Predicate resource that reads the flag path via `storage` predicate.
  *
- * This is the "branching" path — it forces an mcfunction to exist for
- * the Math DSL evaluation. Use only when no pure-predicate form exists.
+ * For use only when no pure-predicate form exists.
  */
 export class McfunctionCheckConditionNode extends MathConditionNode {
-  /** Type guard. */
   static is(node: unknown): node is McfunctionCheckConditionNode {
     return node instanceof McfunctionCheckConditionNode
   }
@@ -337,6 +284,7 @@ export class McfunctionCheckConditionNode extends MathConditionNode {
     this.callback()
   }
 
+  /** @internal */
   getValue() {
     return {
       type: 'McfunctionCheck',
@@ -349,67 +297,12 @@ export class McfunctionCheckConditionNode extends MathConditionNode {
   }
 }
 
-/**
- * Always-true / always-false condition. Lowering drops these (no
- * Predicate emitted) and uses the `default` branch of the surrounding
- * `number_dispatcher` provider.
- */
-export class ConstantConditionNode extends MathConditionNode {
-  /** Type guard. */
-  static is(node: unknown): node is ConstantConditionNode {
-    return node instanceof ConstantConditionNode
-  }
-
-  constructor(
-    sandstoneCore: SandstoneCore,
-    readonly value: boolean,
-  ) {
-    super(sandstoneCore)
-  }
-
-  getValue() {
-    return {
-      type: 'Constant',
-      value: this.value,
-    }
-  }
-
-  [util.inspect.custom](_depth?: number, options?: unknown): string {
-    return formatMathLeaf(this.inspectClassName, [['value', this.value]], getIndent(options), this)
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Convenience constructors — used by `handles.ts` operator methods that
-// produce condition nodes (`['=='](other)`).
-// ---------------------------------------------------------------------------
-
 export function compare(
   core: SandstoneCore,
   op: ComparisonOp,
   left: Float | Integer,
   right: Float | Integer | number | NBTNumericOperand,
 ): ComparisonConditionNode {
-  // Unwrap handles via `.node`; a raw number literal becomes a
-  // `LiteralNode` so the resulting condition carries a real
-  // expression at runtime (the comparison ctor's `left: MathExpressionNode`
-  // slots would otherwise receive `undefined` for `1` and crash the
-  // AST inspector).
-  //
-  // `right` literals here are `internal` — the user wrote a
-  // positional number (`scale['=='](1)`), not a standalone variable.
-  // They should not duplicate at the top of the audit trail;
-  // logging them only inside the condition is correct.
-  //
-  // The literal takes the LEFT handle's kind — a comparison inside an
-  // integer chain compares against an integer literal, and a
-  // fractional number is rejected there (an integer chain has no
-  // fractional value).
-  //
-  // An NBT primitive is different: it is a TYPED value, so it keeps
-  // its own kind (`NBT.int(3)` is an integer, `NBT.float(2.5)` a
-  // float). The comparison's kind is then the widest of the two
-  // operands, and the lowerer bridges the narrower one.
   const leftNode = left.node
   let rightNode: MathExpressionNode
   if (typeof right === 'number') {

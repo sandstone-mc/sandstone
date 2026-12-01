@@ -11,6 +11,10 @@
     "signature": "(alias) type AfterAllLocal = {\n    folder: string;\n    outputFolder: string;\n    sandstoneConfig: SandstoneConfig;\n    sandstonePack: SandstonePack;\n    saveOptions: NonNullable<SandstoneConfig['saveOptions']>;\n    resources: SandstoneConfig['resources'];\n    scripts: SandstoneConfig['scripts'];\n    cliOptions: Record<string, unknown>;\n    packageJson: {\n        module?: string;\n        [k: string]: unknown;\n    };\n    entrypoint: string;\n    worldName: string | undefined;\n    root: boolean | undefined;\n    clientPath: string | undefined;\n    serverPath: string | undefined;\n    packName: string;\n} & LocalFunctions & {\n    ...;\n} & {\n    ...;\n}",
     "definition": "src/config.ts"
   },
+  "AllowConst": {
+    "signature": "(alias) type AllowConst<T> = T | Readonly<T>",
+    "definition": "src/utils.ts"
+  },
   "Atlas": {
     "signature": "(alias) const Atlas: (name: string, json: AtlasClassArguments['json'], options?: Omit<Partial<AtlasClassArguments>, 'json'>) => AtlasClass",
     "definition": "src/pack/pack.ts"

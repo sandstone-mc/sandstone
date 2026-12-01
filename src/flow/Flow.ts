@@ -62,14 +62,6 @@ export function conditionToNode(condition: Condition) {
   return condition
 }
 
-/**
- * Unique sentinel function used by `_.if()` (and other Flow primitives) when
- * the caller omits the callback. Comparing by reference lets downstream code
- * distinguish "no callback supplied" from "user wrote an explicit empty
- * callback `() => {}`" — the latter is a build error (no commands in body),
- * the former is the normal "user will chain `.run.<cmd>` or `.return(...)`"
- * case.
- */
 export const NO_CALLBACK_SENTINEL = () => {}
 
 export class Flow {
@@ -689,36 +681,6 @@ export class Flow {
     return withCommands(this.sandstoneCore, env)
   }
 
-  /**
-   * `_.Math<R>(outputs, callback, options?)` — entry point for the math DSL.
-   *
-   * `R` is the outputs schema. `P` (input tuple) is inferred from the
-   * callback's parameter types after `_math`.
-   *
-   * `options.onInitialAST(node)` fires once, synchronously, after the AST
-   * is built (before the math stack is popped) — useful for inspecting /
-   * logging the generated node.
-   *
-   * Mirrors `SandstonePack.MCFunction` overload pattern.
-   */
-  /**
-   * `_.Math(outputs, callback, options?)` — entry point for the math DSL.
-   *
-   * No explicit `<R>`. TS infers `R` from `outputs` — the inferred
-   * schema flows into the callback's `_Math<R>` so `_.return({x, y, z})`
-   * is checked against the actual schema shape.
-   *
-   * `P` is inferred from the callback's input parameter types.
-   *
-   * For users who want to share the schema across math blocks (or name
-   * it explicitly), they can declare their own `R` via:
-   *   `type R = {x: typeof Float; y: typeof Float}`
-   * and call `_.Math<typeof R>({...}, cb)` — TS then accepts the
-   * explicit `R` since it's a known type reference.
-   *
-   * `options.onInitialAST(node)` (optional) fires once after AST build;
-   * see `MathOptions`.
-   */
   Math<R, P extends readonly (Float | Integer)[]>(
     outputs: R,
     callback: (_math: _Math<R>, ...inputs: P) => void,

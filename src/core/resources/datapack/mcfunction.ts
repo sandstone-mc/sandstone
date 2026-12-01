@@ -41,11 +41,6 @@ export class MCFunctionNode extends ContainerNode implements ResourceNode {
    * if/else/switch/OR chains into flat executes (no helper MCFunctions,
    * no `return run`) instead of letting the main visitors extract them.
    *
-   * Set in the constructor from `SandstoneCore.useInlineTransforms` —
-   * the global flag is mutated by `pack.compile({ inline: true })` so
-   * every MCFunction created during that compile opts in automatically
-   * without the caller having to flag each one.
-   *
    * @internal
    */
   useInlineTransforms = false
@@ -132,7 +127,7 @@ export class MCFunctionNode extends ContainerNode implements ResourceNode {
 
       // For an AwaitNode being appended, the "parent MCFunction" is
       // whichever MCFunction directly contains the IMMEDIATE container of
-      // the await — e.g. for a second `_.await.until(...)` placed inside
+      // the await. e.g. for a second `_.await.until(...)` placed inside
       // the first await's post-await body, the second await's parent is
       // the first await's continuation mcfunction (not the outermost
       // mcfunction the user wrote). Walk the contextStack from the top:
@@ -161,39 +156,7 @@ export class MCFunctionNode extends ContainerNode implements ResourceNode {
   }
 
   /**
-   * Switch the current context to the given node, run the given function, and switch back to the original context.
-   * Also adds the node to the body of the current context, except if addNode is False.
-   *
-   * @param node The node to switch to.
-   * @param callback The function to run.
-   * @param addNode Whether to add the node to the body of the current context.
-   *
-   * @return The previously active context.
-   * @throws Error if there is no previous context.
-   * 
-   * @internal
-   */
-  insideContext = (node: ContainerNode | ContainerCommandNode, callback: () => void, addNode: boolean = true) => {
-    this.enterContext(node, addNode)
-    callback()
-    return this.exitContext()
-  }
-
-  /**
-   * Enters `node`'s context, runs `callback`, then pops the entire stack
-   * back to the pre-enter depth (not just one level).
-   *
-   * Use this when the callback may contain awaits — `_.await.until(...)`
-   * inside the callback calls `enterContext(this=UntilClass)` and never
-   * pops itself, so a single `exitContext()` here would leave the await's
-   * `UntilClass` (or the wrapper `ExecuteCommandNode` it was nested
-   * inside) on the stack, causing subsequent commands to commit to the
-   * wrong body.
-   *
-   * Mirrors the `while (length > preDepth) exit()` pattern that
-   * `FlowClauseNode.append` and the various flow-node constructors
-   * already use for the same reason (see CLAUDE.md "MCFunction Context
-   * System"). Prefer calling this over open-coding the while-loop.
+   * Enters `node`'s context, runs `callback`, then pops the entire stack back to the pre-enter depth.
    * 
    * @internal
    */
@@ -487,7 +450,7 @@ export class _RawMCFunctionClass<
 
         // Push this MCFunction onto the stack so toMacro() can resolve the correct function name
         this.core.enterMCFunction(this)
-        this.core.insideContext(
+        this.core.balanceContext(
           this.node,
           () =>
             this.callback(
@@ -528,7 +491,7 @@ export class _RawMCFunctionClass<
       }
     } else {
       this.core.enterMCFunction(this)
-      this.core.insideContext(this.node, contents[0], false)
+      this.core.balanceContext(this.node, contents[0], false)
       this.core.exitMCFunction()
     }
   }
@@ -550,7 +513,7 @@ export class _RawMCFunctionClass<
       }
     } else {
       this.core.enterMCFunction(fake)
-      this.core.insideContext(fake.node, contents[0], false)
+      this.core.balanceContext(fake.node, contents[0], false)
       this.core.exitMCFunction()
       fake.generate()
       this.node.body.unshift(...fake.node.body)
@@ -574,7 +537,7 @@ export class _RawMCFunctionClass<
       }
     } else {
       this.core.enterMCFunction(fake)
-      this.core.insideContext(fake.node, contents[0], false)
+      this.core.balanceContext(fake.node, contents[0], false)
       this.core.exitMCFunction()
       fake.generate()
       fullBody.push(...fake.node.body)
