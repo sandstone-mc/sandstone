@@ -510,22 +510,28 @@ export interface SandstoneFtpHostConfig extends SandstoneBaseHostConfig {
   rcon?: SandstoneRconConfig
 }
 
-export interface SandstoneIntegratedHostModsConfig {
+export type OptionalDefaultMods = (
+  | 'packtest'
+  | 'commandcrafter'
+  | 'worldgen-devtools'
+  | 'quick-pack'
+  | 'lithium'
+  | 'krypton'
+  | 'ferrite-core'
+  | 'lazy-dfu'
+  | 'scalablelux'
+)
+
+export type SandstoneIntegratedHostModsConfig = {
   fabricApi?: boolean
-  packtest?: boolean
-  commandcrafter?: boolean
-  worldgenDevtools?: boolean
-  quickPack?: boolean
-  lithium?: boolean
-  krypton?: boolean
-  ferriteCore?: boolean
-  lazyDfu?: boolean
-  scalablelux?: boolean
+
   additionalMods?: Array<{
     modrinthId?: string
     url?: string
     filename?: string
   }>
+} & {
+  [slug in OptionalDefaultMods]?: boolean
 }
 
 export interface SandstoneIntegratedHostConfig extends SandstoneBaseHostConfig {
@@ -612,5 +618,6 @@ export type SandstoneConnect = {
   FtpHostConfig: SandstoneFtpHostConfig,
   IntegratedHostConfig: SandstoneIntegratedHostConfig,
   IntegratedHostModsConfig: SandstoneIntegratedHostModsConfig,
+  OptionalDefaultMods: OptionalDefaultMods,
   McsManagerHostConfig: SandstoneMcsManagerHostConfig,
 }
