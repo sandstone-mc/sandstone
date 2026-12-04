@@ -42,7 +42,7 @@ export class ItemSourceCommand<MACRO extends boolean> extends CommandArguments {
   with(
     item: Macroable<Registry['minecraft:item'], MACRO>,
     components: Macroable<MemberModifiers<JsonSymbolDataComponent>, MACRO>,
-    count: Macroable<number, MACRO>,
+    count?: Macroable<number, MACRO>,
   ): FinalCommandOutput
 
   with(
