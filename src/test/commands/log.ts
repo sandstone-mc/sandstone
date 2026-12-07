@@ -1,7 +1,5 @@
 import path from 'path'
-import type { MCFunctionNode, Node } from 'sandstone/core'
-import { ContainerCommandNode } from 'sandstone/core/nodes'
-import { DebugCommandNode } from 'sandstone/commands/implementations/server/debug'
+import { CommandNode } from 'sandstone/core/nodes'
 import { CommandArguments } from '../../commands/helpers'
 import { setParentTestMCFunction } from './_throwable'
 import type { TestMCFunctionNode } from '../mcfunction'
@@ -18,46 +16,61 @@ export interface LogExtra {
    *  `<type> <target>` (e.g. `storage __sandstone:variable`). */
   source: string
   /** The player name for scores (e.g. `anon_kZZpDK67_0`), the NBT path
-   *  for data (e.g. `anon_kZZpDK67_0`). Used by the CLI to match parsed 
-   *  debug-trace commands against this extra. */
+   *  for data (e.g. `anon_kZZpDK67_0`). */
   target: string
 }
 
-export class TestLogCommandNode extends ContainerCommandNode {
-  command = 'say'
+/**
+ * Separates the JSON payload from the resolved extra values in the flattened log line.
+ */
+export const LOG_VALUE_SEPARATOR = '\u0000'
+
+/**
+ * The text component the `log` command resolves into an extra's value:
+ * a `score` component for scores, an `nbt` component for data points.
+ */
+function extraValueComponent(extra: LogExtra) {
+  if (extra.type === 'score') {
+    return { score: { name: extra.target, objective: extra.source } }
+  }
+  // `source` is `<type> <target>` — the nbt component names the holder by type.
+  const spaceIndex = extra.source.indexOf(' ')
+  return {
+    nbt: extra.target,
+    [extra.source.slice(0, spaceIndex)]: extra.source.slice(spaceIndex + 1),
+  }
+}
+
+export class TestLogCommandNode extends CommandNode {
+  command = 'log'
 
   readonly testExclusive: boolean = true
 
   parentTestMCFunction?: TestMCFunctionNode
 
-  userPayload: Record<string, unknown> = {}
+  userPayload: { message: string, level: TestLogLevel } = { message: '', level: 'info' }
 
   extras: LogExtra[] = []
 
   testID: string = ''
 
-  childMCFunction?: MCFunctionNode
-
   getValue() {
     const parentSegments = this.parentTestMCFunction!.resource.path
 
-    const traceSegments = this.childMCFunction
-      ? this.childMCFunction.resource.path
-      : parentSegments
     const traceFile = path.join(
       process.cwd(),
       '.sandstone',
       'output',
       'datapack',
       'data',
-      traceSegments[0],
+      parentSegments[0],
       path.sep,
-      traceSegments.slice(1).join(path.sep) + '.mcfunction',
+      parentSegments.slice(1).join(path.sep) + '.mcfunction',
     )
-    const traceLine = this.childMCFunction ? 1 : this.parentTestMCFunction!.currentIndex + 1
+    const traceLine = this.parentTestMCFunction!.currentIndex + 1
 
     const serverTrace = {
-      blame: 'say',
+      blame: 'log',
       file: traceFile,
       line: traceLine,
       column: 0,
@@ -67,7 +80,6 @@ export class TestLogCommandNode extends ContainerCommandNode {
       ? { blame: 'Test#log', file: stack.file, line: stack.line, column: stack.column }
       : undefined
 
-    this.userPayload.trace = this.testID
     this.sandstoneCore.pack.Test.registerLogTrace(
       this.testID,
       {
@@ -76,35 +88,28 @@ export class TestLogCommandNode extends ContainerCommandNode {
         extras: this.extras,
       },
     )
-    this.userPayload.debug = this.extras.length !== 0
-    this.args[0] = `%test-log%${JSON.stringify(this.userPayload)}%/test-log%`
+
+    // Hand-built text component for PackTest's `log <text component>` command:
+    // the pieces concatenate into one JSON payload once the server flattens the
+    // component. Sandstone's `parseJSONText` handling is deliberately bypassed.
+    const { message, level } = this.userPayload
+    const pieces: unknown[] = [
+      '{',
+      `"message": ${JSON.stringify(message)},`,
+      `"level": ${JSON.stringify(level)},`,
+      `"extras": [${this.extras.map((extra) => JSON.stringify({ name: extra.name, type: extra.type })).join(',')}],`,
+      `"trace": ${this.testID}`,
+      '}',
+    ]
+    // The values can't ride inside the payload — a compound or list flattens to
+    // SNBT, which isn't valid JSON — so each one trails the payload behind a
+    // NUL, in `extras` order, as a component the `log` command resolves.
+    for (const extra of this.extras) {
+      pieces.push(LOG_VALUE_SEPARATOR, extraValueComponent(extra))
+    }
+    this.args[0] = JSON.stringify(pieces)
     return super.getValue()
   }
-
-  createMCFunction: (currentMCFunction: TestMCFunctionNode | MCFunctionNode | null) => { node: Node | Node[]; mcFunction?: MCFunctionNode } =
-    (currentMCFunction) => {
-      if (this.body.length === 0 || !currentMCFunction || !this.parentTestMCFunction) {
-        return { node: this }
-      }
-      const segments = this.parentTestMCFunction.resource.path
-      const namespace = segments[0]
-      const helper = this.sandstonePack.MCFunction(
-        `${namespace}:__tests/${segments.slice(2).join('/')}/${this.testID}`,
-        {
-          addToSandstoneCore: false,
-          creator: 'sandstone',
-          onConflict: 'rename',
-        },
-      )
-      const helperNode = helper.node
-      helperNode.body = [this, ...this.body]
-      this.body = []
-      this.childMCFunction = helperNode
-
-      const debugNode = new DebugCommandNode(this.sandstonePack)
-      debugNode.args = ['function', helper.name]
-      return { node: debugNode, mcFunction: helperNode }
-    }
 }
 
 export class TestLogCommand extends CommandArguments<typeof TestLogCommandNode> {
@@ -121,29 +126,28 @@ export class TestLogCommand extends CommandArguments<typeof TestLogCommandNode> 
 
     const entries = Object.entries(extras)
     if (entries.length !== 0) {
-      const { commands: { data, scoreboard } } = this.sandstonePack
-      this.sandstoneCore.balanceContext(command.node, () => {
-        for (const [name, value] of entries) {
-          if (value instanceof Score) {
-            command.node.extras.push({
-              name,
-              type: 'score',
-              source: value.objective.name,
-              target: value.target.toString(),
-            })
-            scoreboard.players.get(value)
-            continue
-          }
-          const dataPoint = value instanceof DataPointClass ? value : value._toDataPoint()
+      // The values are read by the `log` command itself, through the score /
+      // nbt components `getValue` builds — PackTest suppresses the output of
+      // ordinary commands, so a `scoreboard players get` / `data get` here
+      // would report nothing.
+      for (const [name, value] of entries) {
+        if (value instanceof Score) {
           command.node.extras.push({
             name,
-            type: 'data',
-            source: `${dataPoint.type} ${dataPoint.currentTarget}`,
-            target: dataPoint.path,
+            type: 'score',
+            source: value.objective.name,
+            target: value.target.toString(),
           })
-          data.get(dataPoint)
+          continue
         }
-      }, false)
+        const dataPoint = value instanceof DataPointClass ? value : value._toDataPoint()
+        command.node.extras.push({
+          name,
+          type: 'data',
+          source: `${dataPoint.type} ${dataPoint.currentTarget}`,
+          target: dataPoint.path,
+        })
+      }
     }
     return command
   }
