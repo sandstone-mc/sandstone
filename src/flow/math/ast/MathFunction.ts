@@ -52,14 +52,6 @@ type ExpandInputs<T> = {
       : T[K]
 }
 
-// TODO: This should be moved to the Math instance, it shouldn't be a module level variable
-/**
- * Module-level counter for unique storage-path suffixes. Each `Math`
- * instance gets a fresh number so its deferred-storage paths don't
- * collide with other math blocks.
- */
-let _instanceCounter = 0
-
 export type MathOptions = {
   /**
    * Fires once, synchronously, after the `MathFunctionNode` AST is fully 
@@ -112,14 +104,17 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
    */
   private _providerCount = 0
 
+  private readonly _resourceKey: string
+
   constructor(
     public sandstoneCore: SandstoneCore,
     public outputs: R,
     public callback: (_math: SandstoneMath<unknown>, ...inputs: P) => void,
     public readonly options?: MathOptions,
-    private readonly _resourceKey: string = String(_instanceCounter++),
     private _lastReboundStarts?: Array<MathExpressionNode>,
   ) {
+    this._resourceKey = String(this.sandstoneCore.mathInstanceCount++)
+
     if (!Array.isArray(typeof this.outputs) && Object.getPrototypeOf(this.outputs) === Object.prototype) {
       assertValidOutputFieldNames(Object.keys(this.outputs as Record<string, unknown>))
     }
@@ -245,7 +240,7 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
     bridge.reboundInputs = (this._lastReboundStarts ?? [])
     currentFn.body.push(bridge)
 
-    return this.makeDeferredResult(node, callIdx, useCallNamespace)
+    return this.makeDeferredResult(node, callIdx, useCallNamespace, bridge)
   }
 
   private _toProvider(...args: ExpandInputs<P>): FloatNumberProviderClass | IntegerNumberProviderClass {
@@ -345,6 +340,7 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
     node: MathFunctionNode,
     callIdx: number,
     useCallNamespace: boolean,
+    bridge: MathInvocationBridgeNode,
   ): MathSchemaValue<R> {
     if (this.outputs === Float) {
       const dp = node.getResultStorage(callIdx, useCallNamespace)
@@ -358,6 +354,7 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
       const ref = new StorageRefNode(this.sandstoneCore, dp, 'integer')
       const handle = new _RawIntegerHandle(ref)
       handle._isOutput = true
+      handle._invocation = bridge
       return handle as unknown as MathSchemaValue<R>
     }
     // TODO: what
@@ -379,6 +376,10 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
       const ref = new StorageRefNode(this.sandstoneCore, dp, kind)
       const handle = kind === 'float' ? new _RawFloatHandle(ref) : new _RawIntegerHandle(ref)
       handle._isOutput = true
+      if (handle instanceof _RawIntegerHandle) {
+        handle._invocation = bridge
+        handle._outputField = k
+      }
       node.fieldResultRoots.set(k, ref)
       if (!node.allNodes.includes(ref)) {
         node.allNodes.unshift(ref)

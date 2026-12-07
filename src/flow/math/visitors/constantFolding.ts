@@ -3,13 +3,12 @@ import type { MathNode } from '../ast/MathNode'
 import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathKind } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
-import { LiteralNode, CopyNode } from '../ast/nodes/leaves'
+import { LiteralNode, CopyNode, validateInt32 } from '../ast/nodes/leaves'
 import { MathFlowClauseNode, MathIfNode } from '../ast/nodes/control'
 import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
 import { MathReturnNode } from '../ast/nodes/control'
 import { MathVisitor } from './MathVisitor'
-import { validateIntegerRange } from 'sandstone/commands/validators';
 
 export class ConstantFoldingVisitor extends MathVisitor {
   private _fn: MathFunctionNode | null = null
@@ -402,7 +401,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
       default: return
     }
 
-    if (node.kind === 'integer' && validateIntegerRange(folded, `SandstoneMath:${node.getStructuralKey()}`, -2147483648)) return
+    if (node.kind === 'integer' && validateInt32(folded)) return
 
     const literal = this.literal(node.sandstoneCore, folded, node.kind)
 

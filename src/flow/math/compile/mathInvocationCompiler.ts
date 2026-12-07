@@ -1,5 +1,7 @@
 import type { SandstoneCore } from '../../../core/sandstoneCore'
 import type { DataPointClass } from '../../../variables/Data'
+import type { Score } from '../../../variables/Score'
+import type { NamespacedString } from '../../../utils'
 import { LiteralNode, StorageRefNode } from '../ast/nodes/leaves'
 import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathKind } from '../ast/MathExpressionNode'
@@ -36,11 +38,21 @@ export function registerQueuedProviders(core: SandstoneCore): void {
   }
 }
 
+/**
+ * Land an integer math result straight in a score:
+ * `execute store result score <holder> <objective> run compute default integer <provider>`.
+ * Used when the caller asked for `.score(target)` on the output handle.
+ */
+function storeIntegerInScore(core: SandstoneCore, score: Score, providerName: NamespacedString): void {
+  core.pack.commands.execute.store.result(score).run.compute.default.integer(providerName)
+}
+
 function emitScalarResult(
   core: SandstoneCore,
   bridge: MathInvocationNode,
   fn: MathFunctionNode,
   resultDataPoint: DataPointClass<'storage'>,
+  scoreTarget?: Score,
 ): void {
   const retNode = fn.body.find((n) => MathReturnNode.is(n))
   if (!MathReturnNode.is(retNode)) return
@@ -51,6 +63,10 @@ function emitScalarResult(
 
   if (LiteralNode.is(value)) {
     const literal = coerceLiteralToBlockKind(value, kind)
+    if (scoreTarget) {
+      scoreTarget.set(literal.value)
+      return
+    }
     const nbt = literal.kind === 'integer'
       ? new NBTInt(literal.value)
       : new NBTFloat(literal.value)
@@ -64,12 +80,16 @@ function emitScalarResult(
     `${bridge.callIdx}_result`,
   )
   if (kind === 'integer') {
-    core.pack.commands.data
-      .modify(resultDataPoint)
-      .set
-      .compute
-      .default()
-      .integer(providerName)
+    if (scoreTarget) {
+      storeIntegerInScore(core, scoreTarget, providerName)
+    } else {
+      core.pack.commands.data
+        .modify(resultDataPoint)
+        .set
+        .compute
+        .default()
+        .integer(providerName)
+    }
     fn.queueProvider({
       name: providerName,
       kind: 'integer',
@@ -140,6 +160,11 @@ export function compileMathInvocationGroup(
       }
     }
 
+    // When the caller used `.score(target)` on the output handle, the
+    // result goes straight into that score; every other command is
+    // unchanged.
+    const scoreTarget = bridge.scoreTarget
+
     if (bridgeFn.outputs?.kind !== 'record' && isPrimaryFn) {
       for (const cmd of content.commands) {
         const dataPoint: DataPointClass<'storage'> = cmd.isFinalFold
@@ -149,10 +174,18 @@ export function compileMathInvocationGroup(
           const nbt = cmd.isConstant.kind === 'integer'
             ? new NBTInt(cmd.isConstant.value)
             : new NBTFloat(cmd.isConstant.value)
+          if (scoreTarget && cmd.isFinalFold) {
+            scoreTarget.set(cmd.isConstant.value)
+            continue
+          }
           core.pack.commands.data.modify(dataPoint).set.value(nbt)
           continue
         }
         if (cmd.kind === 'integer') {
+          if (scoreTarget && cmd.isFinalFold) {
+            storeIntegerInScore(core, scoreTarget, cmd.providerName)
+            continue
+          }
           core.pack.commands.data
             .modify(dataPoint)
             .set
@@ -176,12 +209,16 @@ export function compileMathInvocationGroup(
       if (content.resultProvider) {
         const branchProvider = content.resultProvider
         if (branchProvider.kind === 'integer') {
-          core.pack.commands.data
-            .modify(resultDataPoint)
-            .set
-            .compute
-            .default()
-            .integer(branchProvider.name)
+          if (scoreTarget) {
+            storeIntegerInScore(core, scoreTarget, branchProvider.name)
+          } else {
+            core.pack.commands.data
+              .modify(resultDataPoint)
+              .set
+              .compute
+              .default()
+              .integer(branchProvider.name)
+          }
         } else {
           core.pack.commands.data
             .modify(resultDataPoint)
@@ -208,21 +245,25 @@ export function compileMathInvocationGroup(
         // Source is the last handle's storage (the chain's terminal
         // intermediate), target is THIS bridge's resultDataPoint.
         const lastHandleDp = content.handleStorageByHandle.get(lastCmd.handleName)!
-        core.pack.commands.data
-          .modify(resultDataPoint)
-          .set
-          .from
-          .storage(lastHandleDp.currentTarget as any, lastHandleDp.path as any)
+        if (scoreTarget) {
+          scoreTarget.set(lastHandleDp)
+        } else {
+          core.pack.commands.data
+            .modify(resultDataPoint)
+            .set
+            .from
+            .storage(lastHandleDp.currentTarget as any, lastHandleDp.path as any)
+        }
       }
 
-      // The block returned a value the chain analysis never turned into 
+      // The block returned a value the chain analysis never turned into
       // an update (no chain was mutated), and there is no branch to fold.
       // Emit the returned expression itself.
       const resultWritten = content.resultProvider !== undefined
         || content.commands.some((cmd) => cmd.isFinalFold)
         || hasTrailingCopy
       if (!resultWritten) {
-        emitScalarResult(core, bridge, bridgeFn, resultDataPoint)
+        emitScalarResult(core, bridge, bridgeFn, resultDataPoint, scoreTarget)
       }
     } else if (bridgeFn.outputs?.kind !== 'record') {
       // Non-primary-fn bridge: the shared content describes the
@@ -234,16 +275,20 @@ export function compileMathInvocationGroup(
       // multi-fn plan synthesis would handle that case.
       const bridgeConst = bridgeFn.constantResult
       if (bridgeConst && LiteralNode.is(bridgeConst)) {
-        const nbt = bridgeConst.kind === 'integer'
-          ? new NBTInt(bridgeConst.value)
-          : new NBTFloat(bridgeConst.value)
-        core.pack.commands.data
-          .modify(resultDataPoint)
-          .set
-          .value(nbt)
+        if (scoreTarget) {
+          scoreTarget.set(bridgeConst.value)
+        } else {
+          const nbt = bridgeConst.kind === 'integer'
+            ? new NBTInt(bridgeConst.value)
+            : new NBTFloat(bridgeConst.value)
+          core.pack.commands.data
+            .modify(resultDataPoint)
+            .set
+            .value(nbt)
+        }
       } else {
         // The returned expression is the result.
-        emitScalarResult(core, bridge, bridgeFn, resultDataPoint)
+        emitScalarResult(core, bridge, bridgeFn, resultDataPoint, scoreTarget)
       }
     }
 
@@ -278,6 +323,9 @@ export function compileMathInvocationGroup(
             undefined,
             `math_${bridgeFn.resourceName ?? '0'}_${fieldName}${bridge.useCallNamespace ? `_${bridge.callIdx}` : ''}`,
           )
+        // When the caller used `.score(target)` on this field's handle,
+        // the field's result goes straight into that score.
+        const fieldScoreTarget = bridge.fieldScoreTargets.get(fieldName)
         // A BRANCH in a record block: the branch structure IS the
         // field's value. One provider per field, each picking its
         // own expression out of the branch's returned record.
@@ -289,12 +337,16 @@ export function compileMathInvocationGroup(
             `${bridge.callIdx}_${fieldName}`,
           )
           if (fieldKind === 'integer') {
-            core.pack.commands.data
-              .modify(fieldDp)
-              .set
-              .compute
-              .default()
-              .integer(branchName)
+            if (fieldScoreTarget) {
+              storeIntegerInScore(core, fieldScoreTarget, branchName)
+            } else {
+              core.pack.commands.data
+                .modify(fieldDp)
+                .set
+                .compute
+                .default()
+                .integer(branchName)
+            }
             bridgeFn.queueProvider({
               name: branchName,
               kind: 'integer',
@@ -321,6 +373,10 @@ export function compileMathInvocationGroup(
           // declared kind picks the NBT primitive AND the value's
           // context: a float folded into an integer field truncates
           // toward zero, exactly like MC's `from_float`.
+          if (fieldScoreTarget) {
+            fieldScoreTarget.set(Math.trunc(constantValue))
+            continue
+          }
           const nbt = fieldKind === 'integer'
             ? new NBTInt(Math.trunc(constantValue))
             : new NBTFloat(Math.fround(constantValue))
@@ -337,11 +393,15 @@ export function compileMathInvocationGroup(
         const fieldExpr = record[fieldName]
         if (MathExpressionNode.is(fieldExpr)) {
           if (StorageRefNode.is(fieldExpr)) {
-            core.pack.commands.data
-              .modify(fieldDp)
-              .set
-              .from
-              .storage(fieldExpr.dataPoint.currentTarget as never, fieldExpr.dataPoint.path as never)
+            if (fieldScoreTarget) {
+              fieldScoreTarget.set(fieldExpr.dataPoint)
+            } else {
+              core.pack.commands.data
+                .modify(fieldDp)
+                .set
+                .from
+                .storage(fieldExpr.dataPoint.currentTarget as never, fieldExpr.dataPoint.path as never)
+            }
             continue
           }
           const providerName = buildProviderName(
@@ -356,12 +416,16 @@ export function compileMathInvocationGroup(
           // is bridged by MC's `from_int` / `from_float` provider.
           const fieldExpression = coerceToBlockKind(fieldExpr, fieldKind)
           if (fieldKind === 'integer') {
-            core.pack.commands.data
-              .modify(fieldDp)
-              .set
-              .compute
-              .default()
-              .integer(providerName)
+            if (fieldScoreTarget) {
+              storeIntegerInScore(core, fieldScoreTarget, providerName)
+            } else {
+              core.pack.commands.data
+                .modify(fieldDp)
+                .set
+                .compute
+                .default()
+                .integer(providerName)
+            }
             bridgeFn.queueProvider({
               name: providerName,
               kind: 'integer',

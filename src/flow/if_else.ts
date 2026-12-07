@@ -152,8 +152,14 @@ export class IfNode extends FlowClauseNode {
 
 type RunProxy = SandstoneCommands<false>
 
+/**
+ * A `run` proxy that also accepts a callback, mirroring `returnCmd.run(callback)`
+ * and `_.return.run(callback)`.
+ */
+type ReturnRunProxy = SandstoneCommands<false> & ((callback: () => void) => FinalCommandOutput)
+
 type ElseReturnInterface = {
-  readonly run: SandstoneCommands<false>
+  readonly run: ReturnRunProxy
   fail: () => FinalCommandOutput
 } & ((value?: number) => ElseReturnInterface)
 
@@ -164,7 +170,7 @@ type ElseProxy = {
 
 type IfReturnInterface<R extends boolean> = R extends true
   ? {
-      readonly run: SandstoneCommands<false>
+      readonly run: ReturnRunProxy
       fail: () => FinalCommandOutput
       elseIf: IfStatement<R>['elseIf']
       else: ElseProxy
@@ -224,29 +230,52 @@ export class IfStatement<R extends boolean = true> {
     const elseIf = this.elseIf.bind(this)
     const elseProxyGetter = (): ElseProxy => this.else
 
+    /**
+     * Opens a `return run` node inside the clause's body, and returns it.
+     *
+     * The node is committed to the clause. The caller decides how the command
+     * body is attached: a single command goes through the context stack, while
+     * a callback goes through `balanceContext`.
+     */
+    const openReturnRun = (isSingleExecute: boolean) => {
+      ifNode.enterSingleCommand(parentMCFunction)
+
+      const returnRun = new ReturnRunCommandNode(
+        sandstoneCore.pack,
+        false,
+        ['run'],
+        { isSingleExecute, isFlowControl: true },
+      )
+      ifNode.append(returnRun)
+      ifNode.bareReturn = true
+
+      return returnRun
+    }
+
+    const runProxy = new Proxy(sandstoneCore.pack.commands, {
+      get: (target, p, receiver) => {
+        if (typeof p === 'symbol' || !(p in target)) {
+          return Reflect.get(target, p, receiver)
+        }
+
+        const returnRun = openReturnRun(true)
+        parentMCFunction.contextStack.push(returnRun)
+
+        return (target as any)[p]
+      },
+    }) as SandstoneCommands<false>
+
     const result = makeCallable(
       {
-        run: new Proxy(sandstoneCore.pack.commands, {
-          get: (target, p, receiver) => {
-            if (typeof p === 'symbol' || !(p in target)) {
-              return Reflect.get(target, p, receiver)
-            }
-
-            ifNode.enterSingleCommand(parentMCFunction)
-
-            const returnRun = new ReturnRunCommandNode(
-              sandstoneCore.pack,
-              false,
-              ['run'],
-              { isSingleExecute: true, isFlowControl: true },
-            )
-            ifNode.append(returnRun)
-            ifNode.bareReturn = true
-            parentMCFunction.contextStack.push(returnRun)
-
-            return (target as any)[p]
+        run: makeCallable(
+          runProxy,
+          (callback: () => void) => {
+            const returnRun = openReturnRun(false)
+            parentMCFunction.balanceContext(returnRun, callback, false)
+            return new FinalCommandOutput(returnRun)
           },
-        }) as SandstoneCommands<false>,
+          true,
+        ) as ReturnRunProxy,
         fail: () => {
           ifNode.enterSingleCommand(parentMCFunction)
           const returnCmdNode = new ReturnCommandNode(sandstoneCore.pack, ['fail'])
@@ -353,7 +382,28 @@ export class IfStatement<R extends boolean = true> {
     }
 
     const returnInterface = makeCallable(
-      { run: returnRunProxy, fail: failFn },
+      {
+        run: makeCallable(
+          returnRunProxy,
+          (callback: () => void) => {
+            elseNode.enterSingleCommand(parentMCFunction)
+
+            const returnRun = new ReturnRunCommandNode(
+              sandstoneCore.pack,
+              false,
+              ['run'],
+              { isSingleExecute: false, isFlowControl: true },
+            )
+            elseNode.append(returnRun)
+            elseNode.bareReturn = true
+            parentMCFunction.balanceContext(returnRun, callback, false)
+
+            return new FinalCommandOutput(returnRun)
+          },
+          true,
+        ) as ReturnRunProxy,
+        fail: failFn,
+      },
       ((value?: number): any => {
         elseNode.enterSingleCommand(parentMCFunction)
         const returnCmdNode = new ReturnCommandNode(sandstoneCore.pack, [value ?? 0])

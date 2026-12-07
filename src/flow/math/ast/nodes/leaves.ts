@@ -6,7 +6,15 @@ import type { Score } from '../../../../variables/Score'
 import { formatMathLeaf, getIndent, MATH_NODE_DEFAULT_DEPTH } from '../inspectHelpers'
 import type { MathKind } from '../MathExpressionNode'
 import { MathExpressionNode } from '../MathExpressionNode'
-import { validateIntegerRange } from 'sandstone/commands/validators';
+
+export function validateInt32(value: number): number {
+  if (value < -2147483648 || value > 2147483647) {
+    throw new Error(
+      `Math: the integer value ${value} is out of the 32 bit range.`,
+    )
+  }
+  return value
+}
 
 export class LiteralNode extends MathExpressionNode {
   static is(node: unknown): node is LiteralNode {
@@ -24,7 +32,7 @@ export class LiteralNode extends MathExpressionNode {
           `Math: ${value} is not a whole number. An integer chain can't use a fractional literal.`,
         )
       }
-      validateIntegerRange(value, `<SandstoneMath#LiteralNode>`, -2147483648)
+      validateInt32(value)
     }
   }
 

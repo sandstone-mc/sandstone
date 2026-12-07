@@ -127,11 +127,11 @@ export class SandstoneMath<R = MathOutputsSchema> {
   sum(...values: Float[]): Float
   sum(values: Integer[]): Integer
   sum(...values: Integer[]): Integer
-  sum(values: (Float | Integer | NBTNumericOperand)[]): Float
-  sum(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  sum(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
-  sum(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
-  sum(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+  sum(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  sum(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  sum(values: (Float | Integer | number | NBTNumericOperand)[], result: 'float'): Float
+  sum(values: (Float | Integer | number | NBTNumericOperand)[], result: 'integer'): Integer
+  sum(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand | 'float' | 'integer')[]): any {
     return aggregate(this.sandstoneCore, 'add', args, 'float', 'add')
   }
 
@@ -139,11 +139,11 @@ export class SandstoneMath<R = MathOutputsSchema> {
   product(...values: Float[]): Float
   product(values: Integer[]): Integer
   product(...values: Integer[]): Integer
-  product(values: (Float | Integer | NBTNumericOperand)[]): Float
-  product(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  product(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
-  product(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
-  product(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+  product(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  product(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  product(values: (Float | Integer | number | NBTNumericOperand)[], result: 'float'): Float
+  product(values: (Float | Integer | number | NBTNumericOperand)[], result: 'integer'): Integer
+  product(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand | 'float' | 'integer')[]): any {
     return aggregate(this.sandstoneCore, 'mul', args, 'float', 'mul')
   }
 
@@ -151,11 +151,11 @@ export class SandstoneMath<R = MathOutputsSchema> {
   average(...values: Float[]): Float
   average(values: Integer[]): Integer
   average(...values: Integer[]): Integer
-  average(values: (Float | Integer | NBTNumericOperand)[]): Float
-  average(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  average(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
-  average(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
-  average(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+  average(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  average(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  average(values: (Float | Integer | number | NBTNumericOperand)[], result: 'float'): Float
+  average(values: (Float | Integer | number | NBTNumericOperand)[], result: 'integer'): Integer
+  average(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand | 'float' | 'integer')[]): any {
     return aggregate(this.sandstoneCore, 'avg', args, 'float', 'avg')
   }
 
@@ -163,11 +163,11 @@ export class SandstoneMath<R = MathOutputsSchema> {
   max(...values: Float[]): Float
   max(values: Integer[]): Integer
   max(...values: Integer[]): Integer
-  max(values: (Float | Integer | NBTNumericOperand)[]): Float
-  max(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  max(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
-  max(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
-  max(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+  max(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  max(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  max(values: (Float | Integer | number | NBTNumericOperand)[], result: 'float'): Float
+  max(values: (Float | Integer | number | NBTNumericOperand)[], result: 'integer'): Integer
+  max(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand | 'float' | 'integer')[]): any {
     return aggregate(this.sandstoneCore, 'max', args, 'float', 'max')
   }
 
@@ -175,17 +175,18 @@ export class SandstoneMath<R = MathOutputsSchema> {
   min(...values: Float[]): Float
   min(values: Integer[]): Integer
   min(...values: Integer[]): Integer
-  min(values: (Float | Integer | NBTNumericOperand)[]): Float
-  min(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  min(values: (Float | Integer | NBTNumericOperand)[], result: 'float'): Float
-  min(values: (Float | Integer | NBTNumericOperand)[], result: 'integer'): Integer
-  min(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand | 'float' | 'integer')[]): any {
+  min(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  min(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  min(values: (Float | Integer | number | NBTNumericOperand)[], result: 'float'): Float
+  min(values: (Float | Integer | number | NBTNumericOperand)[], result: 'integer'): Integer
+  min(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand | 'float' | 'integer')[]): any {
     return aggregate(this.sandstoneCore, 'min', args, 'float', 'min')
   }
 
-  subtract(a: Float, b: Float | Integer | NBTNumericOperand): Float
+  subtract(a: Float, b: Float | Integer | number | NBTNumericOperand): Float
+  subtract(a: Integer, b: number): Float
   subtract(a: Integer, b: Float | Integer | NBTNumericOperand): Integer
-  subtract(a: Float | Integer, b: Float | Integer | NBTNumericOperand): any {
+  subtract(a: Float | Integer, b: Float | Integer | number | NBTNumericOperand): any {
     const op: BinaryOp = 'sub'
     if (a.kind === 'integer' && operandKindOf(b) === 'integer') {
       return binaryOp(this.sandstoneCore, op, a, b, 'integer')
@@ -197,9 +198,9 @@ export class SandstoneMath<R = MathOutputsSchema> {
   add(...values: Float[]): Float
   add(values: Integer[]): Integer
   add(...values: Integer[]): Integer
-  add(values: (Float | Integer | NBTNumericOperand)[]): Float
-  add(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  add(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand)[]): Float | Integer {
+  add(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  add(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  add(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand)[]): Float | Integer {
     return aggregate(this.sandstoneCore, 'add', args, 'float', 'add')
   }
 
@@ -207,23 +208,25 @@ export class SandstoneMath<R = MathOutputsSchema> {
   multiply(...values: Float[]): Float
   multiply(values: Integer[]): Integer
   multiply(...values: Integer[]): Integer
-  multiply(values: (Float | Integer | NBTNumericOperand)[]): Float
-  multiply(...values: (Float | Integer | NBTNumericOperand)[]): Float
-  multiply(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand)[]): Float | Integer {
+  multiply(values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  multiply(...values: (Float | Integer | number | NBTNumericOperand)[]): Float
+  multiply(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand)[]): Float | Integer {
     return aggregate(this.sandstoneCore, 'mul', args, 'float', 'mul')
   }
 
-  divide(a: Float, b: Float | Integer | NBTNumericOperand): Float
+  divide(a: Float, b: Float | Integer | number | NBTNumericOperand): Float
+  divide(a: Integer, b: number, floored?: boolean): Float
   divide(a: Integer, b: Float | Integer | NBTNumericOperand, floored?: boolean): Integer
-  divide(a: Float | Integer, b: Float | Integer | NBTNumericOperand, floored = true): any {
+  divide(a: Float | Integer, b: Float | Integer | number | NBTNumericOperand, floored = true): any {
     const bothInt = a.kind === 'integer' && operandKindOf(b) === 'integer'
     const op: BinaryOp = bothInt && floored ? 'floor_div' : 'div'
     return binaryOp(this.sandstoneCore, op, a, b, bothInt ? 'integer' : 'float')
   }
 
-  modulo(a: Float, b: Float | Integer | NBTNumericOperand): Float
+  modulo(a: Float, b: Float | Integer | number | NBTNumericOperand): Float
+  modulo(a: Integer, b: number, floored?: boolean): Float
   modulo(a: Integer, b: Float | Integer | NBTNumericOperand, floored?: boolean): Integer
-  modulo(a: Float | Integer, b: Float | Integer | NBTNumericOperand, floored = true): any {
+  modulo(a: Float | Integer, b: Float | Integer | number | NBTNumericOperand, floored = true): any {
     const bothInt = a.kind === 'integer' && operandKindOf(b) === 'integer'
     const op: BinaryOp = bothInt && floored ? 'floor_mod' : 'mod'
     return binaryOp(this.sandstoneCore, op, a, b, bothInt ? 'integer' : 'float')
@@ -236,9 +239,9 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return unaryOp(this.sandstoneCore, 'abs', v, v.kind)
   }
 
-  exponentiate(a: Float, b: Float | Integer | NBTNumericOperand): Float
-  exponentiate(a: Integer, b: Float | Integer | NBTNumericOperand): Integer
-  exponentiate(a: Float | Integer, b: Float | Integer | NBTNumericOperand): any {
+  exponentiate(a: Float, b: Float | Integer | number | NBTNumericOperand): Float
+  exponentiate(a: Integer, b: Float | Integer | number | NBTNumericOperand): Integer
+  exponentiate(a: Float | Integer, b: Float | Integer | number | NBTNumericOperand): any {
     const op: BinaryOp = 'pow'
     const bKind = operandKindOf(b)
     return binaryOp(this.sandstoneCore, op, a, b, a.kind === 'float' || bKind === 'float' ? 'float' : 'integer')
@@ -295,9 +298,9 @@ export class SandstoneMath<R = MathOutputsSchema> {
 
   vectorLength(components: Float[]): Float
   vectorLength(...components: Float[]): Float
-  vectorLength(components: (Float | Integer | NBTNumericOperand)[]): Float
-  vectorLength(...components: (Float | Integer | NBTNumericOperand)[]): Float
-  vectorLength(...args: ((Float | Integer | NBTNumericOperand)[] | Float | Integer | NBTNumericOperand)[]): any {
+  vectorLength(components: (Float | Integer | number | NBTNumericOperand)[]): Float
+  vectorLength(...components: (Float | Integer | number | NBTNumericOperand)[]): Float
+  vectorLength(...args: ((Float | Integer | number | NBTNumericOperand)[] | Float | Integer | number | NBTNumericOperand)[]): any {
     return aggregate(this.sandstoneCore, 'length', args as never, 'float', 'length')
   }
 

@@ -217,6 +217,57 @@ describe('Flow snapshots', () => {
       snapshotAll(out)
     })
 
+    test('Flow _.if(A).return.run(callback) return-run with a callback body', () => {
+      const out = compile('flow_if_return_run_callback', () => {
+        say('before if-return-run')
+        _.if(Label('test')('@s')).return.run(() => {
+          say('first')
+          say('second')
+        })
+        say('after if-return-run (should not appear at runtime)')
+      })
+      snapshotAll(out)
+    })
+
+    test('Flow _.if(A).return.run(callback) with a single command in the callback', () => {
+      const out = compile('flow_if_return_run_callback_single', () => {
+        say('before if-return-run')
+        _.if(Label('test')('@s')).return.run(() => {
+          say('only one')
+        })
+        say('after if-return-run (should not appear at runtime)')
+      })
+      snapshotAll(out)
+    })
+
+    test('Flow _.if(A, cb).else.return.run(callback) return-run with a callback body in else', () => {
+      const out = compile('flow_if_else_return_run_callback', () => {
+        say('before chain')
+        _.if(Label('test')('@s'), () => {
+          say('then body')
+        }).else.return.run(() => {
+          say('first')
+          say('second')
+        })
+        say('after chain (should not appear at runtime)')
+      })
+      snapshotAll(out)
+    })
+
+    test('Flow _.if(A, cb).elseIf(B).return.run(callback) return-run with a callback body in elseIf', () => {
+      const out = compile('flow_if_elseif_return_run_callback', () => {
+        say('before chain')
+        _.if(Label('test')('@s'), () => {
+          say('then body')
+        }).elseIf(Label('test2')('@s')).return.run(() => {
+          say('first')
+          say('second')
+        })
+        say('after chain (should not appear at runtime)')
+      })
+      snapshotAll(out)
+    })
+
     test('Flow _.if(A).return.fail()', () => {
       const out = compile('flow_if_return_fail', () => {
         say('before if-return-fail')

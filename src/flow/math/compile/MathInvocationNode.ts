@@ -3,6 +3,7 @@ import type { SandstoneCore } from 'sandstone/core'
 import type { Node } from 'sandstone/core/nodes'
 import type { MCFunctionNode } from 'sandstone/core/resources/datapack/mcfunction'
 import type { DataPointClass } from '../../../variables/Data'
+import type { Score } from '../../../variables/Score'
 import type { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 
@@ -47,6 +48,10 @@ export class MathInvocationNode extends ContainerCommandNode {
   public inputs: SharedInputSlot[] = []
 
   public reboundInputs: MathExpressionNode[] = []
+
+  public scoreTarget: Score | undefined = undefined
+
+  public fieldScoreTargets: Map<string, Score> = new Map()
 
   constructor(
     core: SandstoneCore,

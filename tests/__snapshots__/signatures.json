@@ -463,7 +463,7 @@
     "definition": "src/config.ts"
   },
   "SandstoneConnect": {
-    "signature": "(alias) type SandstoneConnect = {\n    HostType: SandstoneHostType;\n    Host: SandstoneConnectHost;\n    Config: SandstoneConnectConfig;\n    SshHostConfig: SandstoneSshHostConfig;\n    FtpHostConfig: SandstoneFtpHostConfig;\n    IntegratedHostConfig: SandstoneIntegratedHostConfig;\n    IntegratedHostModsConfig: SandstoneIntegratedHostModsConfig;\n    McsManagerHostConfig: SandstoneMcsManagerHostConfig;\n}",
+    "signature": "(alias) type SandstoneConnect = {\n    HostType: SandstoneHostType;\n    Host: SandstoneConnectHost;\n    Config: SandstoneConnectConfig;\n    SshHostConfig: SandstoneSshHostConfig;\n    FtpHostConfig: SandstoneFtpHostConfig;\n    IntegratedHostConfig: SandstoneIntegratedHostConfig;\n    IntegratedHostModsConfig: SandstoneIntegratedHostModsConfig;\n    OptionalDefaultMods: OptionalDefaultMods;\n    McsManagerHostConfig: SandstoneMcsManagerHostConfig;\n}",
     "definition": "src/config.ts"
   },
   "SandstoneContext": {

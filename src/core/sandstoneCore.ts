@@ -124,6 +124,8 @@ export class SandstoneCore {
    */
   mathFunctions: Set<MathFunctionNode> = new Set()
 
+  mathInstanceCount = 0
+
   awaitNodes: Set<AwaitNode>
 
   /** All `_.with(env, ...)` instances. Lets visitors iterate WithClasses
@@ -205,6 +207,7 @@ export class SandstoneCore {
     this.mcfunctionStack = []
     this.mathStack = []
     this.mathFunctions.clear()
+    this.mathInstanceCount = 0
     this.awaitNodes.clear()
     this.withNodes.clear()
     this.currentNode = ''

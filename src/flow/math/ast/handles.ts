@@ -18,6 +18,7 @@ import { StorageRefNode } from './nodes/leaves'
 import { ScoreboardRefNode } from './nodes/leaves'
 import { compare } from './nodes/conditions'
 import type { ComparisonConditionNode } from './nodes/conditions'
+import type { MathInvocationNode } from '../compile/MathInvocationNode'
 
 const FloatBrand = Symbol.for('sandstone.math.FloatBrand')
 const IntegerBrand = Symbol.for('sandstone.math.IntegerBrand')
@@ -300,6 +301,19 @@ export class _RawIntegerHandle extends BaseHandle implements IntegerBranded {
    */
   _isOutput = false
 
+  /**
+   * The invocation producing this output, set by the math block's
+   * `__call__`. Lets `score(target)` redirect the result straight into
+   * a score instead of materializing it in storage first.
+   */
+  _invocation?: MathInvocationNode
+
+  /**
+   * Name of the record field this handle is the output of, if any.
+   * A scalar output has no field name.
+   */
+  _outputField?: string
+
   constructor(node: MathExpressionNode) {
     super()
     this.node = node
@@ -455,13 +469,35 @@ export class _RawIntegerHandle extends BaseHandle implements IntegerBranded {
     )
   }
 
-  score(): Score {
+  score(): Score
+  /**
+   * Land this output straight in `target` instead of materializing it in
+   * storage first: the compiler emits
+   * `execute store result score <target> run compute default integer <provider>`,
+   * one command per invocation. On a record output, this applies to the
+   * field this handle is the output of.
+   */
+  score(target: Score): Score
+  score(target?: Score): Score {
     if (!this._isOutput) {
       throw new Error('IntegerHandle.score() can only be called on output handles (use _.Math(...) output).')
     }
     // TODO: Coallesce if this ever matters
     if (!StorageRefNode.is(this.node)) {
       throw new Error(`IntegerHandle.score(): expected output node to be StorageRefNode, got ${this.node.constructor.name}`)
+    }
+    if (target !== undefined) {
+      if (!this._invocation) {
+        throw new Error(
+          'IntegerHandle.score(target): this output is not linked to a math block invocation.',
+        )
+      }
+      if (this._outputField !== undefined) {
+        this._invocation.fieldScoreTargets.set(this._outputField, target)
+      } else {
+        this._invocation.scoreTarget = target
+      }
+      return target
     }
     const pack = this.node.sandstoneCore.pack
     const score = pack.Variable(undefined, this.node.dataPoint.path)

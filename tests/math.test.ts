@@ -121,7 +121,7 @@ describe('Math numeric coalescing', () => {
         pack._.Math(Integer, (math, x: Integer) => {
           const y = math.float(pack.DataVariable(undefined, 'dp_f'))
           math.return(x.add(y))
-        })(pack.DataVariable(undefined, 'dp_i'))
+        })(pack.DataVariable(undefined, 'dp_i').integer())
       })
     })
 
@@ -215,7 +215,7 @@ describe('Math integer range', () => {
           math.return(math.integer(3000000000))
         })()
       })
-    })).toThrow(/out of range/)
+    })).toThrow(/out of the 32 bit range/)
   })
 
   test('an integer computation that overflows is rejected', () => {
@@ -225,7 +225,7 @@ describe('Math integer range', () => {
           math.return(x.add(math.integer(2147483647)))
         })(NBT.int(1))
       })
-    })).toThrow(/out of range/)
+    })).toThrow(/out of the 32 bit range/)
   })
 
   test('an out-of-range integer input is rejected', () => {
@@ -235,7 +235,7 @@ describe('Math integer range', () => {
           math.return(x)
         })(NBT.int(3000000000))
       })
-    })).toThrow(/out of range/)
+    })).toThrow(/out of the 32 bit range/)
   })
 
   test('an in-range integer is accepted', () => {
@@ -600,7 +600,7 @@ describe('Math NBT operands', () => {
       pack.MCFunction('f', () => {
         pack._.Math(Float, (math) => {
           math.return(math.add(math.float(NBT.int(3)), math.integer(NBT.float(2.5))))
-        })(NBT.float(1))
+        })()
       })
     })
 
@@ -617,6 +617,69 @@ describe('Math NBT operands', () => {
           math.return(x.add(NBT.int(3000000000)))
         })(dp.integer())
       })
-    })).toThrow(/out of range/)
+    })).toThrow(/out of the 32 bit range/)
+  })
+})
+
+describe('Math score targets', () => {
+  // `result.score(target)` sends the block's result straight into a
+  // score — `execute store result score … run compute default integer …`
+  // — instead of writing it to storage and reading it back out.
+  const commandLines = (out: Map<string, string>, fnName: string): string[] =>
+    mcfunctionBody(out, fnName).split('\n').filter((line) => line.trim() !== '')
+
+  test('a scalar integer result lands in the target score in one command', () => {
+    const out = compile('score_target_scalar', (pack) => {
+      pack.MCFunction('f', () => {
+        const target = pack.Objective.create('score_target', 'dummy')('#out')
+        const dp = pack.DataVariable(undefined, 'dp_score_target_scalar')
+        pack._.Math(Integer, (math, x: Integer) => {
+          math.if(x.equals(NBT.int(1)), () => { math.return(math.integer(5)) })
+            .else(() => { math.return(math.integer(0)) })
+        })(dp.integer()).score(target)
+      })
+    })
+
+    const lines = commandLines(out, 'f')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('execute store result score #out ')
+    expect(lines[0]).toContain(' run compute default integer test:math_')
+    expect(lines[0]).toContain('_branch_')
+  })
+
+  test('a record integer field lands in the target score', () => {
+    const out = compile('score_target_record', (pack) => {
+      pack.MCFunction('f', () => {
+        const target = pack.Objective.create('score_target', 'dummy')('#out')
+        const dp = pack.DataVariable(undefined, 'dp_score_target_record')
+        const result = pack._.Math({ a: Integer, b: Float }, (math, x: Integer) => {
+          math.return({ a: x.add(math.integer(1)), b: math.float(2.5) })
+        })(dp.integer())
+        result.a.score(target)
+      })
+    })
+
+    const body = mcfunctionBody(out, 'f')
+    expect(body).toContain('execute store result score #out ')
+    expect(body).toContain(' run compute default integer test:math_')
+    // The float field has no `score()`, so it still goes to storage.
+    expect(body).toContain('data modify storage __sandstone:variable math_0_b')
+    // The integer field is never materialized in storage.
+    expect(body).not.toContain('data modify storage __sandstone:variable math_0_a')
+  })
+
+  test('score() without a target still reads the result out of the storage', () => {
+    const out = compile('score_no_target', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_score_no_target')
+        pack._.Math(Integer, (math, x: Integer) => {
+          math.return(x.add(math.integer(1)))
+        })(dp.integer()).score()
+      })
+    })
+
+    const body = mcfunctionBody(out, 'f')
+    expect(body).toContain('set compute default integer test:math_')
+    expect(body).toContain('run data get storage __sandstone:variable math_0_result')
   })
 })
