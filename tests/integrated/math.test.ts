@@ -107,7 +107,7 @@ export function registerMathTests() {
     }),
     async (r) => {
       expect(r.passed).toBe(true)
-      assertHasCompute(r, 'math_scalar_pass_through')
+      assertNoCompute(r, 'math_scalar_pass_through')
     }
   )
 
@@ -127,7 +127,7 @@ export function registerMathTests() {
     }),
     async (r) => {
       expect(r.passed).toBe(true)
-      assertHasCompute(r, 'math_scalar_pass_through_integer')
+      assertNoCompute(r, 'math_scalar_pass_through_integer')
     }
   )
 

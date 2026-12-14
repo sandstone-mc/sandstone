@@ -97,7 +97,16 @@ const DEGREES_PER_RADIAN = Math.fround(180 / Math.PI)
 const RADIANS_PER_DEGREE = Math.fround(Math.PI / 180)
 
 export class SandstoneMath<R = MathOutputsSchema> {
-  constructor(public sandstoneCore: SandstoneCore) {}
+  constructor(
+    public sandstoneCore: SandstoneCore,
+    /**
+     * When true, `sine`/`cosine` use MC's raw `sin`/`cos` number providers (a
+     * 65536-entry lookup table, accurate to ~`1e-4`) instead of the
+     * discarded-angle-corrected lookup that is the default. Set by
+     * `MathOptions.useVanillaTrig`.
+     */
+    private readonly useVanillaTrig = false,
+  ) {}
 
   float(init: number | Float | Integer | Score | DataPointClass | DataPointPickClass | NBTNumericOperand = 0): Float {
     if (typeof init === 'number') return handle.floatFromLiteral(this.sandstoneCore, init)
@@ -309,8 +318,33 @@ export class SandstoneMath<R = MathOutputsSchema> {
   round(value: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'round', this.unaryOperand(value), 'float') }
   floor(value: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'floor', this.unaryOperand(value), 'float') }
 
-  sine(angle: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'sin', this.unaryOperand(angle), 'float') }
-  cosine(angle: Float | NBTNumericOperand): Float { return unaryOp(this.sandstoneCore, 'cos', this.unaryOperand(angle), 'float') }
+  /**
+   * `sin(angle)`, `angle` in radians.
+   *
+   * By default this corrects MC's built-in `sin` lookup with the discarded
+   * angle, reaching the float32 floor (~`5e-7`). Pass `{ useVanillaTrig: true }`
+   * to `_.Math(...)` for the raw table lookup (accurate to ~`1e-4`) instead.
+   */
+  sine(angle: Float | NBTNumericOperand): Float {
+    if (this.useVanillaTrig) {
+      return unaryOp(this.sandstoneCore, 'sin', this.unaryOperand(angle), 'float')
+    }
+    return polyfill.buildSine(this as SandstoneMath, this.floatOperand(angle), rawTrig(this.sandstoneCore))
+  }
+
+  /**
+   * `cos(angle)`, `angle` in radians.
+   *
+   * By default this corrects MC's built-in `cos` lookup with the discarded
+   * angle, reaching the float32 floor (~`5e-7`). Pass `{ useVanillaTrig: true }`
+   * to `_.Math(...)` for the raw table lookup (accurate to ~`1e-4`) instead.
+   */
+  cosine(angle: Float | NBTNumericOperand): Float {
+    if (this.useVanillaTrig) {
+      return unaryOp(this.sandstoneCore, 'cos', this.unaryOperand(angle), 'float')
+    }
+    return polyfill.buildCosine(this as SandstoneMath, this.floatOperand(angle), rawTrig(this.sandstoneCore))
+  }
 
   /**
    * MC has no hyperbolic trig functions, so this is a polyfill: the algorithm is
@@ -348,6 +382,17 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return polyfill.buildAtan(this as SandstoneMath, this.floatOperand(ratio))
   }
 
+  /**
+   * Angle of the point `(x, y)` in radians.
+   */
+  atan2(y: Float | NBTNumericOperand, x: Float | NBTNumericOperand): Float {
+    return polyfill.buildAtan2(
+      this as SandstoneMath,
+      this.floatOperand(y),
+      this.floatOperand(x),
+    )
+  }
+
   toDegrees(radians: Float | NBTNumericOperand): Float {
     return this.multiply([this.unaryOperand(radians), this.float(DEGREES_PER_RADIAN)])
   }
@@ -379,17 +424,6 @@ export class SandstoneMath<R = MathOutputsSchema> {
       operand['>'](zero),
       this.float(1),
       this.conditional(operand['<'](zero), this.float(-1), zero),
-    )
-  }
-
-  /**
-   * Angle of the point `(x, y)` in radians.
-   */
-  atan2(y: Float | NBTNumericOperand, x: Float | NBTNumericOperand): Float {
-    return polyfill.buildAtan2(
-      this as SandstoneMath,
-      this.floatOperand(y),
-      this.floatOperand(x),
     )
   }
 
@@ -574,6 +608,12 @@ export class SandstoneMath<R = MathOutputsSchema> {
     throw new Error('_.Math.mcfunction: TODO')
   }
 }
+
+/** The raw `minecraft:sin` / `minecraft:cos` providers, for the corrected trig. */
+const rawTrig = (core: SandstoneCore): polyfill.RawTrig => ({
+  sine: (x) => unaryOp(core, 'sin', x, 'float'),
+  cosine: (x) => unaryOp(core, 'cos', x, 'float'),
+})
 
 function aggregate(
   core: SandstoneCore,

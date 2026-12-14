@@ -47,67 +47,116 @@ function storeIntegerInScore(core: SandstoneCore, score: Score, providerName: Na
   core.pack.commands.execute.store.result(score).run.compute.default.integer(providerName)
 }
 
+/**
+ * Emit one inlined math output (a scalar result or a record field) to its destination.
+ *
+ * Prefers, in order: a folded constant (`set value`), a literal (`set value`), a top-level storage
+ * reference (`set from`), otherwise a single self-contained provider (`set compute`). This is the
+ * shared body of both the scalar and record-field emission, so the constant / storage / provider
+ * handling and its optimizations live in exactly one place.
+ */
+function emitInlinedOutput(
+  core: SandstoneCore,
+  fn: MathFunctionNode,
+  opts: {
+    kind: MathKind
+    expression?: MathExpressionNode
+    constantNumber?: number
+    providerName: NamespacedString
+    resultDataPoint: DataPointClass<'storage'>
+    scoreTarget?: Score
+  },
+): void {
+  const { kind, expression, constantNumber, providerName, resultDataPoint, scoreTarget } = opts
+
+  const writeConstant = (v: number) => {
+    if (scoreTarget) {
+      scoreTarget.set(Math.trunc(v))
+      return
+    }
+    const nbt = kind === 'integer' ? new NBTInt(Math.trunc(v)) : new NBTFloat(Math.fround(v))
+    core.pack.commands.data.modify(resultDataPoint).set.value(nbt as never)
+  }
+
+  if (constantNumber !== undefined) {
+    writeConstant(constantNumber)
+    return
+  }
+  if (!expression) return
+  if (LiteralNode.is(expression)) {
+    writeConstant(expression.value)
+    return
+  }
+  if (StorageRefNode.is(expression)) {
+    if (scoreTarget) {
+      scoreTarget.set(expression.dataPoint)
+    } else {
+      core.pack.commands.data.modify(resultDataPoint).set.from.storage(
+        expression.dataPoint.currentTarget as never,
+        expression.dataPoint.path as never,
+      )
+    }
+    return
+  }
+
+  const coerced = coerceToBlockKind(expression, kind)
+  if (kind === 'integer') {
+    if (scoreTarget) {
+      storeIntegerInScore(core, scoreTarget, providerName)
+    } else {
+      core.pack.commands.data.modify(resultDataPoint).set.compute.default().integer(providerName)
+    }
+    fn.queueProvider({ name: providerName, kind: 'integer', json: compileIntProvider(coerced) })
+    return
+  }
+  core.pack.commands.data.modify(resultDataPoint).set.compute.default().float(providerName)
+  fn.queueProvider({ name: providerName, kind: 'float', json: compileFloatProvider(coerced) })
+}
+
+/**
+ * The expression a scalar block's result is compiled from, matching `_toProvider`:
+ * the folded constant if the whole chain folded, else the returned handle's final chain update
+ * (which, after `MathLoopUnrollVisitor`, already carries any unrolled loop), else the `return`
+ * statement's captured value.
+ */
+function finalScalarExpression(fn: MathFunctionNode): MathExpressionNode | undefined {
+  if (fn.constantResult) return fn.constantResult
+  const chain = fn.analyses.get('chain') as { updates: Array<{ handleName: string, expression: MathExpressionNode }> } | undefined
+  const returnHandle = fn.returnHandleNameResult
+  if (chain && returnHandle !== null) {
+    // The LAST update for the handle is its final value — earlier ones are superseded
+    // (this is what lets an unrolled loop's final iteration win).
+    let latest: MathExpressionNode | undefined
+    for (const update of chain.updates) {
+      if (update.handleName === returnHandle) latest = update.expression
+    }
+    if (latest) return latest
+  }
+  const retNode = fn.body.find((n) => MathReturnNode.is(n))
+  if (MathReturnNode.is(retNode) && MathExpressionNode.is(retNode.value)) return retNode.value
+  return undefined
+}
+
 function emitScalarResult(
   core: SandstoneCore,
   bridge: MathInvocationNode,
   fn: MathFunctionNode,
   resultDataPoint: DataPointClass<'storage'>,
   scoreTarget?: Score,
-): void {
-  const retNode = fn.body.find((n) => MathReturnNode.is(n))
-  if (!MathReturnNode.is(retNode)) return
-  const value = retNode.value
-  if (!MathExpressionNode.is(value)) return
+): boolean {
+  const expression = finalScalarExpression(fn)
+  if (expression === undefined) return false
 
   const kind: MathKind = fn.outputs.kind === 'scalar' ? fn.outputs.value : 'float'
 
-  if (LiteralNode.is(value)) {
-    const literal = coerceLiteralToBlockKind(value, kind)
-    if (scoreTarget) {
-      scoreTarget.set(literal.value)
-      return
-    }
-    const nbt = literal.kind === 'integer'
-      ? new NBTInt(literal.value)
-      : new NBTFloat(literal.value)
-    core.pack.commands.data.modify(resultDataPoint).set.value(nbt as never)
-    return
-  }
-
-  const providerName = buildProviderName(
-    fn,
-    `result_${bridge.callIdx}`,
-    `${bridge.callIdx}_result`,
-  )
-  if (kind === 'integer') {
-    if (scoreTarget) {
-      storeIntegerInScore(core, scoreTarget, providerName)
-    } else {
-      core.pack.commands.data
-        .modify(resultDataPoint)
-        .set
-        .compute
-        .default()
-        .integer(providerName)
-    }
-    fn.queueProvider({
-      name: providerName,
-      kind: 'integer',
-      json: compileIntOperand(value),
-    })
-    return
-  }
-  core.pack.commands.data
-    .modify(resultDataPoint)
-    .set
-    .compute
-    .default()
-    .float(providerName)
-  fn.queueProvider({
-    name: providerName,
-    kind: 'float',
-    json: compileFloatOperand(value),
+  emitInlinedOutput(core, fn, {
+    kind,
+    expression,
+    providerName: buildProviderName(fn, `result_${bridge.callIdx}`, `${bridge.callIdx}_result`),
+    resultDataPoint,
+    scoreTarget,
   })
+  return true
 }
 
 export function compileMathInvocationGroup(
@@ -138,7 +187,9 @@ export function compileMathInvocationGroup(
     const bridgeFn = bridge.mathFunction
     const isPrimaryFn = bridgeFn === fn
 
-    const resultDataPoint = bridgeFn.getResultStorage(
+    // `.data(target)` redirects the result straight into the caller's storage path, so the
+    // scalar emission below writes it there instead of the block's default result storage.
+    const resultDataPoint = bridge.dataTarget ?? bridgeFn.getResultStorage(
       bridge.callIdx,
       bridge.useCallNamespace,
     )
@@ -318,7 +369,10 @@ export function compileMathInvocationGroup(
         ? retNode.value as Record<string, unknown>
         : {}
       for (const [fieldName, fieldKind] of Object.entries(outputs.fields)) {
-        const fieldDp = bridgeFn.getResultStorageForField?.(fieldName, bridge.callIdx, bridge.useCallNamespace)
+        // `.data(target)` on a field handle redirects that field's result straight into the
+        // caller's storage path instead of the block's per-field result storage.
+        const fieldDp = bridge.fieldDataTargets.get(fieldName)
+          ?? bridgeFn.getResultStorageForField?.(fieldName, bridge.callIdx, bridge.useCallNamespace)
           ?? core.pack.DataVariable(
             undefined,
             `math_${bridgeFn.resourceName ?? '0'}_${fieldName}${bridge.useCallNamespace ? `_${bridge.callIdx}` : ''}`,
@@ -367,85 +421,19 @@ export function compileMathInvocationGroup(
           })
           continue
         }
-        const constantValue = bridgeFn.recordConstantResult?.[fieldName]
-        if (constantValue !== undefined) {
-          // Emit `set value` directly. The field's
-          // declared kind picks the NBT primitive AND the value's
-          // context: a float folded into an integer field truncates
-          // toward zero, exactly like MC's `from_float`.
-          if (fieldScoreTarget) {
-            fieldScoreTarget.set(Math.trunc(constantValue))
-            continue
-          }
-          const nbt = fieldKind === 'integer'
-            ? new NBTInt(Math.trunc(constantValue))
-            : new NBTFloat(Math.fround(constantValue))
-          core.pack.commands.data.modify(fieldDp).set.value(nbt as never)
-          continue
-        }
-        // Look up the field's returned expression.
-        // The return record's entries are `MathExpressionNode` values
-        // captured at `_.return({...})` time (each is the handle's
-        // `node` snapshot). Compile each expression into its own
-        // self-contained provider; no intermediate handle-storage
-        // writes are needed because the expression carries everything
-        // from the chain roots down.
         const fieldExpr = record[fieldName]
-        if (MathExpressionNode.is(fieldExpr)) {
-          if (StorageRefNode.is(fieldExpr)) {
-            if (fieldScoreTarget) {
-              fieldScoreTarget.set(fieldExpr.dataPoint)
-            } else {
-              core.pack.commands.data
-                .modify(fieldDp)
-                .set
-                .from
-                .storage(fieldExpr.dataPoint.currentTarget as never, fieldExpr.dataPoint.path as never)
-            }
-            continue
-          }
-          const providerName = buildProviderName(
+        emitInlinedOutput(core, bridgeFn, {
+          kind: fieldKind,
+          expression: MathExpressionNode.is(fieldExpr) ? fieldExpr : undefined,
+          constantNumber: bridgeFn.recordConstantResult?.[fieldName],
+          providerName: buildProviderName(
             bridgeFn,
             `field_${fieldName}_${bridge.callIdx}`,
             `${bridge.callIdx}_${fieldName}`,
-          )
-          // Compiles to MC's `context_int_provider` and
-          // is read through `compute default integer`.
-          // The field's declared kind is the context the field is
-          // written in — a field whose expression has the other kind
-          // is bridged by MC's `from_int` / `from_float` provider.
-          const fieldExpression = coerceToBlockKind(fieldExpr, fieldKind)
-          if (fieldKind === 'integer') {
-            if (fieldScoreTarget) {
-              storeIntegerInScore(core, fieldScoreTarget, providerName)
-            } else {
-              core.pack.commands.data
-                .modify(fieldDp)
-                .set
-                .compute
-                .default()
-                .integer(providerName)
-            }
-            bridgeFn.queueProvider({
-              name: providerName,
-              kind: 'integer',
-              json: compileIntProvider(fieldExpression),
-            })
-            continue
-          }
-          core.pack.commands.data
-            .modify(fieldDp)
-            .set
-            .compute
-            .default()
-            .float(providerName)
-          bridgeFn.queueProvider({
-            name: providerName,
-            kind: 'float',
-            json: compileFloatProvider(fieldExpression),
-          })
-          continue
-        }
+          ),
+          resultDataPoint: fieldDp,
+          scoreTarget: fieldScoreTarget,
+        })
       }
     }
 

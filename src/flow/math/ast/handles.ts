@@ -115,6 +115,16 @@ export class _RawFloatHandle extends BaseHandle implements FloatBranded {
    */
   _isOutput = false
 
+  /**
+   * The invocation producing this output, set by the math block's `__call__`. Lets
+   * `data(target)` / `score(target)` redirect the result straight into a storage path / score
+   * instead of materializing it in the block's default result storage first.
+   */
+  _invocation?: MathInvocationNode
+
+  /** Name of the record field this handle is the output of, if any. */
+  _outputField?: string
+
   constructor(node: MathExpressionNode) {
     super()
     this.node = node
@@ -274,13 +284,32 @@ export class _RawFloatHandle extends BaseHandle implements FloatBranded {
     return compare(this.node.sandstoneCore, '==', this, other)
   }
 
-  data(): DataPointClass {
+  data(): DataPointClass
+  /**
+   * Land this output straight in `target` (a storage path) instead of materializing it in the
+   * block's default result storage first: the compiler emits
+   * `data modify <target> set compute default float <provider>`, one command per invocation, with
+   * no intermediate copy. On a record output, this applies to the field this handle is the output of.
+   */
+  data(target: DataPointClass<'storage'>): DataPointClass<'storage'>
+  data(target?: DataPointClass<'storage'>): DataPointClass {
     if (!this._isOutput) {
       throw new Error('FloatHandle.data() can only be called on output handles (use _.Math(...) output).')
     }
     // TODO: Coallesce if this ever matters
     if (!StorageRefNode.is(this.node)) {
       throw new Error(`FloatHandle.data(): expected output node to be StorageRefNode, got ${this.node.constructor.name}`)
+    }
+    if (target !== undefined) {
+      if (!this._invocation) {
+        throw new Error('FloatHandle.data(target): this output is not linked to a math block invocation.')
+      }
+      if (this._outputField !== undefined) {
+        this._invocation.fieldDataTargets.set(this._outputField, target)
+      } else {
+        this._invocation.dataTarget = target
+      }
+      return target
     }
     return this.node.dataPoint
   }
@@ -453,13 +482,33 @@ export class _RawIntegerHandle extends BaseHandle implements IntegerBranded {
     return compare(this.node.sandstoneCore, '==', this, other)
   }
 
-  data(): IntegerDataPointClass {
+  data(): IntegerDataPointClass
+  /**
+   * Land this output straight in `target` (a storage path) instead of materializing it in the
+   * block's default result storage first: the compiler emits
+   * `data modify <target> set compute default integer <provider>`, one command per invocation,
+   * with no intermediate copy. On a record output, this applies to the field this handle is the
+   * output of.
+   */
+  data(target: DataPointClass<'storage'>): DataPointClass<'storage'>
+  data(target?: DataPointClass<'storage'>): IntegerDataPointClass | DataPointClass<'storage'> {
     if (!this._isOutput) {
       throw new Error('IntegerHandle.data() can only be called on output handles (use _.Math(...) output).')
     }
     // TODO: Coallesce if this ever matters
     if (!StorageRefNode.is(this.node)) {
       throw new Error(`IntegerHandle.data(): expected output node to be StorageRefNode, got ${this.node.constructor.name}`)
+    }
+    if (target !== undefined) {
+      if (!this._invocation) {
+        throw new Error('IntegerHandle.data(target): this output is not linked to a math block invocation.')
+      }
+      if (this._outputField !== undefined) {
+        this._invocation.fieldDataTargets.set(this._outputField, target)
+      } else {
+        this._invocation.dataTarget = target
+      }
+      return target
     }
     return new IntegerDataPointClass(
       this.node.sandstoneCore.pack,

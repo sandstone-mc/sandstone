@@ -87,10 +87,16 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     // `combine` is `add` for `sub`, `mul` for `div` — the algebraic
     // identity `sub(a, b) - c = a - (b + c)` (and the div analogue).
     //
+    // Only valid in the INTEGER kind. Integer subtraction/division are exact
+    // (mod overflow), but float32 arithmetic is not associative: rewriting
+    // `(x − a) − b` as `x − (a + b)` changes the rounding, and can destroy an
+    // ordered split that deliberately subtracts the two terms in sequence.
+    //
     // RHS-extending chains like `binop(a, binop(b, c))` are NOT
     // safe to transform — `a - (b - c) ≠ a - b - c` — so we only
     // match LHS patterns.
     if (
+      node.kind === 'integer' &&
       BinaryOpNode.is(newLhs) &&
       newLhs.op === node.op
     ) {

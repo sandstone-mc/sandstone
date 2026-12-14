@@ -53,6 +53,12 @@ export class MathInvocationNode extends ContainerCommandNode {
 
   public fieldScoreTargets: Map<string, Score> = new Map()
 
+  /** Where the scalar result should be written directly (`.data(target)`), if set. */
+  public dataTarget: DataPointClass<'storage'> | undefined = undefined
+
+  /** Where each record field's result should be written directly (`.data(target)`), if set. */
+  public fieldDataTargets: Map<string, DataPointClass<'storage'>> = new Map()
+
   constructor(
     core: SandstoneCore,
     mathFunction: MathFunctionNode,

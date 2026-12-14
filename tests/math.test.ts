@@ -409,9 +409,10 @@ describe('Math scalar pass-through', () => {
 
   // A block that returns its input without mutating a chain has no
   // chain update for the plan to fold into the result storage — the
-  // returned expression IS the result, and it has to be emitted on
-  // its own.
-  test('a pass-through writes the result', () => {
+  // returned expression IS the result. When that expression is the
+  // input storage path itself, the result is a direct `set from`
+  // copy: no single-use provider is emitted.
+  test('a pass-through copies straight from its source storage', () => {
     const out = compile('pass_through', (pack) => {
       pack.MCFunction('f', () => {
         const dp = pack.DataVariable(undefined, 'dp_pass_through')
@@ -422,13 +423,12 @@ describe('Math scalar pass-through', () => {
     })
 
     const body = mcfunctionBody(out, 'f')
-    expect(body).toContain('set compute default float')
-    const json = providerJson(out, 'context_float_provider')
-    expect(json).toContain('"type": "storage"')
-    expect(json).toContain('dp_pass_through')
+    expect(body).toContain('set from storage')
+    expect(body).toContain('dp_pass_through')
+    expect(body).not.toContain('set compute')
   })
 
-  test('an integer pass-through is read in the integer context', () => {
+  test('an integer pass-through copies in the integer context', () => {
     const out = compile('pass_through_int', (pack) => {
       pack.MCFunction('f', () => {
         const dp = pack.DataVariable(undefined, 'dp_pass_through_int')
@@ -439,11 +439,11 @@ describe('Math scalar pass-through', () => {
     })
 
     const body = mcfunctionBody(out, 'f')
-    expect(body).toContain('set compute default integer')
-    const json = providerJson(out, 'context_int_provider')
-    expect(json).toContain('"type": "storage"')
-    // An integer input read in the integer context needs no bridge.
-    expect(json).not.toContain('from_int')
+    expect(body).toContain('set from storage')
+    expect(body).toContain('dp_pass_through_int')
+    // A direct copy needs no provider, so no bridge (`from_int`) is involved.
+    expect(body).not.toContain('set compute')
+    expect(providerJson(out, 'context_int_provider')).not.toContain('from_int')
   })
 })
 

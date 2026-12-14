@@ -10,6 +10,7 @@ import type {
   JsonContextIntProvider,
   JsonIntRef,
 } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
+import type { JsonScoreProvider } from '../../../arguments/generated/_json/data/util.ts'
 import type { MathExpressionNode } from '../ast/MathExpressionNode'
 import { StorageRefNode, LiteralNode, CopyNode, LoopIteratorNode, RandomNode, ScoreboardRefNode } from '../ast/nodes/leaves'
 import { BinaryOpNode, AggregateNode, UnaryOpNode } from '../ast/nodes/operators'
@@ -366,13 +367,36 @@ function intStorageProvider(dp: DataPointClass<'storage'>): JsonContextIntProvid
   }
 }
 
+/** Loot-context entity tokens a `score` provider is allowed to read (besides `@s` → `this`). */
+const CONTEXT_ENTITY_TOKENS = new Set<string>([
+  'this',
+  'killer',
+  'attacker',
+  'direct_killer',
+  'direct_attacker',
+  'killer_player',
+  'attacking_player',
+  'target_entity',
+  'interacting_entity',
+])
+
+/**
+ * The `target` of a `score` number provider. MC can only read the executing context entity or a
+ * fixed player name/UUID here — arbitrary selectors are not representable. So `@s` (and the loot
+ * context tokens) must be encoded as the `context` target: `{type:'fixed', name:'@s'}` would be
+ * read as a literal entity named "@s" and evaluate to 0.
+ */
+function scoreProviderTarget(score: Score): JsonScoreProvider {
+  const target = String(score.target)
+  if (target === '@s') return { type: 'context', target: 'this' }
+  if (CONTEXT_ENTITY_TOKENS.has(target)) return { type: 'context', target } as JsonScoreProvider
+  return { type: 'fixed', name: target as NonEmptyString }
+}
+
 function scoreProvider(score: Score): JsonContextIntProvider {
   return {
     type: 'score',
-    target: {
-      type: 'fixed',
-      name: String(score.target),
-    },
+    target: scoreProviderTarget(score),
     score: score.objective.name as NonEmptyString,
   }
 }

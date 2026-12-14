@@ -8,6 +8,7 @@ import { registerArcTests } from './arc.test'
 import { registerTanhTests } from './tanh.test'
 import { registerDeepProviderTests } from './deepProvider.test'
 import { registerLoopTests } from './loop.test'
+import { registerTrigTests } from './trig.test'
 
 ensureLiveMC()
 
@@ -20,5 +21,6 @@ registerArcTests()
 registerTanhTests()
 registerDeepProviderTests()
 registerLoopTests()
+registerTrigTests()
 
 startTests()

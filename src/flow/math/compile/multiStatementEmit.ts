@@ -8,6 +8,7 @@ import { BinaryOpNode, AggregateNode, UnaryOpNode } from '../ast/nodes/operators
 import { compileBranchResult } from './branchCompiler'
 import { ConversionNode } from '../ast/nodes/conversion'
 import { LiteralNode, StorageRefNode } from '../ast/nodes/leaves'
+import { MathReturnNode } from '../ast/nodes/control'
 import type { QueuedProvider } from '../ast/MathFunctionNode'
 import type { ChainStorageMap } from './mathProviderCompiler'
 import type { JsonContextFloatProvider } from '../../../arguments/generated/_json/data/number_provider/context_float.ts'
@@ -230,6 +231,26 @@ export function buildSharedPlanContent(
   }
 
   runDefaultMathVisitors(fn)
+
+  // Inline-able: after the visitor pipeline runs, the body is a single `return <expression>`.
+  // `MathLoopUnrollVisitor` has already lowered any loop into the returned expression (its chain
+  // copies and folded final iteration), so a loop block reaches here as straight-line code too.
+  // A block that still has a top-level `if`/`switch` (a branch whose structure IS the result) keeps
+  // those as body statements and stays on the plan path, where `compileBranchResult` folds it into
+  // one `conditional` / `number_dispatcher` provider. Either way each output becomes one
+  // self-contained provider — the difference is only which expression is compiled.
+  const isExpressionOnly =
+    fn.body.length === 1
+    && MathReturnNode.is(fn.body[0])
+  if (isExpressionOnly) {
+    return {
+      commands: [],
+      providers: new Map(),
+      handleStorageByHandle: new Map(),
+      returnHandleName: null,
+      chainReachability: new Map(),
+    }
+  }
 
   const analysis = fn.chainAnalysisResult
   const chainReachability = fn.analyses.get('chainReachability') as

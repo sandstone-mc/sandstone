@@ -27,7 +27,7 @@
  *
  * Returns `null` when the matrix is singular to working precision.
  */
-const solveDense = (matrix: number[][], rhs: number[]): number[] | null => {
+export const solveDense = (matrix: number[][], rhs: number[]): number[] | null => {
   const n = rhs.length
   const rows = matrix.map((row, i) => [...row, rhs[i]])
 

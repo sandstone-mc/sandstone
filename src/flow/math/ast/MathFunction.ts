@@ -59,6 +59,19 @@ export type MathOptions = {
    * Use for inspection / debug logging of the generated AST
    */
   onInitialAST?: (ast: MathFunctionNode) => void
+  /**
+   * Use Minecraft's raw `sin`/`cos` number providers instead of the
+   * discarded-angle-corrected lookup that `math.sine` / `math.cosine` use by
+   * default.
+   *
+   * The built-ins read a 65536-entry lookup table and are off by up to ~`1e-4`.
+   * The default corrects that with the discarded angle and reaches the float32
+   * floor (~`5e-7`) for a handful more arithmetic ops, so this trades accuracy
+   * for a slightly smaller provider tree.
+   *
+   * Defaults to `false` (corrected lookup).
+   */
+  useVanillaTrig?: boolean
 }
 
 class _RawMathFunction<P extends readonly MathInput[], R> {
@@ -167,7 +180,7 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
       }
     }
     try {
-      const helper = new SandstoneMath<unknown>(this.sandstoneCore)
+      const helper = new SandstoneMath<unknown>(this.sandstoneCore, this.options?.useVanillaTrig ?? false)
       this.callback(helper, ...inputs)
       this.verifyReturned(node)
       // TODO: Only call this once per math block
@@ -347,6 +360,7 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
       const ref = new StorageRefNode(this.sandstoneCore, dp, 'float')
       const handle = new _RawFloatHandle(ref)
       handle._isOutput = true
+      handle._invocation = bridge
       return handle as unknown as MathSchemaValue<R>
     }
     if (this.outputs === Integer) {
@@ -376,10 +390,8 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
       const ref = new StorageRefNode(this.sandstoneCore, dp, kind)
       const handle = kind === 'float' ? new _RawFloatHandle(ref) : new _RawIntegerHandle(ref)
       handle._isOutput = true
-      if (handle instanceof _RawIntegerHandle) {
-        handle._invocation = bridge
-        handle._outputField = k
-      }
+      handle._invocation = bridge
+      handle._outputField = k
       node.fieldResultRoots.set(k, ref)
       if (!node.allNodes.includes(ref)) {
         node.allNodes.unshift(ref)
