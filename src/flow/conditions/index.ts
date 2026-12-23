@@ -29,5 +29,6 @@ export const SandstoneConditions = {
   Label: variables.LabelConditionNode,
   Score: variables.ScoreConditionNode,
   Selector: variables.SelectorConditionNode,
+  Stopwatch: variables.StopwatchConditionNode,
   UUID: variables.UUIDConditionNode,
 }

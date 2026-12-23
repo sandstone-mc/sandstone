@@ -28,7 +28,7 @@ import type { Node } from 'sandstone/core/nodes'
 import { ContainerCommandNode } from 'sandstone/core/nodes'
 import type { _RawMCFunctionClass } from 'sandstone/core/resources/datapack/mcfunction'
 import type { SandstonePack } from 'sandstone/pack'
-import { type AllowConst, makeCallable, type NamespacedLiteralUnion, type NonEmptyString } from 'sandstone/utils'
+import { type AllowConst, makeCallable, type NamespacedLiteralUnion, NamespacedString, type NonEmptyString } from 'sandstone/utils'
 import type { DataPointClass } from 'sandstone/variables/Data'
 import type { ObjectiveClass } from 'sandstone/variables/Objective'
 import type { ItemPredicateClass } from 'sandstone/variables/ItemPredicate'
@@ -802,6 +802,12 @@ export class ExecuteIfUnlessCommand<MACRO extends boolean> extends ExecuteComman
 
     return this.nestedExecute(['function', name])
   }
+
+  /**
+   * Checks whether a `/stopwatch` instance has reached a specific range in seconds elapsed, real time.
+   */
+  stopwatch = (watch: Macroable<NamespacedString, MACRO>, seconds: Range<MACRO>) =>
+    this.nestedExecute(['stopwatch', watch, rangeParser(this.sandstoneCore, seconds)])
 }
 
 export class ExecuteFacingEntityCommand<MACRO extends boolean> extends ExecuteCommandPart<MACRO> {

@@ -10,6 +10,7 @@ import type {
   SymbolMcdocBlockStates,
   TimeArgument,
   SingleEntityArgument,
+  Range,
 } from 'sandstone/arguments'
 import type { ItemSlotSource } from '../commands/implementations/world/item'
 import type { SandstoneCommands } from 'sandstone/commands'
@@ -19,7 +20,7 @@ import type {
   JSONTextComponentClass,
   StringDataPointClass,
 } from 'sandstone/variables'
-import { DataPointClass, parseJSONText, ResolveNBTPart, Score} from 'sandstone/variables'
+import { DataPointClass, parseJSONText, rangeParser, ResolveNBTPart, Score} from 'sandstone/variables'
 import { ThrowNode } from './throw'
 import type { AwaitNode, AwaitNodeClass, DataPointPickClass, MacroArgument, MCFunctionClass, PredicateClass, SandstoneCore } from '../core'
 import type { NamespacedLiteralUnion, NamespacedString, NonEmptyString, RemoveFirst } from 'sandstone/utils'
@@ -29,7 +30,6 @@ import { AndNode, ConditionNode, ItemPredicateArgument, NotNode, OrNode, Sandsto
 import { IfStatement } from './if_else'
 import type { ForOfIterator } from './loops'
 import { ForIStatement, ForOfStatement, WhileStatement } from './loops'
-import type { MathFunctionNode } from '../flow/math/ast/MathFunctionNode'
 import { MacroEnvironment, WithClass, withCommands } from './macro'
 import type { _Math } from './math/Math'
 import type { Float, Integer } from './math/ast/handles'
@@ -670,6 +670,10 @@ export class Flow {
       entity: (source: MultipleEntitiesArgument, slotSource: ItemSlotSource) =>
         new SandstoneConditions.SlotsEntity(this.sandstoneCore, source, slotSource),
     }
+  }
+
+  stopwatch = (watch: NamespacedString, seconds: Range) => {
+    return new SandstoneConditions.Stopwatch(this.sandstoneCore, watch, rangeParser(this.sandstoneCore, seconds))
   }
 
   /**
