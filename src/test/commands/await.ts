@@ -172,7 +172,7 @@ export class AwaitCommand extends CommandArguments {
    * Waits for the targeted block, entity or storage to have any data tag for a given path.
    */
   data = (data: DataPointClass) =>
-    this.finalCommand(['data', data.type, data.currentTarget, data.path] as unknown as [string])
+    this.finalCommand(['data', data.type, data.currentTarget, data.path])
 
   /**
    * Waits for a chat message matching a regex pattern to be sent.
@@ -180,7 +180,7 @@ export class AwaitCommand extends CommandArguments {
   chat = (
     pattern: string,
     receivers?: MultipleEntitiesArgument,
-  ) => this.finalCommand(['chat', pattern, receivers === undefined ? undefined : targetParser(receivers)] as unknown as [string])
+  ) => this.finalCommand(['chat', pattern, targetParser(receivers)])
 
   /**
    * Waits for a specified time before continuing.
@@ -314,10 +314,10 @@ export class AwaitNotCommand extends CommandArguments {
   }
 
   data = (data: DataPointClass) =>
-    this.finalCommand(['not', 'data', data.type, data.currentTarget, data.path] as unknown as [string])
+    this.finalCommand(['not', 'data', data.type, data.currentTarget, data.path])
 
   chat = (
     pattern: string,
     receivers?: MultipleEntitiesArgument,
-  ) => this.finalCommand(['not', 'chat', pattern, receivers === undefined ? undefined : targetParser(receivers)] as unknown as [string])
+  ) => this.finalCommand(['not', 'chat', pattern, targetParser(receivers)])
 }

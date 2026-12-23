@@ -192,7 +192,7 @@ export class AssertCommand extends CommandArguments {
    * @param data Data instance to check.
    */
   data = (data: DataPointClass) =>
-    this.finalCommand(['data', data.type, data.currentTarget, data.path] as unknown as [string])
+    this.finalCommand(['data', data.type, data.currentTarget, data.path])
 
   /**
    * Checks whether a chat message was sent in the past tick matching a regex pattern.
@@ -203,7 +203,7 @@ export class AssertCommand extends CommandArguments {
   chat = (
     pattern: string,
     receivers?: MultipleEntitiesArgument,
-  ) => this.finalCommand(['chat', pattern, receivers === undefined ? undefined : targetParser(receivers)] as unknown as [string])
+  ) => this.finalCommand(['chat', pattern, targetParser(receivers)])
 
   /**
    * Asserts the negative form; fails if the condition succeeds.

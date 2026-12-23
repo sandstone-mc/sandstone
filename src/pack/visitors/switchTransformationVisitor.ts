@@ -51,7 +51,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
     const { Data, initMCFunction, Macro, commands } = this.pack
     const { functionCmd } = commands
 
-    const parentName = parentMCFunction?.resource.name ?? '__sandstone:switch'
+    const parentName = node.childPath ?? parentMCFunction?.resource.name ?? '__sandstone:switch'
 
     const hasStaticCases = staticCases.length > 0
 
@@ -135,7 +135,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
             .run.returnCmd.run.scoreboard.players.get(resultScore)
 
           // Fallback code runs if we didn't return
-          this.buildFallback(undefined, value, conditionCases, defaultCase, switchMCFunction)
+          this.buildFallback(undefined, value, conditionCases, defaultCase, switchMCFunction, undefined, node.childPath)
         } else {
           // No fallback - create a child function for the macro call
           // (macros can't use values set in the same function)
@@ -262,7 +262,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
           switchMCFunction.node.body.push(ifNode)
 
           // Build fallback chain: condition cases -> default
-          this.buildFallback(ifNode, value, conditionCases, defaultCase, switchMCFunction)
+          this.buildFallback(ifNode, value, conditionCases, defaultCase, switchMCFunction, undefined, node.childPath)
         } else {
           // No fallback - just use inline execute with return run
           this.pack.commands.execute.if.data
@@ -275,7 +275,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
     } else {
       // No static cases - just condition chain
       this.core.enterMCFunction(switchMCFunction)
-      this.buildFallback(undefined, value, conditionCases, defaultCase, switchMCFunction)
+      this.buildFallback(undefined, value, conditionCases, defaultCase, switchMCFunction, undefined, node.childPath)
       this.core.exitMCFunction()
 
       // Check if we can inline (switch is last node in parent, similar to IfElseTransformationVisitor step 3)
@@ -363,6 +363,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
     defaultCase: DefaultCaseNode | undefined,
     switchMCFunction: MCFunctionClass<any, any>,
     targetBody?: Node[],
+    childPath?: string,
   ): void {
     if (conditionCases.length === 0 && !defaultCase) return
 
@@ -383,6 +384,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
           undefined,
           switchMCFunction.node,
         )
+        currentIfNode.childPath = childPath
 
         // Transfer body from case node
         currentIfNode.body = conditionCases[0].body.flatMap((n: Node) => this.visit(n))
@@ -397,6 +399,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
           undefined,
           switchMCFunction.node,
         )
+        currentIfNode.childPath = childPath
         currentIfNode._isElseIf = true
         _if.nextFlowNode = currentIfNode
 
@@ -415,6 +418,7 @@ export class SwitchTransformationVisitor extends GenericSandstoneVisitor {
           undefined,
           switchMCFunction.node,
         )
+        nextIfNode.childPath = childPath
         nextIfNode._isElseIf = true
         currentIfNode.nextFlowNode = nextIfNode
 

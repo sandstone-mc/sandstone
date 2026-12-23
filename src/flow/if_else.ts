@@ -82,6 +82,13 @@ export class IfNode extends FlowClauseNode {
   /** Optional callback name override (e.g., 'loop' for loop transformations) */
   givenCallbackName?: string
 
+  /**
+   * Optional path override for child MCFunctions, captured from `_.path(...)`.
+   *
+   * @internal
+   */
+  childPath?: string
+
   /** Set by IfElseTransformationVisitor to the resulting ExecuteCommandNode */
   resultingExecuteNode?: ExecuteCommandNode
 
@@ -94,6 +101,7 @@ export class IfNode extends FlowClauseNode {
     super(sandstoneCore)
 
     this.parentMCFunction = parentMCFunction ?? sandstoneCore.getCurrentMCFunctionOrThrow()
+    this.childPath = sandstoneCore.childPath
 
     if (callback === NO_CALLBACK_SENTINEL) {
       this.parentMCFunction.appendNode(this)
@@ -218,6 +226,7 @@ export class IfStatement<R extends boolean = true> {
     )
     this.node.nextFlowNode = statement.getNode()
     statement.node._isElseIf = true
+    statement.node.childPath = statement.node.childPath ?? this.node.childPath
 
     return statement as IfStatement<boolean>
   }

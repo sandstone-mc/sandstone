@@ -61,8 +61,8 @@ export class FillBiomeCommand<MACRO extends boolean> extends CommandArguments {
     filter?: Macroable<WORLDGEN_BIOMES | TagClass<'worldgen/biome'>, MACRO>,
   ) {
     if (filter !== undefined) {
-      return this.finalCommand([coordinatesParser(from), coordinatesParser(to), biome, 'replace', filter])
+      return this.finalCommand([coordinatesParser(from, this.sandstoneCore), coordinatesParser(to, this.sandstoneCore), biome, 'replace', filter])
     }
-    return this.finalCommand([coordinatesParser(from), coordinatesParser(to), biome])
+    return this.finalCommand([coordinatesParser(from, this.sandstoneCore), coordinatesParser(to, this.sandstoneCore), biome])
   }
 }

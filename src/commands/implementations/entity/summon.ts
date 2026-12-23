@@ -55,7 +55,7 @@ export class SummonCommand<MACRO extends boolean> extends CommandArguments {
   ) {
     const args: unknown[] = [entity]
     if (pos !== undefined) {
-      args.push(coordinatesParser(pos))
+      args.push(coordinatesParser(pos, this.sandstoneCore))
     }
     if (nbt !== undefined) {
       args.push(nbtResolver(nbt as RootNBT))

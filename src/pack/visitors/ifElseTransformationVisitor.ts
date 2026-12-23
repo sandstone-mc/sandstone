@@ -105,6 +105,7 @@ function handleMultipleNodes(visitor: GenericSandstoneVisitor, nodes: (ElseNode 
           return visitor.visit(new ExecuteCommandNode(visitor.pack, false, [[node.condition.getValue()]], {
             isSingleExecute: false,
             givenCallbackName: callbackName,
+            childPath: node.childPath,
             body: [i === (nodes.length - 1) ? child : new ReturnRunCommandNode(visitor.pack, false, ['run'], {
               isSingleExecute: false,
               isFlowControl: true,
@@ -118,6 +119,7 @@ function handleMultipleNodes(visitor: GenericSandstoneVisitor, nodes: (ElseNode 
       return visitor.visit(new ExecuteCommandNode(visitor.pack, false, [[node.condition.getValue()]], {
         isSingleExecute: false,
         givenCallbackName: `${i}_${callbackName}`,
+        childPath: node.childPath,
         body: [
           new ReturnRunCommandNode(visitor.pack, false, ['run'], {
             isSingleExecute: false,
@@ -330,6 +332,7 @@ export class IfElseTransformationVisitor extends GenericSandstoneVisitor {
       const executeNode = new ExecuteCommandNode(this.pack, false, [[condition.getValue()]], {
         isSingleExecute: false,
         givenCallbackName: callbackName,
+        childPath: node_.childPath,
         body,
         macroStorage,
       })
@@ -361,6 +364,7 @@ export class IfElseTransformationVisitor extends GenericSandstoneVisitor {
       isFake: true, // trolley
       isSingleExecute: false,
       givenCallbackName: callbackName,
+      childPath: node_.childPath,
       body: handleMultipleNodes(this, nodes, macroStorage),
       macroStorage: macroStorage,
     })

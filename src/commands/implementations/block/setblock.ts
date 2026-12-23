@@ -158,7 +158,7 @@ export class SetBlockCommand<MACRO extends boolean> extends CommandArguments {
     arg5?: any,
   ) {
     if (arg3 === undefined && arg4 === undefined) {
-      return this.finalCommand([coordinatesParser(pos), block, arg5]) as FinalCommandOutput
+      return this.finalCommand([coordinatesParser(pos, this.sandstoneCore), block, arg5]) as FinalCommandOutput
     }
     const state = typeof arg3 === 'undefined' ?
       ''
@@ -168,7 +168,7 @@ export class SetBlockCommand<MACRO extends boolean> extends CommandArguments {
       : nbtResolver(arg4 as any as RootNBT).toString()
     const setblockType = typeof arg4 === 'string' ? arg4 : arg5
 
-    return this.finalCommand([coordinatesParser(pos), `${block}${state}${nbt}`, setblockType])
+    return this.finalCommand([coordinatesParser(pos, this.sandstoneCore), `${block}${state}${nbt}`, setblockType])
   }
 }
 

@@ -23,6 +23,9 @@ class FunctionReturnConditionNode extends ConditionNode {
 }
 
 export class OrTransformationVisitor extends GenericSandstoneVisitor {
+  /** Path override of the IfNode currently being visited, from `_.path(...)`. */
+  private currentChildPath: string | undefined
+
   visitIfNode = (node_: IfNode) => {
     // MCFunctions opted into inline transforms route through
     // `InlineOrTransformationVisitor` — extracting to a child mcfunction
@@ -32,9 +35,15 @@ export class OrTransformationVisitor extends GenericSandstoneVisitor {
       return node_
     }
 
-    const { preNodes, conditionNode } = this.parseConditionNode(node_.condition, node_.parentMCFunction)
-    node_.condition = conditionNode
-    return [...preNodes, this.genericVisit(node_)]
+    const previousChildPath = this.currentChildPath
+    this.currentChildPath = node_.childPath
+    try {
+      const { preNodes, conditionNode } = this.parseConditionNode(node_.condition, node_.parentMCFunction)
+      node_.condition = conditionNode
+      return [...preNodes, this.genericVisit(node_)]
+    } finally {
+      this.currentChildPath = previousChildPath
+    }
   }
 
   parseConditionNode = (node: ConditionNode, parentMCFunction?: TestMCFunctionNode | MCFunctionNode): { preNodes: Node[]; conditionNode: ConditionNode } => {
@@ -64,7 +73,7 @@ export class OrTransformationVisitor extends GenericSandstoneVisitor {
     // Inside the child: `execute if <c1> run return 1`, `execute if <c2> run return 1`, ..., `return 0`.
     // The first matching branch returns 1 and exits the function immediately; the rest are skipped.
     // The caller uses `execute if function <child>` to test whether any branch matched.
-    const parentName = parentMCFunction?.resource.name ?? '__sandstone'
+    const parentName = this.currentChildPath ?? parentMCFunction?.resource.name ?? '__sandstone'
     const orMCFunction = new MCFunctionClass(
       this.core,
       `${parentName}/or_check`,
@@ -141,7 +150,7 @@ export class OrTransformationVisitor extends GenericSandstoneVisitor {
     //   - Default `return 0` reaches the end only when no command-needing check failed and
     //     no pure batch all-held; the function returns 1 only via a pure-batch success path,
     //     signalled to the caller by `execute if function <and>`.
-    const parentName = parentMCFunction?.resource.name ?? '__sandstone'
+    const parentName = this.currentChildPath ?? parentMCFunction?.resource.name ?? '__sandstone'
     const andMCFunction = new MCFunctionClass(
       this.core,
       `${parentName}/and_check`,

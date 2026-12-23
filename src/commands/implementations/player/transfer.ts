@@ -28,7 +28,7 @@ export class TransferCommand<MACRO extends boolean> extends CommandArguments {
         args.push(targetParser(targets))
       }
     } else {
-      args.push(25565, targets === undefined ? undefined : targetParser(targets))
+      args.push(25565, targetParser(targets))
     }
     return this.finalCommand(args)
   }

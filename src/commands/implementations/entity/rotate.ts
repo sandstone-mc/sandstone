@@ -38,7 +38,7 @@ export class RotateCommand<MACRO extends boolean> extends CommandArguments {
     rotation?: Macroable<Rotation<MACRO>, MACRO>,
   ) {
     if (rotation !== undefined) {
-      return this.finalCommand([targetParser(target), coordinatesParser(rotation)])
+      return this.finalCommand([targetParser(target), coordinatesParser(rotation, this.sandstoneCore)])
     }
     return this.subCommand([targetParser(target)], RotateFacingArguments<MACRO>, false)
   }
@@ -49,7 +49,7 @@ export class RotateFacingArguments<MACRO extends boolean> extends CommandArgumen
    * Rotates the entity to face a block location.
    */
   facing = (location: Macroable<Coordinates<MACRO>, MACRO>): FinalCommandOutput =>
-    this.finalCommand(['facing', coordinatesParser(location)])
+    this.finalCommand(['facing', coordinatesParser(location, this.sandstoneCore)])
 
   /**
    * Rotates the entity to face another entity.

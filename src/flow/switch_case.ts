@@ -87,6 +87,13 @@ export class CaseStatement<ValueType extends number | NBTObject, SwitchValueType
 export class SwitchNode extends ContainerNode {
   parentMCFunction: TestMCFunctionNode | MCFunctionNode
 
+  /**
+   * Optional path override for child MCFunctions, captured from `_.path(...)`.
+   *
+   * @internal
+   */
+  childPath?: string
+
   constructor(
     sandstoneCore: SandstoneCore,
     public value: DataPointClass | DataPointPickClass | Score,
@@ -96,6 +103,7 @@ export class SwitchNode extends ContainerNode {
   ) {
     super(sandstoneCore)
     this.parentMCFunction = sandstoneCore.getCurrentMCFunctionOrThrow()
+    this.childPath = sandstoneCore.childPath
 
     // Generate case bodies within switch context. Pop the stack fully (not
     // Each case uses `balanceContext` so awaits inside a case callback

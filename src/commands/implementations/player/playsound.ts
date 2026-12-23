@@ -52,7 +52,7 @@ export class PlaySoundCommand<MACRO extends boolean> extends CommandArguments {
       sound,
       source ?? 'master',
       targetParser(targets ?? '@s'),
-      coordinatesParser(sourcePosition ?? '~ ~ ~'),
+      coordinatesParser(sourcePosition ?? '~ ~ ~', this.sandstoneCore),
       volume ?? 1,
       pitch ?? 1,
       minVolume,

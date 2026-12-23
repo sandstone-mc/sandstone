@@ -7,8 +7,14 @@ import crypto from 'crypto'
 import { isBinaryFileSync } from 'isbinaryfile'
 import { getSandstoneContext, hasContext } from 'sandstone/context'
 import type { SandstonePack } from 'sandstone/pack'
+import { defaultVisitors, inlineDefaultVisitors } from '../pack/pack'
+import { InitObjectivesVisitor } from '../pack/visitors/initObjectivesVisitor'
+import { InitConstantsVisitor } from '../pack/visitors/initConstantsVisitor'
+import { AwaitBodyVisitor } from '../pack/visitors/addAwaitBodyToMCFunctions'
+import { ThrowInlineVisitor } from '../pack/visitors/throwInlineVisitor'
+import { ThrowPropagationVisitor } from '../pack/visitors/throwPropagationVisitor'
 import { MCMetaCache } from './mcmeta'
-import type { AwaitNode } from './nodes'
+import type { AwaitNode, Node } from './nodes'
 import type { WithClass } from '../flow/macro'
 import type { _RawMCFunctionClass, MCFunctionClass, MCFunctionNode } from './resources/datapack/mcfunction'
 import type { TagClass, TagValuesJSON } from './resources/datapack/tag'
@@ -135,6 +141,13 @@ export class SandstoneCore {
   currentNode = ''
 
   /**
+   * Path override for child MCFunctions created inside a `_.path(...)` scope.
+   *
+   * @internal
+   */
+  childPath: string | undefined
+
+  /**
    * @internal
    */
   commandSerializationDepth = 0
@@ -211,6 +224,7 @@ export class SandstoneCore {
     this.awaitNodes.clear()
     this.withNodes.clear()
     this.currentNode = ''
+    this.childPath = undefined
     this.commandSerializationDepth = 0
     this.macroAlreadyUsed = false
     this._mcMetaCache = undefined
@@ -420,6 +434,25 @@ export class SandstoneCore {
     return new Promise(async (res) => {
       res(JSON.parse(await raw))
     })
+  }
+
+  /** Run the visitor pipeline over a single node. */
+  runVisitorsOn = (node: Node) => {
+    const visitors = (this.useInlineTransforms
+      ? inlineDefaultVisitors(this.pack)
+      : defaultVisitors(this.pack)).filter((visitor) => !(
+      visitor instanceof InitObjectivesVisitor
+      || visitor instanceof InitConstantsVisitor
+      || visitor instanceof AwaitBodyVisitor
+      || visitor instanceof ThrowInlineVisitor
+      || visitor instanceof ThrowPropagationVisitor
+    ))
+
+    for (const visitor of visitors) {
+      visitor.onStart()
+      visitor.visit(node)
+      visitor.onEnd()
+    }
   }
 
   generateResources(opts: { visitors: GenericCoreVisitor[] }) {

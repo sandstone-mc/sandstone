@@ -26,7 +26,7 @@ export class DamageSourceCommand<MACRO extends boolean> extends CommandArguments
   /**
    * Where the damage originated at (when no entity caused the damage).
    */
-  at = (position: Macroable<Coordinates<MACRO>, MACRO>) => this.finalCommand(['at', coordinatesParser(position)])
+  at = (position: Macroable<Coordinates<MACRO>, MACRO>) => this.finalCommand(['at', coordinatesParser(position, this.sandstoneCore)])
 }
 
 export class DamageCommand<MACRO extends boolean> extends CommandArguments {

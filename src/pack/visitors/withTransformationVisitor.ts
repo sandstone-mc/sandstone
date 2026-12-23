@@ -48,6 +48,11 @@ export class WithNodeVisitor extends GenericSandstoneVisitor {
 
   onEnd = () => {
     for (const withClass of this.pack.core.withNodes) {
+      if (withClass.processed) {
+        continue
+      }
+      withClass.processed = true
+
       // The MCFunction that currently contains this WithClass. Updated
       // by `MCFunctionNode.body`'s setter when `ContainerCommandsToMCFunctionVisitor`
       // extracts an enclosing execute body into a new wrapper — without

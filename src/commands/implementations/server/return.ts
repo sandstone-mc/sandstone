@@ -42,6 +42,13 @@ export class ReturnRunCommandNode extends ContainerCommandNode {
    */
   isFunctionBoundary: boolean
 
+  /**
+   * Optional path override for the child MCFunction, captured from `_.path(...)`.
+   *
+   * @internal
+   */
+  childPath?: string
+
   constructor(
     sandstonePack: SandstonePack,
     isMacro: boolean = false,
@@ -52,6 +59,7 @@ export class ReturnRunCommandNode extends ContainerCommandNode {
     this.isSingleExecute = isSingleExecute
     this.isFlowControl = isFlowControl
     this.isFunctionBoundary = isFunctionBoundary
+    this.childPath = sandstonePack.core.childPath
     this.append(...body)
   }
 
@@ -80,8 +88,11 @@ export class ReturnRunCommandNode extends ContainerCommandNode {
       : ''
 
     // Create a new MCFunctionNode with the body of the ExecuteNode.
+    const baseName = this.childPath
+      ? this.childPath
+      : `${namespace}${currentMCFunction.resource.path.slice(2).join('/')}`
     const mcFunction = this.sandstonePack.MCFunction(
-      `${namespace}${currentMCFunction.resource.path.slice(2).join('/')}/return_run`,
+      `${baseName}/return_run`,
       {
         addToSandstoneCore: false,
         creator: 'sandstone',
@@ -146,7 +157,8 @@ export class ReturnArgumentsCommand<MACRO extends boolean> extends CommandArgume
       commands,
       (callback: () => void) => {
         node.isSingleExecute = false
-        this.sandstoneCore.balanceContext(node, callback, true)
+        this.sandstoneCore.getCurrentMCFunctionOrThrow().currentContext.append(node)
+        this.sandstoneCore.balanceContext(node, callback, false)
         return new FinalCommandOutput(node)
       },
       true,

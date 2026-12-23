@@ -57,7 +57,7 @@ export class SleepClass extends AwaitNode {
     currentFunction.resource.nested += 1
 
     this.mcfunction = core.pack.MCFunction(
-      `${currentFunction.resource.path.slice(2).join('/')}/${SLEEP_CHILD_NAME}`,
+      `${core.childPath ?? currentFunction.resource.path.slice(2).join('/')}/${SLEEP_CHILD_NAME}`,
       () => {},
       {
         addToSandstoneCore: true,

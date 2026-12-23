@@ -2,8 +2,21 @@ import type { Coordinates, MultipleEntitiesArgument, Rotation, SingleEntityArgum
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
 import { VectorClass } from 'sandstone/variables/Coordinates'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, rotationParser, targetParser } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
+
+const isCoordinatesArg = (arg: unknown): boolean => {
+  if (arg instanceof VectorClass || Array.isArray(arg)) {
+    return true
+  }
+
+  if (typeof arg !== 'string') {
+    return false
+  }
+
+  const trimmed = arg.trim()
+  return !trimmed.startsWith('@') && /\s/.test(trimmed)
+}
 
 export class TeleportCommandNode extends CommandNode {
   command = 'tp' as const
@@ -15,7 +28,7 @@ export class TeleportFacingCommand<MACRO extends boolean> extends CommandArgumen
    * May use tilde and caret notation to specify a position relative to the position where the command is executed.
    */
   facing = (location: Macroable<Coordinates<MACRO>, MACRO>) =>
-    this.finalCommand(['facing', coordinatesParser(location)])
+    this.finalCommand(['facing', coordinatesParser(location, this.sandstoneCore)])
 
   /**
    * Specifies the entity to make the target(s) facing to.
@@ -108,9 +121,17 @@ export class TeleportCommand<MACRO extends boolean> extends CommandArguments {
   ): void
 
   tp(...args: unknown[]): any {
-    const parsedArgs = [...args.slice(0, 3).map(coordinatesParser), ...args.slice(3).map(targetParser)]
+    const parsedArgs = args.map((arg, index) => {
+      if (index === 2) {
+        return rotationParser(arg)
+      }
 
-    if (parsedArgs.length === 2 && (parsedArgs[1] instanceof VectorClass || typeof parsedArgs[1] === 'string')) {
+      return isCoordinatesArg(arg)
+        ? coordinatesParser(arg, this.sandstoneCore)
+        : targetParser(arg)
+    })
+
+    if (parsedArgs.length === 2 && isCoordinatesArg(args[1])) {
       return this.subCommand(parsedArgs, TeleportFacingCommand<MACRO>, true)
     }
 

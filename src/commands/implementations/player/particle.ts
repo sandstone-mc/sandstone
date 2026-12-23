@@ -138,8 +138,8 @@ export class ParticleCommand<MACRO extends boolean> extends CommandArguments {
 
     return this.finalCommand([
       particleName,
-      pos === undefined ? '~ ~ ~' : coordinatesParser(pos),
-      delta === undefined ? '0 0 0' : coordinatesParser(delta),
+      pos === undefined ? '~ ~ ~' : coordinatesParser(pos, this.sandstoneCore),
+      delta === undefined ? '0 0 0' : coordinatesParser(delta, this.sandstoneCore),
       speed ?? '0',
       count ?? '1',
       mode ?? 'normal',

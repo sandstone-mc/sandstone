@@ -34,7 +34,7 @@ export class LootSourceCommand<MACRO extends boolean> extends CommandArguments {
     lootTable: LootTableArgument<MACRO>,
     pos: Macroable<Coordinates<MACRO>, MACRO>,
     tool: Macroable<Registry['minecraft:item'], MACRO>,
-  ) => this.finalCommand(['fish', lootTable, coordinatesParser(pos), tool])
+  ) => this.finalCommand(['fish', lootTable, coordinatesParser(pos, this.sandstoneCore), tool])
 
   /**
    * Drops items that would be dropped by the given loot table.
@@ -60,7 +60,7 @@ export class LootSourceCommand<MACRO extends boolean> extends CommandArguments {
    * @param tool Specifies an tool to mine. If unspecified, defaults to `mainhand`.
    */
   mine = (pos: Macroable<Coordinates<MACRO>, MACRO>, tool?: Macroable<Registry['minecraft:item'], MACRO>) =>
-    this.finalCommand(['mine', coordinatesParser(pos), tool])
+    this.finalCommand(['mine', coordinatesParser(pos, this.sandstoneCore), tool])
 }
 
 export class LootCommand<MACRO extends boolean> extends CommandArguments {
@@ -80,7 +80,7 @@ export class LootCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   spawn = (targetPos: Macroable<Coordinates<MACRO>, MACRO>) =>
-    this.subCommand(['spawn', coordinatesParser(targetPos)], LootSourceCommand, false)
+    this.subCommand(['spawn', coordinatesParser(targetPos, this.sandstoneCore)], LootSourceCommand, false)
 
   replace = {
     /**
@@ -140,7 +140,7 @@ export class LootCommand<MACRO extends boolean> extends CommandArguments {
     ) => {
       if (count) validateIntegerRange(count, 'count', 0, 2_147_483_647)
 
-      return this.subCommand(['replace', 'block', coordinatesParser(targetPos), slot, count], LootSourceCommand, false)
+      return this.subCommand(['replace', 'block', coordinatesParser(targetPos, this.sandstoneCore), slot, count], LootSourceCommand, false)
     },
   }
 
@@ -173,5 +173,5 @@ export class LootCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   insert = (targetPos: Macroable<Coordinates<MACRO>, MACRO>) =>
-    this.subCommand(['insert', coordinatesParser(targetPos)], LootSourceCommand<MACRO>, false)
+    this.subCommand(['insert', coordinatesParser(targetPos, this.sandstoneCore)], LootSourceCommand<MACRO>, false)
 }

@@ -4,29 +4,53 @@ import { isMacroArgument, type MacroArgument } from '../core/Macro'
 import { VectorClass } from './Coordinates'
 // PARSERS
 
+export function coordinatesParser(coordinates: undefined, sandstoneCore?: SandstoneCore): undefined
 export function coordinatesParser<T>(
   coordinates: T,
-): T extends Coordinates<boolean> ? VectorClass<[string, string, string]> : T {
-  if (Array.isArray(coordinates)) {
-    if (coordinates.length === 3 || coordinates.length === 2) {
-      return new VectorClass(coordinates.map((coord) => {
-        if (typeof coord === 'string') {
-          return coord
-        }
-        if (typeof coord === 'number') {
-          return `${coord}`
-        }
-        if ('toMacro' in coord) {
-          /* @ts-ignore */
-          return coord.toMacro()
-        }
-        throw new Error(`[coordinatesParser] Unsupported vector component ${coord}`)
-      })) as any
-    }
-    throw new Error(`[coordinatesParser] Unsupported vector size ${coordinates.length}`)
-  } else {
-    return coordinates as any
+): T extends Coordinates<boolean> ? VectorClass<[string, string, string]> : T
+export function coordinatesParser<T>(
+  coordinates: T,
+  sandstoneCore: SandstoneCore,
+): T extends Coordinates<boolean> ? VectorClass<[string, string, string]> : T
+export function coordinatesParser<T>(
+  coordinates: T,
+  sandstoneCore?: SandstoneCore,
+): any {
+  if (coordinates === undefined) {
+    return undefined
   }
+
+  if (sandstoneCore && isMacroArgument(sandstoneCore, coordinates)) {
+    return coordinates
+  }
+
+  if (coordinates instanceof VectorClass) {
+    return coordinates
+  }
+
+  const components = typeof coordinates === 'string'
+    ? coordinates.trim().split(/\s+/)
+    : Array.isArray(coordinates)
+      ? coordinates
+      : null
+
+  if (!components) {
+    throw new Error(`[coordinatesParser] Unsupported coordinates ${coordinates}`)
+  }
+
+  if (components.length < 1 || components.length > 3) {
+    throw new Error(`[coordinatesParser] Unsupported vector size ${components.length}`)
+  }
+
+  return new VectorClass(components.map((coord) => {
+    if (typeof coord === 'string') {
+      return coord
+    }
+    if (typeof coord === 'number') {
+      return `${coord}`
+    }
+    throw new Error(`[coordinatesParser] Unsupported vector component ${coord}`)
+  }))
 }
 
 export function rotationParser<T>(rotation: T): T extends Rotation<boolean> ? VectorClass<[string, string]> : T {
@@ -165,13 +189,15 @@ export const structureMirrorParser = (mirror?: StructureMirror | MacroArgument):
  * If the target has a `toMacro` method, it is called to get the string representation.
  * Otherwise, the `toString` method is called to get the string representation.
  *
- * If the target is undefined, an error is thrown.
+ * If the target is undefined, undefined is returned.
  * @param target The target to parse.
  * @returns The string representation of the target.
  */
-export function targetParser(target: any): string {
+export function targetParser(target: undefined): undefined
+export function targetParser(target: any): string
+export function targetParser(target: any): string | undefined {
   if (target === undefined) {
-    throw new Error('Target cannot be undefined.')
+    return undefined
   }
 
   if (typeof target === 'string') {

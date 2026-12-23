@@ -68,5 +68,5 @@ export class KillCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   kill = (targets?: Macroable<MultipleEntitiesArgument<MACRO>, MACRO>) =>
-    this.finalCommand([targets === undefined ? undefined : targetParser(targets)])
+    this.finalCommand([targetParser(targets)])
 }

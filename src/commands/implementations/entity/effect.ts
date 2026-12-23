@@ -137,5 +137,5 @@ export class EffectCommand<MACRO extends boolean> extends CommandArguments {
     targets?: Macroable<MultipleEntitiesArgument<MACRO>, MACRO>,
     effect?: Macroable<Registry['minecraft:mob_effect'], MACRO>,
   ) =>
-    this.finalCommand(['clear', targets === undefined ? undefined : targetParser(targets), effect])
+    this.finalCommand(['clear', targetParser(targets), effect])
 }

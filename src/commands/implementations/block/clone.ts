@@ -72,7 +72,7 @@ export class CloneCommand<MACRO extends boolean> extends CommandArguments {
     if (begin === undefined) {
       return this.subCommand([], CloneFromDimensionCommand<MACRO>, false)
     }
-    return this.subCommand([begin, end, destination].map(coordinatesParser), CloneOptionsCommand<MACRO>, true)
+    return this.subCommand([begin, end, destination].map((c) => coordinatesParser(c, this.sandstoneCore)), CloneOptionsCommand<MACRO>, true)
   }
 }
 
@@ -168,9 +168,9 @@ export class CloneFromDimensionCommand<MACRO extends boolean> extends CommandArg
     destination?: Macroable<Coordinates<MACRO>, MACRO>,
   ) {
     if (destination === undefined) {
-      return this.subCommand(['from', dimension, coordinatesParser(begin), coordinatesParser(end)], CloneToDimensionCommand<MACRO>, false)
+      return this.subCommand(['from', dimension, coordinatesParser(begin, this.sandstoneCore), coordinatesParser(end, this.sandstoneCore)], CloneToDimensionCommand<MACRO>, false)
     }
-    return this.subCommand(['from', ...[begin, end, destination].map(coordinatesParser)], CloneOptionsCommand<MACRO>, true)
+    return this.subCommand(['from', ...[begin, end, destination].map((c) => coordinatesParser(c, this.sandstoneCore))], CloneOptionsCommand<MACRO>, true)
   }
 }
 
@@ -208,7 +208,7 @@ export class CloneToDimensionCommand<MACRO extends boolean> extends CommandArgum
    * ```
    */
   to = (dimension: Macroable<Registry['minecraft:dimension_type'], MACRO>, destination: Macroable<Coordinates<MACRO>, MACRO>) =>
-    this.subCommand(['to', dimension, coordinatesParser(destination)], CloneOptionsCommand<MACRO>, true)
+    this.subCommand(['to', dimension, coordinatesParser(destination, this.sandstoneCore)], CloneOptionsCommand<MACRO>, true)
 }
 
 export class CloneOptionsCommand<MACRO extends boolean> extends CommandArguments {

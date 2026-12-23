@@ -6,6 +6,13 @@ import type { ConditionNode } from '../conditions'
 export class LoopNode extends ContainerNode {
   parentMCFunction: MCFunctionNode | TestMCFunctionNode
 
+  /**
+   * Optional path override for child MCFunctions, captured from `_.path(...)`.
+   *
+   * @internal
+   */
+  childPath?: string
+
   constructor(
     sandstoneCore: SandstoneCore,
     public condition: ConditionNode,
@@ -17,6 +24,7 @@ export class LoopNode extends ContainerNode {
     const currentNode = this.sandstoneCore.getCurrentMCFunctionOrThrow()
 
     this.parentMCFunction = currentNode
+    this.childPath = sandstoneCore.childPath
 
     if (callback.toString() !== '() => {}') {
       currentNode.balanceContext(this, () => {

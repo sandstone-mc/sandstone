@@ -15,12 +15,11 @@ import type { ItemSlotSource } from '../commands/implementations/world/item'
 import type { SandstoneCommands } from 'sandstone/commands'
 import type {
   ConditionClass,
-  DataPointClass,
   IterableDataClass,
   JSONTextComponentClass,
   StringDataPointClass,
 } from 'sandstone/variables'
-import { parseJSONText, Score} from 'sandstone/variables'
+import { DataPointClass, parseJSONText, ResolveNBTPart, Score} from 'sandstone/variables'
 import { ThrowNode } from './throw'
 import type { AwaitNode, AwaitNodeClass, DataPointPickClass, MacroArgument, MCFunctionClass, PredicateClass, SandstoneCore } from '../core'
 import type { NamespacedLiteralUnion, NamespacedString, NonEmptyString, RemoveFirst } from 'sandstone/utils'
@@ -31,7 +30,7 @@ import { IfStatement } from './if_else'
 import type { ForOfIterator } from './loops'
 import { ForIStatement, ForOfStatement, WhileStatement } from './loops'
 import type { MathFunctionNode } from '../flow/math/ast/MathFunctionNode'
-import { WithClass, withCommands } from './macro'
+import { MacroEnvironment, WithClass, withCommands } from './macro'
 import type { _Math } from './math/Math'
 import type { Float, Integer } from './math/ast/handles'
 import { MathFunction } from './math/ast/MathFunction'
@@ -66,6 +65,41 @@ export const NO_CALLBACK_SENTINEL = () => {}
 
 export class Flow {
   constructor(public sandstoneCore: SandstoneCore) {}
+
+  /**
+   * Returns a scoped Flow proxy whose child MCFunctions (loop bodies, macro
+   * functions, if bodies, switch cases, ...) are placed under `path` instead of
+   * under the calling MCFunction's own path.
+   *
+   * @example
+   * ```ts
+   * _.path('internal/summon_crystals').doWhile(condition, () => {
+   *   // loop.mcfunction → internal/summon_crystals/loop
+   * })
+   * ```
+   */
+  path(path: string): Flow {
+    const { sandstoneCore: core } = this
+    const flow = core.pack.flow
+
+    return new Proxy(flow, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target)
+        if (typeof value !== 'function') {
+          return value
+        }
+        return (...args: any[]) => {
+          const previous = core.childPath
+          core.childPath = path
+          try {
+            return value.apply(target, args)
+          } finally {
+            core.childPath = previous
+          }
+        }
+      },
+    })
+  }
 
   if(condition: Condition, callback: () => void): IfStatement<false>
   if(condition: Condition): IfStatement<true>
@@ -276,8 +310,13 @@ export class Flow {
   }
 
   doWhile(condition: Condition, callback: () => void) {
+    const mcfunction = this.sandstoneCore.getCurrentMCFunctionOrThrow()
+    const context = mcfunction.currentContext
+    const start = context.body.length
     callback()
-    return new WhileStatement(this.sandstoneCore, conditionToNode(condition), callback)
+    const body = context.body.slice(start)
+
+    return new WhileStatement(this.sandstoneCore, conditionToNode(condition), () => mcfunction.appendNode(body))
   }
 
   for(
@@ -654,6 +693,69 @@ export class Flow {
   }
 
   /**
+   * Writes each `MacroArgument` to shared macro storage once, at the current
+   * point in the function. The returned environment can be passed to any
+   * number of `_.with(prepared, ...)` calls to reuse that storage instead of
+   * emitting the `data modify` prep at every call site.
+   *
+   * @param env Macro arguments to prepare.
+   */
+  prepare(env: MacroArgument[]): MacroEnvironment
+  /**
+   * Prepares macro variables keyed by their macro name, reusing the shared
+   * parent DataPoint of the given points instead of copying them to anonymous
+   * storage. Each entry must be a key directly on one common parent, so the
+   * macro reads `$(key)` from that parent.
+   *
+   * @param env Macro variables, keyed by macro name.
+   */
+  prepare(env: Record<string, DataPointClass>): MacroEnvironment
+  prepare(env: MacroArgument[] | Record<string, DataPointClass>): MacroEnvironment {
+    if (Array.isArray(env)) {
+      const storage = this.sandstoneCore.pack.DataVariable()
+      const args: NBTObject = {}
+      for (const [i, value] of env.entries()) {
+        args[`env_${i}`] = ResolveNBTPart(value)
+      }
+      this.sandstoneCore.pack.ResolveNBT(args, storage, true)
+      return new MacroEnvironment(env, storage)
+    }
+
+    const keys = Object.keys(env)
+    const points = keys.map((key) => env[key])
+    const first = points[0]
+    if (!first) {
+      throw new Error('_.prepare: at least one macro variable is required.')
+    }
+
+    let parentPath: string | undefined
+    for (const [i, key] of keys.entries()) {
+      const point = points[i]
+      if (!(point instanceof DataPointClass) || point.type !== 'storage' || typeof point.path !== 'string') {
+        throw new Error(`_.prepare: "${key}" must be a storage DataPoint with a static path.`)
+      }
+      if (point.currentTarget !== first.currentTarget) {
+        throw new Error(`_.prepare: "${key}" is not on the same shared parent as the other keys.`)
+      }
+
+      const thisParent = point.path === key ? ''
+        : point.path.endsWith(`.${key}`) ? point.path.slice(0, -(key.length + 1))
+        : undefined
+      if (thisParent === undefined) {
+        throw new Error(`_.prepare: "${key}" is not a key on the shared parent (path "${point.path}").`)
+      }
+      if (parentPath === undefined) {
+        parentPath = thisParent
+      } else if (parentPath !== thisParent) {
+        throw new Error(`_.prepare: keys must share one parent ("${key}" resolves to "${thisParent}", expected "${parentPath}").`)
+      }
+    }
+
+    const parent = new DataPointClass<'storage'>(first.sandstonePack, 'storage', first.currentTarget as string, [parentPath || '{}'])
+    return new MacroEnvironment(points, parent, keys)
+  }
+
+  /**
    * Runs the callback inside a child macro MCFunction, with each given
    * `MacroArgument` bound as a macro parameter (`$(env_0)`, `$(env_1)`, ...).
    *
@@ -673,12 +775,41 @@ export class Flow {
    * ```
    */
   with(env: MacroArgument[]): SandstoneCommands<true>
+  /**
+   * Same as `_.with(env, ...)`, but reuses the storage prepared by
+   * `_.prepare(env)` instead of emitting prep at the call site.
+   */
+  with(prepared: MacroEnvironment, callback: () => any): WithClass
+  with(prepared: MacroEnvironment): SandstoneCommands<true>
+  /**
+   * Shorthand for `_.with(_.prepare({ ... }), ...)`. The record form of
+   * `_.prepare` emits no commands, so it can be inferred inline.
+   *
+   * @param env Macro variables, keyed by macro name.
+   */
+  with(env: Record<string, DataPointClass>, callback: () => any): WithClass
+  with(env: Record<string, DataPointClass>): SandstoneCommands<true>
 
-  with(env: MacroArgument[], callback?: (() => any)) {
-    if (callback) {
-      return new WithClass(this.sandstoneCore, env, callback)
+  with(
+    envOrPrepared: MacroArgument[] | MacroEnvironment | Record<string, DataPointClass>,
+    callback?: (() => any),
+  ) {
+    let prepared: MacroEnvironment | undefined
+    let env: MacroArgument[]
+    if (envOrPrepared instanceof MacroEnvironment) {
+      prepared = envOrPrepared
+      env = envOrPrepared.env
+    } else if (Array.isArray(envOrPrepared)) {
+      env = envOrPrepared
+    } else {
+      prepared = this.prepare(envOrPrepared)
+      env = prepared.env
     }
-    return withCommands(this.sandstoneCore, env)
+
+    if (callback) {
+      return new WithClass(this.sandstoneCore, env, callback, prepared)
+    }
+    return withCommands(this.sandstoneCore, env, prepared, this.sandstoneCore.childPath)
   }
 
   Math<R, P extends readonly (Float | Integer)[]>(

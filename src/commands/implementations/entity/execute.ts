@@ -103,6 +103,13 @@ export class ExecuteCommandNode extends ContainerCommandNode<SubCommand[]> {
   givenCallbackName: string | undefined
 
   /**
+   * Optional path override for the child MCFunction, captured from `_.path(...)`.
+   *
+   * @internal
+   */
+  childPath: string | undefined
+
+  /**
    * If set, the child function created by createMCFunction will be called with
    * `function <name> with storage <macroStorage>`. This enables macro variables
    * from the storage to be used in the execute command.
@@ -129,6 +136,7 @@ export class ExecuteCommandNode extends ContainerCommandNode<SubCommand[]> {
       isFake = false,
       isSingleExecute = true,
       givenCallbackName = undefined as string | undefined,
+      childPath = undefined as string | undefined,
       body = [] as Node[],
       macroStorage = undefined as DataPointClass | undefined,
       pendingCommit = false,
@@ -137,6 +145,7 @@ export class ExecuteCommandNode extends ContainerCommandNode<SubCommand[]> {
     super(sandstonePack, ...args)
 
     this.givenCallbackName = givenCallbackName
+    this.childPath = childPath ?? sandstonePack.core.childPath
     this.isSingleExecute = isSingleExecute
     this.isFake = isFake
     this.macroStorage = macroStorage
@@ -230,7 +239,10 @@ export class ExecuteCommandNode extends ContainerCommandNode<SubCommand[]> {
     }
 
     // Create a new MCFunctionNode with the body of the ExecuteNode.
-    const mcFunction = this.sandstonePack.MCFunction(`${currentMCFunction.resource.name}/${this.callbackName}`, {
+    const mcFunctionName = this.childPath
+      ? `${this.childPath}/${this.callbackName}`
+      : `${currentMCFunction.resource.name}/${this.callbackName}`
+    const mcFunction = this.sandstonePack.MCFunction(mcFunctionName, {
       creator: 'sandstone',
       onConflict: 'rename',
     })
@@ -280,7 +292,7 @@ export class ExecuteStoreArgsCommand<MACRO extends boolean> extends ExecuteComma
     path: Macroable<string, MACRO>,
     type: Macroable<StoreType, MACRO>,
     scale?: Macroable<number, MACRO>,
-  ) => this.nestedExecute(['block', coordinatesParser(targetPos), path, type, scale])
+  ) => this.nestedExecute(['block', coordinatesParser(targetPos, this.sandstoneCore), path, type, scale])
 
   /**
    * Saves the final command's return value in either a bossbar's current value or its maximum value.
@@ -390,7 +402,7 @@ export class ExecuteStoreCommand<MACRO extends boolean> extends ExecuteCommandPa
     }
     const resolvedType = type ?? 'int'
     if (target.type === 'block') {
-      return cmd.block(coordinatesParser(target.currentTarget) as Macroable<Coordinates<MACRO>, MACRO>, target.path, resolvedType, scale)
+      return cmd.block(coordinatesParser(target.currentTarget, this.sandstoneCore) as Macroable<Coordinates<MACRO>, MACRO>, target.path, resolvedType, scale)
     }
     if (target.type === 'entity') {
       /* @ts-ignore */
@@ -427,7 +439,7 @@ export class ExecuteDataArgsCommand<MACRO extends boolean> extends ExecuteComman
    * @param path Data tag to check for.
    */
   block = (pos: Macroable<Coordinates<MACRO>, MACRO>, path: Macroable<string, MACRO>) =>
-    this.nestedExecute(['data', 'block', coordinatesParser(pos), path], true)
+    this.nestedExecute(['data', 'block', coordinatesParser(pos, this.sandstoneCore), path], true)
 
   /**
    * Checks whether the targeted entity has any data for a given tag
@@ -493,7 +505,7 @@ export class ExecuteItemsCommand<MACRO extends boolean> extends ExecuteCommandPa
     sourcePos: Macroable<Coordinates<MACRO>, MACRO>,
     slotSource: Macroable<ItemSlotSource, MACRO>,
     itemPredicate: Macroable<ItemPredicate, MACRO>,
-  ) => this.nestedExecute(['items', 'block', coordinatesParser(sourcePos), slotSource, `${itemPredicate}`], true)
+  ) => this.nestedExecute(['items', 'block', coordinatesParser(sourcePos, this.sandstoneCore), slotSource, `${itemPredicate}`], true)
 
   /**
    * Test for items in an entity's inventory slots.
@@ -554,7 +566,7 @@ export class ExecuteSlotsCommand<MACRO extends boolean> extends ExecuteCommandPa
   block = (
     sourcePos: Macroable<Coordinates<MACRO>, MACRO>,
     slotSource: Macroable<ItemSlotSource, MACRO>,
-  ) => this.nestedExecute(['slots', 'block', coordinatesParser(sourcePos), slotSource], true)
+  ) => this.nestedExecute(['slots', 'block', coordinatesParser(sourcePos, this.sandstoneCore), slotSource], true)
 
   /**
    * Count slots from a slot source that are present in an entity.
@@ -640,7 +652,7 @@ export class ExecuteIfUnlessCommand<MACRO extends boolean> extends ExecuteComman
       ? blockStateStringifier(state as Record<string, string | number | boolean>)
       : ''
     const nbtStr = nbt ? nbtResolver(nbt as NBTObject).toString() : ''
-    return this.nestedExecute(['block', coordinatesParser(pos), `${block}${stateStr}${nbtStr}`], true)
+    return this.nestedExecute(['block', coordinatesParser(pos, this.sandstoneCore), `${block}${stateStr}${nbtStr}`], true)
   }
 
   /**
@@ -657,7 +669,7 @@ export class ExecuteIfUnlessCommand<MACRO extends boolean> extends ExecuteComman
     scan_mode: Macroable<'all' | 'masked', MACRO>,
   ) =>
     this.nestedExecute(
-      ['blocks', coordinatesParser(start), coordinatesParser(end), coordinatesParser(destination), scan_mode],
+      ['blocks', coordinatesParser(start, this.sandstoneCore), coordinatesParser(end, this.sandstoneCore), coordinatesParser(destination, this.sandstoneCore), scan_mode],
       true,
     )
 
@@ -744,7 +756,7 @@ export class ExecuteIfUnlessCommand<MACRO extends boolean> extends ExecuteComman
    * Checks whether the targeted block is in a chunk that is fully loaded (entity-processing chunk).
    * @param pos Position of target block to test.
    */
-  loaded = (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['loaded', coordinatesParser(pos)])
+  loaded = (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['loaded', coordinatesParser(pos, this.sandstoneCore)])
 
   /** Checks whether the data point exists or the targeted block, entity or storage has any data for a given tag. */
   get data(): ExecuteDataArgsCommand<MACRO> & ((data: DataPointClass) => ExecuteCommand<MACRO>) {
@@ -901,7 +913,7 @@ export class ExecuteCommand<MACRO extends boolean> extends ExecuteCommandPart<MA
   get facing(): ExecuteFacingEntityCommand<MACRO> & ((pos: Macroable<Coordinates<MACRO>, MACRO>) => ExecuteCommand<MACRO>) {
     return makeCallable(
       new ExecuteFacingEntityCommand<MACRO>(this.sandstonePack, this.isMacro, this.previousNode),
-      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['facing', coordinatesParser(pos)]),
+      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['facing', coordinatesParser(pos, this.sandstoneCore)]),
     )
   }
 
@@ -926,7 +938,7 @@ export class ExecuteCommand<MACRO extends boolean> extends ExecuteCommandPart<MA
   get positioned(): ExecutePositionedCommand<MACRO> & ((pos: Macroable<Coordinates<MACRO>, MACRO>) => ExecuteCommand<MACRO>) {
     return makeCallable(
       new ExecutePositionedCommand<MACRO>(this.sandstonePack, this.isMacro, this.previousNode),
-      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['positioned', coordinatesParser(pos)]),
+      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['positioned', coordinatesParser(pos, this.sandstoneCore)]),
     )
   }
 

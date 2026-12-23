@@ -16,6 +16,7 @@ export class LoopTransformationVisitor extends GenericSandstoneVisitor {
   visitLoopNode = (node_: LoopNode) => {
     const ifNode = new IfNode(this.core, node_.condition, undefined, node_.parentMCFunction)
     ifNode.givenCallbackName = 'loop'
+    ifNode.childPath = node_.childPath ?? ifNode.childPath
 
     // Set the current loop IfNode before visiting children
     const previousLoopIfNode = this.currentLoopIfNode

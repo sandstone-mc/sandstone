@@ -135,7 +135,7 @@ export class ComputeCommand<MACRO extends boolean> extends CommandArguments {
   block = (
     pos: Macroable<Coordinates<MACRO>, MACRO>,
   ): ComputeContext<MACRO> =>
-    this.subCommand(['block', coordinatesParser(pos)], ComputeContext<MACRO>, false)
+    this.subCommand(['block', coordinatesParser(pos, this.sandstoneCore)], ComputeContext<MACRO>, false)
 
   /**
    * @param entity Selector for the entity whose context is bound to the provider.

@@ -251,7 +251,7 @@ class _RawMathFunction<P extends readonly MathInput[], R> {
     bridge.useCallNamespace = useCallNamespace
     bridge.inputs = slots
     bridge.reboundInputs = (this._lastReboundStarts ?? [])
-    currentFn.body.push(bridge)
+    currentFn.appendNode(bridge)
 
     return this.makeDeferredResult(node, callIdx, useCallNamespace, bridge)
   }

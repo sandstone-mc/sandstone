@@ -84,22 +84,22 @@ const createLogProvider = (
   base: DataPointClass,
   kind: BaseKind,
   baseValue: number,
-): FloatNumberProviderClass => pack._.Math(Float, (math, x: Float) => {
+): FloatNumberProviderClass => pack._.Math(Float, (_, x: Float) => {
   switch (kind) {
     case 'default':
-      math.return(math.log(x))
+      _.return(_.log(x))
       break
     case 'number':
-      math.return(math.log(x, baseValue))
+      _.return(_.log(x, baseValue))
       break
     case 'nbt':
-      math.return(math.log(x, NBT.float(baseValue)))
+      _.return(_.log(x, NBT.float(baseValue)))
       break
     case 'handle':
-      math.return(math.log(x, math.float(baseValue)))
+      _.return(_.log(x, _.float(baseValue)))
       break
     case 'dynamic':
-      math.return(math.log(x, math.float(base)))
+      _.return(_.log(x, _.float(base)))
       break
   }
 }).toProvider(input)

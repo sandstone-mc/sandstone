@@ -89,7 +89,7 @@ export class FillCommand<MACRO extends boolean> extends CommandArguments {
     const nbtStr = nbt ? nbtResolver(nbt).toString() : ''
     const blockArg = `${block}${stateStr}${nbtStr}`
 
-    return this.subCommand([coordinatesParser(from), coordinatesParser(to), blockArg], FillArgumentsCommand<MACRO>, true)
+    return this.subCommand([coordinatesParser(from, this.sandstoneCore), coordinatesParser(to, this.sandstoneCore), blockArg], FillArgumentsCommand<MACRO>, true)
   }
 }
 

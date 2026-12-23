@@ -77,7 +77,7 @@ export class AttachClass extends AwaitNode {
 
     currentFunction.resource.nested += 1
 
-    const baseName = `${currentFunction.resource.path.slice(2).join('/')}/${ATTACH_CHILD_NAME}`
+    const baseName = `${core.childPath ?? currentFunction.resource.path.slice(2).join('/')}/${ATTACH_CHILD_NAME}`
 
     // Continuation MCFunction: where post-attach code lands. asyncContext
     // inherited from the caller so user post-attach code can itself await.

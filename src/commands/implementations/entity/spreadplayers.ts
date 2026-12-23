@@ -78,6 +78,6 @@ export class SpreadPlayersCommand<MACRO extends boolean> extends CommandArgument
   ): FinalCommandOutput
 
   spreadplayers(...args: unknown[]) {
-    return this.finalCommand([coordinatesParser(args[0]), ...args.slice(1, -1), targetParser(args.at(-1))])
+    return this.finalCommand([coordinatesParser(args[0], this.sandstoneCore), ...args.slice(1, -1), targetParser(args.at(-1))])
   }
 }

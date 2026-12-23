@@ -36,7 +36,7 @@ export class DataCommand<MACRO extends boolean> extends CommandArguments {
     return makeCallable(cmd, (dataPoint: DataPointClass<'entity'> | DataPointClass<'block'> | DataPointClass<'storage'> | DataPointPickClass, scale?: Macroable<number, MACRO>): FinalCommandOutput => {
       const _dataPoint = dataPoint instanceof DataPointClass ? dataPoint : dataPoint._toDataPoint()
       if (_dataPoint.type === 'block') {
-        return cmd.block(coordinatesParser(_dataPoint.currentTarget) as Macroable<Coordinates<MACRO>, MACRO>, _dataPoint.path, scale)
+        return cmd.block(coordinatesParser(_dataPoint.currentTarget, this.sandstoneCore) as Macroable<Coordinates<MACRO>, MACRO>, _dataPoint.path, scale)
       }
       if (_dataPoint.type === 'entity') {
         return cmd.entity(_dataPoint.currentTarget as Macroable<string, MACRO>, _dataPoint.path, scale)
@@ -74,7 +74,7 @@ export class DataCommand<MACRO extends boolean> extends CommandArguments {
     const cmd = this.subCommand(['modify'], DataModifyCommand<MACRO>, false)
     return makeCallable(cmd, (dataPoint: DataPointClass<'entity'> | DataPointClass<'block'> | DataPointClass<'storage'>): DataModifyTypeCommand<MACRO> => {
       if (dataPoint.type === 'block') {
-        return cmd.block(coordinatesParser(dataPoint.currentTarget) as Macroable<Coordinates<MACRO>, MACRO>, dataPoint.path)
+        return cmd.block(coordinatesParser(dataPoint.currentTarget, this.sandstoneCore) as Macroable<Coordinates<MACRO>, MACRO>, dataPoint.path)
       }
       if (dataPoint.type === 'entity') {
         return cmd.entity(dataPoint.currentTarget as Macroable<string, MACRO>, dataPoint.path)
@@ -98,7 +98,7 @@ export class DataCommand<MACRO extends boolean> extends CommandArguments {
     const cmd = this.subCommand(['remove'], DataRemoveCommand<MACRO>, false)
     return makeCallable(cmd, (dataPoint: DataPointClass<'entity'> | DataPointClass<'block'> | DataPointClass<'storage'>): FinalCommandOutput => {
       if (dataPoint.type === 'block') {
-        return cmd.block(coordinatesParser(dataPoint.currentTarget) as Macroable<Coordinates<MACRO>, MACRO>, dataPoint.path)
+        return cmd.block(coordinatesParser(dataPoint.currentTarget, this.sandstoneCore) as Macroable<Coordinates<MACRO>, MACRO>, dataPoint.path)
       }
       if (dataPoint.type === 'entity') {
         return cmd.entity(dataPoint.currentTarget as Macroable<string, MACRO>, dataPoint.path)
@@ -121,7 +121,7 @@ export class DataGetCommand<MACRO extends boolean> extends CommandArguments {
     path?: Macroable<string, MACRO>,
     scale?: Macroable<number, MACRO>,
   ): FinalCommandOutput => {
-    return this.finalCommand(['block', coordinatesParser(targetPos), path, scale])
+    return this.finalCommand(['block', coordinatesParser(targetPos, this.sandstoneCore), path, scale])
   }
 
   /**
@@ -163,7 +163,7 @@ export class DataMergeCommand<MACRO extends boolean> extends CommandArguments {
    * @param nbt The NBT to merge with.
    */
   block = (targetPos: Macroable<Coordinates<MACRO>, MACRO>, nbt: Macroable<NBTObject, MACRO>) =>
-    this.finalCommand(['block', coordinatesParser(targetPos), nbtResolver(nbt)])
+    this.finalCommand(['block', coordinatesParser(targetPos, this.sandstoneCore), nbtResolver(nbt)])
 
   /**
    * Merge the NBT of the given entity, with the given NBT.
@@ -192,7 +192,7 @@ export class DataModifyFromCommand<MACRO extends boolean> extends CommandArgumen
    * @param sourcePath The path of the NBT to modify with.
    */
   block = (sourcePosition: Macroable<Coordinates<MACRO>, MACRO>, sourcePath: Macroable<string, MACRO>) =>
-    this.finalCommand(['block', coordinatesParser(sourcePosition), sourcePath])
+    this.finalCommand(['block', coordinatesParser(sourcePosition, this.sandstoneCore), sourcePath])
 
   /**
    * Modify with the NBT of a given entity.
@@ -225,7 +225,7 @@ export class DataModifyValuesCommand<MACRO extends boolean> extends CommandArgum
         targetDataPoint = dataPoint
       }
       if (targetDataPoint.type === 'block') {
-        return cmd.block(coordinatesParser(targetDataPoint.currentTarget) as Macroable<Coordinates<MACRO>, MACRO>, targetDataPoint.path)
+        return cmd.block(coordinatesParser(targetDataPoint.currentTarget, this.sandstoneCore) as Macroable<Coordinates<MACRO>, MACRO>, targetDataPoint.path)
       }
       if (targetDataPoint.type === 'entity') {
         return cmd.entity(targetDataPoint.currentTarget as Macroable<string, MACRO>, targetDataPoint.path)
@@ -264,7 +264,7 @@ export class DataModifyValuesCommand<MACRO extends boolean> extends CommandArgum
       const command: (string | VectorClass<[string, string, string]> | number | MacroArgument)[] = [
         'string',
         'block',
-        coordinatesParser(sourcePosition),
+        coordinatesParser(sourcePosition, this.sandstoneCore),
         sourcePath,
       ]
       if (start !== undefined && end !== undefined) {
@@ -343,7 +343,7 @@ export class DataModifyComputeCommand<MACRO extends boolean> extends CommandArgu
   block = (
     pos: Macroable<Coordinates<MACRO>, MACRO>,
   ): DataModifyComputeContext<MACRO> =>
-    this.subCommand(['block', coordinatesParser(pos)], DataModifyComputeContext<MACRO>, false)
+    this.subCommand(['block', coordinatesParser(pos, this.sandstoneCore)], DataModifyComputeContext<MACRO>, false)
 
   /**
    * @param entity Selector for the entity whose context is bound to the provider.
@@ -422,7 +422,7 @@ export class DataModifyCommand<MACRO extends boolean> extends CommandArguments {
    * @param path The path of the NBT to modify.
    */
   block = (targetPos: Macroable<Coordinates<MACRO>, MACRO>, targetPath: Macroable<string, MACRO>): DataModifyTypeCommand<MACRO> => {
-    return this.subCommand(['block', coordinatesParser(targetPos), targetPath], DataModifyTypeCommand<MACRO>, false)
+    return this.subCommand(['block', coordinatesParser(targetPos, this.sandstoneCore), targetPath], DataModifyTypeCommand<MACRO>, false)
   }
 
   /**
@@ -457,7 +457,7 @@ export class DataRemoveCommand<MACRO extends boolean> extends CommandArguments {
     targetPos: Macroable<Coordinates<MACRO>, MACRO>,
     targetPath: Macroable<string, MACRO>,
   ): FinalCommandOutput => {
-    return this.finalCommand(['block', coordinatesParser(targetPos), targetPath])
+    return this.finalCommand(['block', coordinatesParser(targetPos, this.sandstoneCore), targetPath])
   }
 
   /**

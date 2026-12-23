@@ -40,7 +40,7 @@ export class WorldBorderCommand<MACRO extends boolean> extends CommandArguments 
    * worldborder.center([100, -200])   // Move center to coordinates
    * ```
    */
-  center = (pos: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['center', coordinatesParser(pos)])
+  center = (pos: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['center', coordinatesParser(pos, this.sandstoneCore)])
 
   damage = {
     /**

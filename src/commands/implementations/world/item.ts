@@ -103,7 +103,7 @@ export class ItemCommand<MACRO extends boolean> extends CommandArguments {
       pos: Macroable<Coordinates<MACRO>, MACRO>,
       slotSource: Macroable<ItemSlotSource, MACRO>,
       modifier: Macroable<NonEmptyString | ItemModifierClass, MACRO>,
-    ) => this.finalCommand(['modify', 'block', coordinatesParser(pos), slotSource, modifier]),
+    ) => this.finalCommand(['modify', 'block', coordinatesParser(pos, this.sandstoneCore), slotSource, modifier]),
 
     /**
      * @param targets Entity selector for targets.

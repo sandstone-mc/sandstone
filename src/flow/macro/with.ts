@@ -4,9 +4,28 @@ import type { MCFunctionClass, MCFunctionNode, MacroArgument, SandstoneCore } fr
 import { ContainerCommandNode } from 'sandstone/core'
 import type { Node } from 'sandstone/core/nodes'
 import { ExecuteCommandNode } from 'sandstone/commands/implementations/entity/execute'
+import type { DataPointClass } from 'sandstone/variables'
 import { TestMCFunctionNode } from 'sandstone/test';
 
 const WITH_CHILD_NAME = '__with_macro'
+
+/**
+ * A macro environment whose variables have already been written to storage by
+ * `_.prepare(env)`, so any number of `_.with(prepared, ...)` call sites can
+ * reuse it without re-emitting the `data modify` prep.
+ */
+export class MacroEnvironment {
+  constructor(
+    public readonly env: MacroArgument[],
+    public readonly storage: DataPointClass<'storage'>,
+    /**
+     * Macro variable names for each env entry. Defaults to `env_0`, `env_1`…
+     * The record form of `_.prepare` uses the record keys so the macro reads
+     * `$(name)` straight off the shared parent.
+     */
+    public readonly names?: string[],
+  ) {}
+}
 
 /**
  * `_.with(env, callback)` - runs the callback in a context where the given
@@ -64,10 +83,20 @@ export class WithClass extends ContainerCommandNode {
    */
   public containingMCFunction: TestMCFunctionNode | MCFunctionNode | null = null
 
+  /**
+   * True once `WithNodeVisitor` has processed this node, so a second pipeline
+   * run does not move its body into the child macro MCFunction again.
+   *
+   * @internal
+   */
+  processed = false
+
   constructor(
     core: SandstoneCore,
     env: MacroArgument[] | Set<MacroArgument>,
     callback?: () => void,
+    prepared?: MacroEnvironment,
+    childPath?: string,
   ) {
     super(core.pack)
 
@@ -94,7 +123,7 @@ export class WithClass extends ContainerCommandNode {
       this.enclosingExecute = topCtx
     }
 
-    const baseName = `${currentFunction.resource.path.slice(2).join('/')}/${WITH_CHILD_NAME}`
+    const baseName = `${childPath ?? core.childPath ?? currentFunction.resource.path.slice(2).join('/')}/${WITH_CHILD_NAME}`
 
     this.mcfunction = core.pack.MCFunction(
       baseName,
@@ -111,10 +140,14 @@ export class WithClass extends ContainerCommandNode {
       },
     )
 
+    if (prepared) {
+      this.mcfunction.preparedMacro = prepared
+    }
+
     // Capture user commands inside the callback into this.body.
     if (callback) {
       for (const [i, envVar] of envArray.entries()) {
-        envVar.local.set(baseName, `env_${i}`)
+        envVar.local.set(baseName, prepared?.names?.[i] ?? `env_${i}`)
       }
       const prevCurrentNode = core.currentNode
       core.currentNode = baseName
@@ -220,7 +253,7 @@ export class WithClass extends ContainerCommandNode {
  * _.with([world], () => { $.say($`Hello ${world}!`) })
  * ```
  */
-export function withCommands(core: SandstoneCore, env: MacroArgument[]): SandstoneCommands<true> {
+export function withCommands(core: SandstoneCore, env: MacroArgument[], prepared?: MacroEnvironment, childPath?: string): SandstoneCommands<true> {
   const commandsSource = core.pack.macroCommands as any
 
   return new Proxy(commandsSource, {
@@ -229,7 +262,7 @@ export function withCommands(core: SandstoneCore, env: MacroArgument[]): Sandsto
         return Reflect.get(target, p, receiver)
       }
 
-      new WithClass(core, env).enterSingleCommand()
+      new WithClass(core, env, undefined, prepared, childPath).enterSingleCommand()
 
       return target[p]
     },

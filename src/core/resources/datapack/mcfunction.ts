@@ -18,6 +18,7 @@ import { AwaitNode, ContainerNode } from '../../nodes'
 import { CallableResourceClass } from '../resource'
 import { TagClass } from './tag'
 import type { DataPointClass } from 'sandstone/variables'
+import type { MacroEnvironment } from 'sandstone/flow/macro'
 import { TestMCFunctionNode } from 'sandstone/test';
 
 // interface AttributeWrapper {
@@ -317,6 +318,15 @@ export class _RawMCFunctionClass<
 
   readonly macroPoint: ENV extends undefined ? PARAMS extends undefined ? undefined : DataPointClass<'storage'> : DataPointClass<'storage'>
 
+  /**
+   * Pre-populated macro environment (from `_.prepare`). When set, `__call__`
+   * passes its storage to `with storage` instead of emitting `data modify`
+   * prep, and registers its names as the macro variables.
+   *
+   * @internal
+   */
+  preparedMacro?: MacroEnvironment
+
   constructor(core: SandstoneCore, name: string, args: MCFunctionClassArguments, env?: ENV) {
     if (name.startsWith('./')) {
       // We have a relative name.
@@ -392,6 +402,31 @@ export class _RawMCFunctionClass<
     this.push(this.callback.bind(undefined, makeCallable(this, this.__call__)))
   }
 
+  private visitorsRan = false
+
+  /**
+   * Inline this MCFunction's body at the current point in the active MCFunction
+   * instead of calling it. The body is generated first if it hasn't been yet,
+   * its body is run through the visitor pipeline, and its body nodes are
+   * appended to the current context.
+   *
+   * Throws if the MCFunction requires environment variables.
+   */
+  inline = () => {
+    if (this.env) {
+      throw new Error(
+        `Cannot inline MCFunction "${this.name}": it requires environment variables.`,
+      )
+    }
+
+    this.generate()
+    if (!this.visitorsRan) {
+      this.visitorsRan = true
+      this.core.runVisitorsOn(this.node)
+    }
+    this.core.getCurrentMCFunctionOrThrow().appendNode(this.node.body)
+  }
+
   addToTag = (tag: string | TagClass<'function'>) => {
     let func: MCFunctionClass<undefined, undefined>
     if (this.env !== undefined) {
@@ -435,7 +470,7 @@ export class _RawMCFunctionClass<
         for (const [i, env] of this.env.entries()) {
           args[`env_${i}`] = ResolveNBTPart(env)
 
-          env.local.set(this.name, `env_${i}`)
+          env.local.set(this.name, this.preparedMacro?.names?.[i] ?? `env_${i}`)
         }
       }
 
@@ -467,7 +502,13 @@ export class _RawMCFunctionClass<
       } else if (this.callback.length > 1) {
         throw new Error(`[MCFunctionClass] Function ${this.name} expects ${this.callback.length - 1} params at the call-site`)
       }
-      return this.commands.functionCmd(this.name, 'with', this.pack.ResolveNBT(args, this.macroPoint!, true).dataPoint)
+      return this.commands.functionCmd(
+        this.name,
+        'with',
+        this.env && this.preparedMacro && _params.length === 0
+          ? this.preparedMacro.storage
+          : this.pack.ResolveNBT(args, this.macroPoint!, true).dataPoint,
+      )
     }
 
     return this.commands.functionCmd(this.name)

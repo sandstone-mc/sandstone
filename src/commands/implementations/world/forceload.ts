@@ -31,7 +31,7 @@ function validateNumberOfChunks(
     return
   }
 
-  const coords = [...from, ...to].map(coordinatesParser)
+  const coords = [...from, ...to].map((coord) => coordinatesParser(coord))
 
   if (
     // If all coordinates are:
@@ -86,7 +86,11 @@ export class ForceLoadCommand<MACRO extends boolean> extends CommandArguments {
   add = (from: Macroable<ColumnCoordinates<MACRO>, MACRO>, to?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => {
     validateNumberOfChunks(from, to)
 
-    return this.finalCommand(['add', coordinatesParser(from), coordinatesParser(to)])
+    return this.finalCommand([
+      'add',
+      coordinatesParser(from, this.sandstoneCore),
+      ...(to === undefined ? [] : [coordinatesParser(to, this.sandstoneCore)]),
+    ])
   }
 
   /**
@@ -104,7 +108,11 @@ export class ForceLoadCommand<MACRO extends boolean> extends CommandArguments {
   remove = (from: Macroable<ColumnCoordinates<MACRO>, MACRO>, to?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => {
     validateNumberOfChunks(from, to)
 
-    return this.finalCommand(['remove', coordinatesParser(from), coordinatesParser(to)])
+    return this.finalCommand([
+      'remove',
+      coordinatesParser(from, this.sandstoneCore),
+      ...(to === undefined ? [] : [coordinatesParser(to, this.sandstoneCore)]),
+    ])
   }
 
   /**
@@ -129,5 +137,5 @@ export class ForceLoadCommand<MACRO extends boolean> extends CommandArguments {
    * forceload.query([0, 0])  // Check if specific chunk is force loaded
    * ```
    */
-  query = (pos?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['query', coordinatesParser(pos)])
+  query = (pos?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['query', coordinatesParser(pos, this.sandstoneCore)])
 }

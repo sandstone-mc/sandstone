@@ -40,8 +40,8 @@ export class SpawnPointCommand<MACRO extends boolean> extends CommandArguments {
     angle?: Macroable<Rotation<MACRO>, MACRO>,
   ) =>
     this.finalCommand([
-      targets === undefined ? undefined : targetParser(targets),
-      coordinatesParser(pos),
-      coordinatesParser(angle),
+      targetParser(targets) ?? '@s',
+      coordinatesParser(pos, this.sandstoneCore) ?? '~ ~ ~',
+      coordinatesParser(angle, this.sandstoneCore),
     ])
 }

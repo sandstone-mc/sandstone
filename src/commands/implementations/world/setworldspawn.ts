@@ -30,5 +30,8 @@ export class SetWorldSpawnCommand<MACRO extends boolean> extends CommandArgument
    * ```
    */
   setworldspawn = (pos?: Macroable<Coordinates<MACRO>, MACRO>, angle?: Macroable<Rotation<MACRO>, MACRO>) =>
-    this.finalCommand([coordinatesParser(pos), coordinatesParser(angle)])
+    this.finalCommand([
+      coordinatesParser(pos, this.sandstoneCore) ?? '~ ~ ~',
+      coordinatesParser(angle, this.sandstoneCore),
+    ])
 }

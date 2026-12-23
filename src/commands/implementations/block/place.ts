@@ -28,7 +28,7 @@ export class PlaceCommand<MACRO extends boolean> extends CommandArguments {
   feature = (
     feature: Macroable<Registry['minecraft:worldgen/feature'], MACRO>,
     pos: Macroable<Coordinates<MACRO>, MACRO> = '~ ~ ~' as Coordinates<MACRO>,
-  ) => this.finalCommand(['feature', feature, coordinatesParser(pos)])
+  ) => this.finalCommand(['feature', feature, coordinatesParser(pos, this.sandstoneCore)])
 
   /**
    * Places from a pool with a jigsaw.
@@ -49,7 +49,7 @@ export class PlaceCommand<MACRO extends boolean> extends CommandArguments {
       pool,
       target,
       `${validateIntegerRange(maxDepth, 'Jigsaw max depth', 0, 7)}`,
-      coordinatesParser(pos),
+      coordinatesParser(pos, this.sandstoneCore),
     ])
 
   /**
@@ -61,7 +61,7 @@ export class PlaceCommand<MACRO extends boolean> extends CommandArguments {
   structure = (
     configuredStructure: Macroable<Registry['minecraft:worldgen/structure'], MACRO>,
     pos: Macroable<Coordinates<MACRO>, MACRO> = '~ ~ ~' as Coordinates<MACRO>,
-  ) => this.finalCommand(['structure', configuredStructure, coordinatesParser(pos)])
+  ) => this.finalCommand(['structure', configuredStructure, coordinatesParser(pos, this.sandstoneCore)])
 
   /**
    * Places a structure (from `data/<namespace>/structures`, just like a LOAD structure block).
@@ -86,7 +86,7 @@ export class PlaceCommand<MACRO extends boolean> extends CommandArguments {
     this.finalCommand([
       'template',
       `${structure}`,
-      coordinatesParser(pos),
+      coordinatesParser(pos, this.sandstoneCore),
       structureRotationParser(rotation),
       structureMirrorParser(mirror),
       `${integrity}`,

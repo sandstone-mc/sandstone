@@ -73,7 +73,7 @@ export class UntilClass extends AwaitNode {
 
     currentFunction.resource.nested += 1
 
-    const baseName = `${currentFunction.resource.path.slice(2).join('/')}/${UNTIL_CHILD_NAME}`
+    const baseName = `${core.childPath ?? currentFunction.resource.path.slice(2).join('/')}/${UNTIL_CHILD_NAME}`
 
     // Receives whatever commands follow the `await until(...)` call
     this.continuation = core.pack.MCFunction(
