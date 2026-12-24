@@ -25,7 +25,7 @@ import type { GenericCoreVisitor } from './visitors'
 import { REGISTRIES, RESOURCE_PATHS, TextureType } from 'sandstone/arguments'
 import { BINARY_EXTENSIONS_SET, BinaryExtension, Set, SetType } from '../utils'
 import { JsonSymbolResource } from 'sandstone/arguments/generated/_json/dispatcher'
-import type { MathContainerNode } from '../flow/math/ast/MathContainerNode'
+import type { MathFrame } from '../flow/math/ast/MathFrame'
 import type { MathFunctionNode } from '../flow/math/ast/MathFunctionNode'
 import { _RawTestMCFunctionClass } from 'sandstone/test'
 import { TestMCFunctionClass, TestMCFunctionNode } from 'sandstone/test/mcfunction'
@@ -119,8 +119,8 @@ export class SandstoneCore {
 
   mcfunctionStack: (MCFunctionNode | TestMCFunctionNode)[]
 
-  /** Math DSL container stack */
-  mathStack: MathContainerNode[] = []
+  /** Math DSL frame stack */
+  mathStack: MathFrame[] = []
 
   /**
    * Math functions compiled during this save pass. Each

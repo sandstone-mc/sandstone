@@ -4,21 +4,18 @@ import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathKind } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { LiteralNode, CopyNode, validateInt32 } from '../ast/nodes/leaves'
-import { MathFlowClauseNode, MathIfNode } from '../ast/nodes/control'
+import { MathFlowClauseNode, MathIfNode, MathReturnNode, type MathReturnSnapshot } from '../ast/nodes/control'
 import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
-import { MathReturnNode } from '../ast/nodes/control'
 import { MathVisitor } from './MathVisitor'
 
+/**
+ * In-place constant folding over the flow trail. Children are folded in place
+ * first (preserving node identity), then the node itself is folded to a
+ * literal replacement when possible. The runner owns orphaning that
+ * replacement's old node.
+ */
 export class ConstantFoldingVisitor extends MathVisitor {
-  private _fn: MathFunctionNode | null = null
-  readonly orphans: MathNode[] = []
-  private readonly _newRootLiterals: LiteralNode[] = []
-
-  override onStart(fn: MathFunctionNode): void {
-    this._fn = fn
-  }
-
   onEnd(fn: MathFunctionNode): void {
     // Constant-result handoff: if the math function's return
     // value is now a Literal (because every operator on the
@@ -33,45 +30,24 @@ export class ConstantFoldingVisitor extends MathVisitor {
     if (MathReturnNode.is(ret) && LiteralNode.is(ret.value)) {
       fn.constantResult = ret.value
     }
-    if (this._newRootLiterals.length === 0) return
-    for (const lit of this._newRootLiterals) {
-      fn.allNodes.push(lit)
-    }
-    this._newRootLiterals.length = 0
   }
 
   override visitBinaryOpNode(node: BinaryOpNode): MathNode {
-    // Recurse into operands first so deeper transforms are visible
-    // to the fold attempt.
-    const oldL = node.operands[0]
-    const oldR = node.operands[1]
-    const newL = this.visit(oldL) as MathExpressionNode
-    const newR = this.visit(oldR) as MathExpressionNode
-    if (newL !== oldL) node.operands[0] = newL
-    if (newR !== oldR) node.operands[1] = newR
-
+    this.visitChildrenInPlace(node)
     const folded = this.tryFoldBinary(node)
     if (folded === undefined) return node
-    this.orphans.push(node)
     return folded
   }
 
   override visitAggregateNode(node: AggregateNode): MathNode {
-    const oldInputs = node.inputs
-    const newInputs = oldInputs.map((i) => this.visit(i) as MathExpressionNode)
-    for (let i = 0; i < newInputs.length; i++) {
-      if (newInputs[i] !== oldInputs[i]) {
-        node.inputs[i] = newInputs[i]
-      }
-    }
+    this.visitChildrenInPlace(node)
 
     // Aggregate identity filter: drop 0s from `add`, 1s from `mul`.
-    // Mutates `node.inputs` in place. Absorbing literal (0 in `mul`)
+    // Rewrites `node.inputs` in place. Absorbing literal (0 in `mul`)
     // short-circuits to a constant. After filtering, if only one
     // non-identity input survives, drop the aggregate entirely.
     const filtered = this.tryFilterAggregateInputs(node)
     if (filtered !== undefined) {
-      this.orphans.push(node)
       return filtered
     }
 
@@ -80,80 +56,40 @@ export class ConstantFoldingVisitor extends MathVisitor {
     this.tryFoldConstantInputs(node)
 
     // All-literal evaluation.
-    const folded = this.tryFoldAllLiteralAggregate(node)
-    if (folded === undefined) return node
-    this.orphans.push(node)
-    return folded
+    return this.tryFoldAllLiteralAggregate(node) ?? node
   }
 
   override visitUnaryOpNode(node: UnaryOpNode): MathNode {
-    const oldOperand = node.operand
-    const newOperand = this.visit(oldOperand) as MathExpressionNode
-    if (newOperand !== oldOperand) {
-      // Mutate `operand` in place (same pattern as `BinaryOpNode` /
-      // `AggregateNode`). The field is declared `readonly`, but the
-      // fold visitor owns the in-place mutation contract — there is
-      // no caller in the visitor pipeline that would rewire the
-      // parent (unlike the BinaryOp case, UnaryOpNode's only parent
-      // is whatever walk reached it, and `MathVisitor.run` discards
-      // return values). Without this mutation, a chain like
-      // `x.negate().abs().sqrt()` keeps its original operand nodes
-      // and never folds.
-      node.operand = newOperand
-      // Push the old operand (now unreferenced) so the post-pass
-      // orphan filter removes it from `fn.allNodes`.
-      this.orphans.push(oldOperand as BinaryOpNode | AggregateNode | UnaryOpNode)
-    }
-    const folded = this.tryFoldUnary(node)
-    if (folded === undefined) return node
-    this.orphans.push(node)
-    return folded
+    this.visitChildrenInPlace(node)
+    return this.tryFoldUnary(node) ?? node
   }
 
   override visitConversionNode(node: ConversionNode): MathNode {
-    // Recurse into the source first so a folded source is picked up.
-    const oldSource = node.source
-    const newSource = this.visit(oldSource) as MathExpressionNode
-    if (newSource !== oldSource) {
-      node.source = newSource
-    }
+    this.visitChildrenInPlace(node)
 
     // A conversion of a constant source folds to a constant of the
     // conversion's OWN kind: `from_float(2.5)` is the integer `2`,
     // `from_int(7)` is the float `7.0`.
     const value = node.evaluateAsConstant()
     if (value === undefined) return node
-    this.orphans.push(node)
     const folded = this.literal(node.sandstoneCore, value, node.kind)
-    this._newRootLiterals.push(folded)
     return folded
   }
 
-  override visitReturnNode(node: MathReturnNode): MathNode {
+  override visitMathReturnNode(node: MathReturnNode): MathNode {
     // `node.value` is the snapshot taken at `_.return` time:
     //   - scalar return → a Float/Integer handle's current `node`
     //     (a `MathExpressionNode`)
     //   - record return → `{ [field]: MathExpressionNode }` (each
     //     field's handle's current `node`)
-    // Type as `unknown` and use guards — the previous `MathExpressionNode`
-    // annotation was a type lie that compiled only because the record
-    // case was never exercised.
-    let current = node.value
+    let current: MathReturnSnapshot = node.value
     if (MathExpressionNode.is(current)) {
-      const expr = current
-      for (let iter = 0; iter < 32; iter++) {
-        const next = this.visit(expr)
-        if (next === expr) break
-        if (!MathExpressionNode.is(next)) break
-        current = next
-        if (current === expr) break
+      const folded = this.foldExpression(current)
+      if (MathExpressionNode.is(folded) && folded !== current) {
+        current = folded
+        node.value = folded
+        folded.parent = node
       }
-    }
-    if (
-      MathExpressionNode.is(current as MathNode) &&
-      current !== node.value
-    ) {
-      node.value = current
     }
     // Scalar constant: a single `MathExpressionNode` that folded to
     // a literal. Promote to `fn.constantResult` so the chain analysis
@@ -182,23 +118,16 @@ export class ConstantFoldingVisitor extends MathVisitor {
       !Array.isArray(current) &&
       Object.getPrototypeOf(current) === Object.prototype
     ) {
-      const record = current as Record<string, unknown>
+      const record = current
       if (!this._fn!.recordConstantResult) this._fn!.recordConstantResult = {}
       for (const [key, value] of Object.entries(record)) {
         // Fold the field's expression to a stable value. The return
         // visitor runs before every aggregate has been visited, so
         // a field that's a literal-foldable aggregate needs folding
         // here (not waiting for the post-return walk).
-        let v = value
+        let v: MathNode = value
         if (MathExpressionNode.is(v)) {
-          let expr: MathNode = v
-          for (let iter = 0; iter < 32; iter++) {
-            const next = this.visit(expr)
-            if (next === expr) break
-            if (!MathExpressionNode.is(next)) break
-            expr = next
-          }
-          v = expr
+          v = this.foldExpression(v)
         }
         if (CopyNode.is(v) && LiteralNode.is(v.source)) {
           v = v.source
@@ -216,10 +145,10 @@ export class ConstantFoldingVisitor extends MathVisitor {
    * to a branch).
    */
   private isTopLevelReturn(node: MathReturnNode): boolean {
-    return node.owner === undefined || node.owner === this._fn
+    return node.frame === this._fn.frame
   }
 
-  override visitIfNode(node: MathIfNode): MathNode {
+  override visitMathIfNode(node: MathIfNode): MathNode {
     // The branch structure's VALUE is resolved by the branch compiler
     // (which owns the "first match wins" semantics), so the folder
     // must NOT drop the chain here: a statically-known condition is
@@ -229,9 +158,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
     // What the folder does own is the clause's BODY — fold it, and
     // the rest of the chain, so a dead branch's expressions are
     // folded too.
-    for (let i = 0; i < node.body.length; i++) {
-      node.body[i] = this.visit(node.body[i]) as typeof node.body[0]
-    }
+    this.visitBodyInPlace(node)
     const next = node.nextFlowNode
     if (next) {
       const visited = this.visit(next)
@@ -240,6 +167,20 @@ export class ConstantFoldingVisitor extends MathVisitor {
       }
     }
     return node
+  }
+
+  /**
+   * Visit a value to a fixed point. Each step advances to the returned node;
+   * the cache in `visit` guarantees repeated nodes are not recomputed.
+   */
+  private foldExpression(node: MathExpressionNode): MathNode {
+    let current: MathNode = node
+    for (let iter = 0; iter < 32 && MathExpressionNode.is(current); iter++) {
+      const next = this.visit(current)
+      if (next === current) return current
+      current = next
+    }
+    return current
   }
 
   // -------------------------------------------------------------------------
@@ -286,7 +227,6 @@ export class ConstantFoldingVisitor extends MathVisitor {
     const value = node.evaluateAsConstant()
     if (value === undefined) return undefined
     const folded = this.literal(node.sandstoneCore, value, node.kind)
-    this._newRootLiterals.push(folded)
     return folded
   }
 
@@ -326,7 +266,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
     )
     if (filtered.length === before) return undefined // no-op
 
-    node.inputs = filtered
+    node.replaceChildren(filtered)
 
     if (filtered.length === 0) {
       // All inputs were identity literals (e.g. add([0, 0]) or
@@ -408,12 +348,12 @@ export class ConstantFoldingVisitor extends MathVisitor {
     // The constants collapse into the first one's place.
     const inputs = node.inputs.filter((input) => !absorbed.includes(input))
     inputs.splice(firstConstantAt, 0, literal)
-    node.inputs = inputs
+    node.replaceChildren(inputs)
 
     // The absorbed constants are gone from the tree — the runner
     // drops them from the audit trail.
     for (const input of absorbed) {
-      this.orphans.push(input)
+      this.orphan(input)
     }
   }
 
@@ -430,11 +370,9 @@ export class ConstantFoldingVisitor extends MathVisitor {
     const value = node.evaluateAsConstant()
     if (value === undefined) return undefined
     const folded = this.literal(node.sandstoneCore, value, node.kind)
-    // Track as a fresh replacement — the orphan drain removes
-    // `node` from `fn.allNodes`, so without this push the chain
-    // analysis would have nothing to inspect for the now-folded
+    // The runner orphan-drains `node` from the flow trail and publishes
+    // this replacement, so the chain analysis still sees the folded
     // position.
-    this._newRootLiterals.push(folded)
     return folded
   }
 
@@ -443,7 +381,6 @@ export class ConstantFoldingVisitor extends MathVisitor {
     const value = node.evaluateAsConstant()
     if (value === undefined) return undefined
     const folded = this.literal(node.sandstoneCore, value, node.kind)
-    this._newRootLiterals.push(folded)
     return folded
   }
 

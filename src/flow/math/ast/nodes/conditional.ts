@@ -2,6 +2,7 @@ import type { SandstoneCore } from '../../../../core/sandstoneCore'
 import type { MathKind } from '../MathExpressionNode'
 import { MathExpressionNode } from '../MathExpressionNode'
 import type { MathConditionNode } from '../MathConditionNode'
+import type { MathNode } from '../MathNode'
 
 export class ConditionalNode extends MathExpressionNode {
   static is(node: unknown): node is ConditionalNode {
@@ -12,29 +13,41 @@ export class ConditionalNode extends MathExpressionNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly condition: MathConditionNode,
-    readonly onTrue: MathExpressionNode,
-    readonly onFalse: MathExpressionNode,
+    public condition: MathConditionNode,
+    public onTrue: MathExpressionNode,
+    public onFalse: MathExpressionNode,
     kind: MathKind = 'float',
   ) {
     super(sandstoneCore)
     this.kind = kind
+    this.adoptChildren([condition, onTrue, onFalse])
+  }
+
+  override children(): MathNode[] {
+    return [this.condition, this.onTrue, this.onFalse]
+  }
+
+  override rebuild(children: readonly MathNode[]): ConditionalNode {
+    return new ConditionalNode(
+      this.sandstoneCore,
+      children[0] as MathConditionNode,
+      children[1] as MathExpressionNode,
+      children[2] as MathExpressionNode,
+      this.kind,
+    )
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.condition = children[0] as MathConditionNode
+    this.onTrue = children[1] as MathExpressionNode
+    this.onFalse = children[2] as MathExpressionNode
+    this.adoptChildren(children)
+    return this
   }
 
   /** @internal */
   get operands(): [MathExpressionNode, MathExpressionNode] {
     return [this.onTrue, this.onFalse]
-  }
-
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Conditional',
-      kind: this.kind,
-      condition: this.condition.getValue(),
-      onTrue: this.onTrue.getValue(),
-      onFalse: this.onFalse.getValue(),
-    }
   }
 
   /** @internal */

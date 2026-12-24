@@ -7,12 +7,6 @@ export abstract class MathConditionNode extends MathNode {
   }
 
   /**
-   * Structural dump. The lowering pass replaces this with the real
-   * serialization (inline `LootCondition` JSON, or mcfunction-side setup).
-   */
-  abstract getValue(): unknown
-
-  /**
    * @internal
    *
    * True iff this condition can be expressed as inline `LootCondition`

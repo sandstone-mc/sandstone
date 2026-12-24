@@ -6,6 +6,7 @@ import type { Score } from '../../../../variables/Score'
 import { formatMathLeaf, getIndent, MATH_NODE_DEFAULT_DEPTH } from '../inspectHelpers'
 import type { MathKind } from '../MathExpressionNode'
 import { MathExpressionNode } from '../MathExpressionNode'
+import type { MathNode } from '../MathNode'
 
 export function validateInt32(value: number): number {
   if (value < -2147483648 || value > 2147483647) {
@@ -33,14 +34,6 @@ export class LiteralNode extends MathExpressionNode {
         )
       }
       validateInt32(value)
-    }
-  }
-
-  /* @internal */
-  getValue() {
-    return {
-      type: 'Literal',
-      value: this.value,
     }
   }
 
@@ -110,14 +103,6 @@ export class LoopIteratorNode extends MathExpressionNode {
   }
 
   /** @internal */
-  getValue() {
-    return {
-      type: 'LoopIterator',
-      kind: this.kind,
-    }
-  }
-
-  /** @internal */
   getStructuralKey(): string {
     return `LoopIterator(${this.kind})`
   }
@@ -160,17 +145,25 @@ export class CopyNode extends MathExpressionNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly source: MathExpressionNode,
+    public source: MathExpressionNode,
   ) {
     super(sandstoneCore)
     this.kind = source.kind
+    this.adoptChildren([source])
   }
 
-  getValue() {
-    return {
-      type: 'Copy',
-      source: this.source.getValue(),
-    }
+  override children(): MathNode[] {
+    return [this.source]
+  }
+
+  override rebuild(children: readonly MathNode[]): CopyNode {
+    return new CopyNode(this.sandstoneCore, children[0] as MathExpressionNode)
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.source = children[0] as MathExpressionNode
+    this.adoptChildren([this.source])
+    return this
   }
 
   /** @internal */
@@ -227,14 +220,6 @@ export class StorageRefNode extends MathExpressionNode {
     return [target, path]
   }
 
-  getValue() {
-    return {
-      type: 'StorageRef',
-      kind: this.kind,
-      path: `<DataPointClass@${this.targetPath().join(':')}>`,
-    }
-  }
-
   getStructuralKey(): string {
     return `StorageRef:${this.kind}:${this.targetPath().join(':')}`
   }
@@ -271,14 +256,6 @@ export class ScoreboardRefNode extends MathExpressionNode {
     return [this.score.objective, this.score.target]
   }
 
-  getValue() {
-    return {
-      type: 'ScoreboardRef',
-      kind: this.kind,
-      target: `<Score@${this.objectiveTarget().join(':')}>`,
-    }
-  }
-
   /** @internal */
   getStructuralKey(): string {
     return `ScoreboardRef:${this.objectiveTarget().join(':')}`
@@ -300,26 +277,50 @@ export class RandomNode extends MathExpressionNode {
 
   readonly kind: MathKind
 
+  readonly result: 'float' | 'integer'
+
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly min: MathExpressionNode | undefined,
-    readonly max: MathExpressionNode | undefined,
+    public min: MathExpressionNode | undefined,
+    public max: MathExpressionNode | undefined,
     result: 'float' | 'integer' = 'float',
   ) {
     super(sandstoneCore)
+    this.result = result
     const boundsKind: MathKind =
       min?.kind === 'integer' && max?.kind === 'integer' ? 'integer' : 'float'
     this.kind = result === 'integer' || boundsKind === 'integer' ? 'integer' : 'float'
+    this.adoptChildren([min, max])
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Random',
-      kind: this.kind,
-      min: this.min?.getValue(),
-      max: this.max?.getValue(),
-    }
+  override children(): MathNode[] {
+    const children: MathNode[] = []
+    if (this.min) children.push(this.min)
+    if (this.max) children.push(this.max)
+    return children
+  }
+
+  private boundsFrom(children: readonly MathNode[]): {
+    min: MathExpressionNode | undefined,
+    max: MathExpressionNode | undefined,
+  } {
+    let i = 0
+    const min = this.min ? children[i++] as MathExpressionNode : undefined
+    const max = this.max ? children[i++] as MathExpressionNode : undefined
+    return { min, max }
+  }
+
+  override rebuild(children: readonly MathNode[]): RandomNode {
+    const { min, max } = this.boundsFrom(children)
+    return new RandomNode(this.sandstoneCore, min, max, this.result)
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    const { min, max } = this.boundsFrom(children)
+    this.min = min
+    this.max = max
+    this.adoptChildren([this.min, this.max])
+    return this
   }
 
   [util.inspect.custom](_depth?: number, options?: unknown): string {
@@ -340,7 +341,7 @@ export class PickNode extends MathExpressionNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly entries: Array<{
+    public entries: Array<{
       value: MathExpressionNode
       weight: MathExpressionNode | number
     }>,
@@ -350,18 +351,39 @@ export class PickNode extends MathExpressionNode {
       throw new Error('PickNode: at least one entry required.')
     }
     this.kind = entries[0].value.kind
+    this.adoptChildren(this.children())
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Pick',
-      kind: this.kind,
-      entries: this.entries.map((e) => ({
-        value: e.value.getValue(),
-        weight: typeof e.weight === 'number' ? e.weight : e.weight.getValue(),
-      })),
+  override children(): MathNode[] {
+    const children: MathNode[] = []
+    for (const entry of this.entries) {
+      children.push(entry.value)
+      if (MathExpressionNode.is(entry.weight)) children.push(entry.weight)
     }
+    return children
+  }
+
+  private entriesFrom(children: readonly MathNode[]): Array<{
+    value: MathExpressionNode
+    weight: MathExpressionNode | number
+  }> {
+    let i = 0
+    return this.entries.map((entry) => ({
+      value: children[i++] as MathExpressionNode,
+      weight: MathExpressionNode.is(entry.weight)
+        ? children[i++] as MathExpressionNode
+        : entry.weight,
+    }))
+  }
+
+  override rebuild(children: readonly MathNode[]): PickNode {
+    return new PickNode(this.sandstoneCore, this.entriesFrom(children))
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.entries = this.entriesFrom(children)
+    this.adoptChildren(this.children())
+    return this
   }
 
   [util.inspect.custom](_depth?: number, options?: unknown): string {
@@ -383,14 +405,6 @@ export class EnchantmentLevelNode extends MathExpressionNode {
     super(sandstoneCore)
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'EnchantmentLevel',
-      kind: this.kind,
-    }
-  }
-
   [util.inspect.custom](_depth?: number, options?: unknown): string {
     return formatMathLeaf(this.inspectClassName, [['kind', this.kind]], getIndent(options), this)
   }
@@ -405,14 +419,6 @@ export class EnvironmentAttributeNode extends MathExpressionNode {
 
   constructor(sandstoneCore: SandstoneCore) {
     super(sandstoneCore)
-  }
-
-  /** @internal */
-  getValue() {
-    return {
-      type: 'EnvironmentAttribute',
-      kind: this.kind,
-    }
   }
 
   [util.inspect.custom](_depth?: number, options?: unknown): string {

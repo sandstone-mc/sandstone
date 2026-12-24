@@ -1,6 +1,11 @@
 import type { SandstoneMath } from '../Math'
 import type { Float } from '../ast/handles'
-import { ARC_TANGENT_COEFFICIENTS, HALF_PI } from './trigConstants'
+import pi from '@stdlib/constants/float64/pi'
+import stdlibAtan from '@stdlib/math/base/special/asin'
+import { fitOddChebyshev } from './fit/fitOddChebyshev'
+const HALF_PI = pi / 2
+
+const ARC_TANGENT_COEFFICIENTS = fitOddChebyshev(stdlibAtan, 1, 12).map((value) => Math.fround(value))
 
 /**
  * The arctangent, for the Math Block.

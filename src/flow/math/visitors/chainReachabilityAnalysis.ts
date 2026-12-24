@@ -5,9 +5,10 @@ import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { MathAnalysisVisitor } from './MathVisitor'
 
 export class ChainReachabilityAnalysisVisitor extends MathAnalysisVisitor<
+  'chainReachability',
   Map<MathExpressionNode, Set<MathExpressionNode>>
 > {
-  override readonly key = 'chainReachability'
+  override readonly key = 'chainReachability' as const
 
   override analyze(
     fn: MathFunctionNode,
@@ -17,12 +18,7 @@ export class ChainReachabilityAnalysisVisitor extends MathAnalysisVisitor<
     // forward-reachable set would include nodes from a different
     // chain. Pull from the existing chain analysis output (set by
     // `MathChainAnalysisVisitor`, which runs first in the pipeline).
-    const chainAnalysis = fn.analyses.get('chain') as
-      | undefined
-      | {
-          inputRoots: Set<MathExpressionNode>
-          chainStartRoots: Set<MathExpressionNode>
-        }
+    const chainAnalysis = fn.analyses.chain
     if (!chainAnalysis) {
       // Defensive — if the chain analysis didn't run (shouldn't
       // happen, but guard anyway), return an empty map and let
@@ -47,9 +43,9 @@ export class ChainReachabilityAnalysisVisitor extends MathAnalysisVisitor<
     let changed = true
     while (changed) {
       changed = false
-      for (const node of fn.allNodes) {
+      for (const node of fn.frame.trail) {
         // Filter to MathExpressionNodes — the map's keys and values
-        // are typed as `MathExpressionNode`, but `fn.allNodes` is
+        // are typed as `MathExpressionNode`, but `fn.frame.trail` is
         // the broader `MathNode[]`. Non-expression nodes (e.g.
         // MathIfNode, MathReturnNode) aren't chain-extending
         // operators and don't belong in any reachable set.

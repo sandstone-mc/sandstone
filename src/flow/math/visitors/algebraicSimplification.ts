@@ -5,98 +5,43 @@ import { LiteralNode } from '../ast/nodes/leaves'
 import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
 import { MathVisitor } from './MathVisitor'
 
+/**
+ * In-place algebraic rewrites over the flow trail.
+ *
+ * Runs to a fixed point: each pass simplifies children in place (preserving
+ * node identity for handles and return snapshots), then rewrites the node
+ * itself when a rule applies. The runner still owns orphaning any node this
+ * returns a replacement for.
+ */
 export class AlgebraicSimplificationVisitor extends MathVisitor {
-  readonly orphans: Array<BinaryOpNode | AggregateNode | UnaryOpNode> = []
-  private readonly _freshNodes: Array<LiteralNode | UnaryOpNode> = []
   private _capturedNodes: Set<MathNode> = new Set()
 
-  override run(fn: MathFunctionNode): void {
+  override execute(fn: MathFunctionNode): void {
+    this.beginPass(fn)
     while (true) {
       this._capturedNodes = computeCapturedNodes(fn)
 
-      const orphansBefore = this.orphans.length
-      const freshBefore = this._freshNodes.length
-
-      for (const node of fn.allNodes) {
-        this.visit(node)
-      }
-
-      const newOrphans = this.orphans.slice(orphansBefore)
-      const newFresh = this._freshNodes.slice(freshBefore)
-
-      let changed = false
-      if (newOrphans.length > 0) {
-        const orphanSet = new Set<MathNode>(newOrphans)
-        fn.allNodes = fn.allNodes.filter((n) => !orphanSet.has(n))
-        changed = true
-      }
-      if (newFresh.length > 0) {
-        for (const fresh of newFresh) {
-          fn.allNodes.push(fresh)
-        }
-        changed = true
-      }
+      this.runRootPass(fn)
+      const changed = this.flushPass()
+      this.beginPass(fn)
 
       if (!changed) break
     }
   }
 
   override visitBinaryOpNode(node: BinaryOpNode): MathNode {
-    const oldL = node.operands[0]
-    const oldR = node.operands[1]
-    const newL = this.visit(oldL) as MathExpressionNode
-    const newR = this.visit(oldR) as MathExpressionNode
-    if (newL !== oldL) node.operands[0] = newL
-    if (newR !== oldR) node.operands[1] = newR
-
-    const result = this.tryRewriteBinary(node)
-    if (result === undefined) return node
-    this.orphans.push(node)
-    if (LiteralNode.is(result) || UnaryOpNode.is(result)) {
-      this._freshNodes.push(result)
-    }
-    return result
+    this.visitChildrenInPlace(node)
+    return this.tryRewriteBinary(node) ?? node
   }
 
   override visitUnaryOpNode(node: UnaryOpNode): MathNode {
-    const oldOperand = node.operand
-    const newOperand = this.visit(oldOperand) as MathExpressionNode
-    if (newOperand !== oldOperand) {
-      const replacement = new UnaryOpNode(
-        node.sandstoneCore,
-        node.op,
-        newOperand,
-      )
-      this.orphans.push(node)
-      this._freshNodes.push(replacement)
-      return replacement
-    }
-
-    const result = this.tryRewriteUnary(node)
-    if (result === undefined) return node
-    this.orphans.push(node)
-    if (LiteralNode.is(result) || UnaryOpNode.is(result)) {
-      this._freshNodes.push(result)
-    }
-    return result
+    this.visitChildrenInPlace(node)
+    return this.tryRewriteUnary(node) ?? node
   }
 
   override visitAggregateNode(node: AggregateNode): MathNode {
-    const oldInputs = node.inputs
-    const newInputs = oldInputs.map((i) => this.visit(i) as MathExpressionNode)
-    for (let i = 0; i < newInputs.length; i++) {
-      if (newInputs[i] !== oldInputs[i]) {
-        node.inputs[i] = newInputs[i]
-      }
-    }
-
-    const result = this.tryRewriteAggregate(node)
-    if (result === undefined) return node
-    this.orphans.push(node)
-    if (LiteralNode.is(result) || UnaryOpNode.is(result)) {
-      this._freshNodes.push(result)
-    }
-    return result
+    this.visitChildrenInPlace(node)
+    return this.tryRewriteAggregate(node) ?? node
   }
 
   private tryRewriteBinary(node: BinaryOpNode): MathExpressionNode | undefined {
@@ -105,7 +50,7 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
 
     // sub(0, x) → negate(x). Identity: 0 - x = -x for all x.
     // NON-LITERAL rewrite — only safe when `node` is captured by
-    // some other fn.allNodes expression (parent will mutate its
+    // some other flow-trail expression (parent will mutate its
     // operand reference in place to wire the new unary in). At a
     // chain root (no parent), rewriting leaves a unary root that
     // the compiler doesn't emit — the chain silently produces no
@@ -204,7 +149,7 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
 
     if (toRemove.size === 0) return undefined
 
-    node.inputs = inputs.filter((n) => !toRemove.has(n))
+    node.replaceChildren(inputs.filter((n) => !toRemove.has(n)))
     if (node.inputs.length === 0) {
       // All inputs cancelled — `add([])` = 0.
       return new LiteralNode(node.sandstoneCore, 0, node.kind)
@@ -219,7 +164,7 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
 
 function computeCapturedNodes(fn: MathFunctionNode): Set<MathNode> {
   const captured = new Set<MathNode>()
-  for (const node of fn.allNodes) {
+  for (const node of fn.frame.trail) {
     if (BinaryOpNode.is(node)) {
       captured.add(node.operands[0])
       captured.add(node.operands[1])

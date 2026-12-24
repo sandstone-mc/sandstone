@@ -18,9 +18,7 @@ import {
   MathSwitchNode,
 } from '../ast/nodes/control'
 import { isNBTNumericOperand, LoopIteratorNode } from '../ast/nodes/leaves'
-import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
-import { ConversionNode } from '../ast/nodes/conversion'
-import { ConditionalNode } from '../ast/nodes/conditional'
+import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
 
 /**
  * The most iterations a loop may have.
@@ -288,26 +286,11 @@ export function findMarker(condition: MathConditionNode): LoopIteratorNode | und
  * The iterator placeholder in an expression, when the expression
  * mentions it.
  */
-function findMarkerInExpression(node: MathExpressionNode): LoopIteratorNode | undefined {
+function findMarkerInExpression(node: MathNode): LoopIteratorNode | undefined {
   if (LoopIteratorNode.is(node)) return node
-  if (AggregateNode.is(node)) {
-    for (const input of node.inputs) {
-      const found = findMarkerInExpression(input)
-      if (found) return found
-    }
-    return undefined
-  }
-  if (BinaryOpNode.is(node)) {
-    for (const operand of node.operands) {
-      const found = findMarkerInExpression(operand)
-      if (found) return found
-    }
-    return undefined
-  }
-  if (UnaryOpNode.is(node)) return findMarkerInExpression(node.operand)
-  if (ConversionNode.is(node)) return findMarkerInExpression(node.source)
-  if (ConditionalNode.is(node)) {
-    return findMarkerInExpression(node.onTrue) ?? findMarkerInExpression(node.onFalse)
+  for (const child of node.children()) {
+    const found = findMarkerInExpression(child)
+    if (found) return found
   }
   return undefined
 }

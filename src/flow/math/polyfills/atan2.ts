@@ -2,6 +2,8 @@ import type { SandstoneMath } from '../Math'
 import type { Float } from '../ast/handles'
 import { buildArcTangentSeries } from './atan'
 
+// TODO: Look into Rutherford's version
+
 /**
  * The two-argument arctangent, for the Math Block.
  *

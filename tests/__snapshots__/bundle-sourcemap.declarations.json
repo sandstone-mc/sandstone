@@ -636,6 +636,7 @@
   "StopSoundCommandNode": "../../src/commands/implementations/player/stopsound.ts",
   "StopwatchCommand": "../../src/commands/implementations/server/stopwatch.ts",
   "StopwatchCommandNode": "../../src/commands/implementations/server/stopwatch.ts",
+  "StopwatchConditionNode": "../../src/flow/conditions/variables/stopwatch.ts",
   "StorageRefNode": "../../src/flow/math/ast/nodes/leaves.ts",
   "StringDataPointClass": "../../src/variables/Data.ts",
   "StructureClass": "../../src/core/resources/datapack/structure.ts",

@@ -1,6 +1,7 @@
-import type { MathNode } from '../ast/MathNode'
+import { MathNode } from '../ast/MathNode'
+import type { MathFrame } from '../ast/MathFrame'
+import type { MathAnalyses } from '../ast/MathAnalyses'
 import { MathContainerNode } from '../ast/MathContainerNode'
-import { MathExpressionNode } from '../ast/MathExpressionNode'
 import { MathFunctionNode } from '../ast/MathFunctionNode'
 import {
   MathStaticCaseNode,
@@ -36,121 +37,238 @@ import {
   StorageRefNode,
 } from '../ast/nodes/leaves'
 
-export abstract class MathVisitor {
-  readonly orphans: MathNode[] = []
-
-  /**
-   * Called BEFORE `run(fn)`. Subclasses override for setup (e.g. build caches from `fn.allNodes`). Default: no-op.
-   */
-  onStart(_fn: MathFunctionNode): void {
+function collectFrames(root: MathFrame): MathFrame[] {
+  const frames: MathFrame[] = []
+  const walk = (frame: MathFrame) => {
+    frames.push(frame)
+    for (const child of frame.children) walk(child)
   }
+  walk(root)
+  return frames
+}
+
+/**
+ * Base class for math AST visitors.
+ *
+ * ## Transform modes
+ *
+ * A visitor edits nodes in one of two explicit ways:
+ *
+ * - **Replacement** — return a new node built through the `rebuild()`
+ *   contract (`visitChildren` does this for you). The runner caches the
+ *   replacement, orphans the replaced node, and claims nodes created during
+ *   the visit. Prefer this when the transform doesn't need node identity.
+ *
+ * - **In-place** — rewrite the node's child fields through
+ *   `visitChildrenInPlace` / `mapChildrenInPlace` and return the same node.
+ *   Use this only when identity matters (handles and return snapshots point
+ *   at these node objects). Child replacements discovered via `visit()` are
+ *   still orphaned centrally.
+ *
+ * A transform should never hand-wire `parent` pointers: `replaceChildren`,
+ * `rebuild` constructors and the runner maintain them.
+ */
+export abstract class MathVisitor {
+  protected _fn!: MathFunctionNode
+  /** The frame whose trail this pass owns (`fn.frame`). */
+  protected _ownerFrame!: MathFrame
+  private _visitCache = new Map<MathNode, MathNode>()
+  private _passOrphans = new Set<MathNode>()
+  private _passCreated = new Set<MathNode>()
 
   /**
-   * Called AFTER `run(fn)`. Subclasses override for cleanup. Default: no-op.
+   * Called by `run(fn)` AFTER the pass completes. Subclasses override for cleanup. Default: no-op.
    */
   onEnd(_fn: MathFunctionNode): void {}
 
   /**
-   * Run this visitor against a math function's audit trail. Walks
-   * `fn.allNodes` (the chronological construction order — the only
-   * place chain-state nodes actually live; the body's
-   * `MathReturnNode` only references the FINAL state) and dispatches
-   * each through `this.visit`. Override ONLY if your traversal
-   * strategy differs (e.g. group by handle first).
-   *
-   * Subclasses don't override this; they override the per-type
-   * `visitXxxNode` methods below to install their transformations.
+   * Called by `run(fn)` BEFORE the pass starts. Subclasses override for setup (e.g. build caches from `fn.frame.trail`). Default: no-op.
+   */
+  onStart(_fn: MathFunctionNode): void {
+  }
+
+  protected orphan(node: MathNode): void {
+    this._passOrphans.add(node)
+  }
+
+  /** Take ownership of a replacement node into the flow trail. */
+  protected claim(node: MathNode): void {
+    this._ownerFrame.claim(node)
+  }
+
+  protected beginPass(fn: MathFunctionNode): void {
+    this._fn = fn
+    this._ownerFrame = fn.frame
+    this._visitCache.clear()
+    this._passOrphans.clear()
+    this._passCreated.clear()
+  }
+
+  protected runRootPass(fn: MathFunctionNode = this._fn): boolean {
+    const trail = this._ownerFrame.trail
+    let changed = false
+    for (let i = 0; i < trail.length; i++) {
+      const node = trail[i]
+      if (this._passOrphans.has(node)) continue
+      const replacement = this.visit(node)
+      if (replacement === node) continue
+      changed = true
+      this.orphan(node)
+      if (!trail.includes(replacement)) {
+        trail[i] = replacement
+      }
+    }
+    return changed
+  }
+
+  protected flushPass(): boolean {
+    const changed = this._passOrphans.size > 0 || this._passCreated.size > 0
+    if (this._passOrphans.size > 0) {
+      for (const frame of collectFrames(this._ownerFrame)) {
+        frame.retainOwned((node) => !this._passOrphans.has(node))
+      }
+    }
+    for (const created of this._passCreated) {
+      if (this._passOrphans.has(created)) continue
+      this.claim(created)
+    }
+    return changed
+  }
+
+  /**
+   * Run this visitor against a math function's flow trail, bracketed by
+   * `onStart` / `onEnd` so the lifecycle matches `MathAnalysisVisitor`.
    */
   run(fn: MathFunctionNode): void {
-    for (const node of fn.allNodes) {
-      this.visit(node)
+    this.onStart(fn)
+    try {
+      this.execute(fn)
+    } finally {
+      this.onEnd(fn)
     }
   }
 
   /**
-   * Entry point: dispatch by concrete node type. Returns the
-   * replacement node (same instance for pass-through).
+   * The body of one visitor run. Default is a single replacement pass;
+   * fixed-point transforms override this to run until convergence.
    */
-  visit(node: MathNode): MathNode {
-    if (MathReturnNode.is(node)) return this.visitReturnNode(node)
-    if (MathIfNode.is(node)) return this.visitIfNode(node)
-    if (MathElseIfNode.is(node)) return this.visitElseIfNode(node)
-    if (MathElseNode.is(node)) return this.visitElseNode(node)
-    if (MathSwitchNode.is(node)) return this.visitSwitchNode(node)
-    if (MathStaticCaseNode.is(node)) return this.visitCaseNode(node)
-    if (MathConditionCaseNode.is(node)) return this.visitConditionCaseNode(node)
-    if (MathDefaultCaseNode.is(node)) return this.visitDefaultCaseNode(node)
-    if (MathLoopNode.is(node)) return this.visitLoopNode(node)
-    if (LiteralNode.is(node)) return this.visitLiteralNode(node)
-    if (LoopIteratorNode.is(node)) return this.visitLoopIteratorNode(node)
-    if (CopyNode.is(node)) return this.visitCopyNode(node)
-    if (StorageRefNode.is(node)) return this.visitStorageRefNode(node)
-    if (ScoreboardRefNode.is(node)) return this.visitScoreboardRefNode(node)
-    if (RandomNode.is(node)) return this.visitRandomNode(node)
-    if (PickNode.is(node)) return this.visitPickNode(node)
-    if (EnchantmentLevelNode.is(node)) return this.visitEnchantmentLevelNode(node)
-    if (EnvironmentAttributeNode.is(node)) return this.visitEnvironmentAttributeNode(node)
-    if (BinaryOpNode.is(node)) return this.visitBinaryOpNode(node)
-    if (AggregateNode.is(node)) return this.visitAggregateNode(node)
-    if (UnaryOpNode.is(node)) return this.visitUnaryOpNode(node)
-    if (ConversionNode.is(node)) return this.visitConversionNode(node)
-    if (ConditionalNode.is(node)) return this.visitConditionalNode(node)
-    if (ComparisonConditionNode.is(node)) return this.visitComparisonConditionNode(node)
-    if (AndConditionNode.is(node)) return this.visitAndConditionNode(node)
-    if (OrConditionNode.is(node)) return this.visitOrConditionNode(node)
-    if (NotConditionNode.is(node)) return this.visitNotConditionNode(node)
-    if (PredicateRefConditionNode.is(node)) return this.visitPredicateRefConditionNode(node)
-    if (McfunctionCheckConditionNode.is(node)) return this.visitMcfunctionCheckConditionNode(node)
-    if (MathFunctionNode.is(node)) return this.visitMathFunctionNode(node)
-    return node
+  protected execute(fn: MathFunctionNode): void {
+    this.beginPass(fn)
+    this.runRootPass(fn)
+    this.flushPass()
   }
 
   /**
-   * Default recursion into children. Replaces children in-place with
-   * the result of `visit(child)` and returns the parent. Override to
-   * change traversal order or skip subtrees.
+   * Entry point: dispatch by concrete node type. Returns the replacement
+   * node (same instance for pass-through). Results are cached per pass so
+   * a node reached both by a parent walk and by the root trail is
+   * transformed exactly once.
+   */
+  visit(node: MathNode): MathNode {
+    const cached = this._visitCache.get(node)
+    if (cached !== undefined) return cached
+    // The replacement is constructed in the replaced node's provenance frame,
+    // but is not recorded there — `flushPass` claims it into `_ownerFrame`'s
+    // trail.
+    const result = MathNode.withFrame(
+      node.frame,
+      () => this.dispatchVisit(node),
+      {
+        record: false,
+        onCreate: (created) => this._passCreated.add(created),
+      },
+    )
+    this._visitCache.set(node, result)
+    if (result !== node) {
+      result.parent = node.parent
+      this.orphan(node)
+    }
+    return result
+  }
+
+  /**
+   * Dispatch to `visit<TypeName>` when the visitor defines it, otherwise
+   * fall back to `genericVisit`. New node types get generic traversal for
+   * free via `children()` / `rebuild()`; a visitor only declares methods for
+   * the types it actually special-cases.
+   */
+  private dispatchVisit(node: MathNode): MathNode {
+    const handler = (this as unknown as Record<string, unknown>)[`visit${node.type}`]
+    if (typeof handler === 'function') {
+      return (handler as (this: MathVisitor, node: MathNode) => MathNode).call(this, node)
+    }
+    return this.genericVisit(node)
+  }
+
+  /**
+   * Default recursion into children. Containers update their body in place;
+   * every other node is rebuilt through the `children()` / `rebuild()`
+   * contract only when a child actually changed.
    */
   genericVisit<N extends MathNode>(node: N): N {
     if (MathContainerNode.is(node)) {
-      for (let i = 0; i < node.body.length; i++) {
-        node.body[i] = this.visit(node.body[i])
+      this.visitBodyInPlace(node)
+      return node
+    }
+    return this.visitChildren(node)
+  }
+
+  /** Visit each child of a container body, replacing entries in place. */
+  protected visitBodyInPlace(container: MathContainerNode): void {
+    const body = container.body
+    for (let i = 0; i < body.length; i++) {
+      const child = body[i]
+      const next = this.visit(child)
+      if (next !== child) {
+        body[i] = next as typeof body[0]
+        next.parent = container
       }
-      return node
     }
-    if (MathExpressionNode.is(node)) {
-      // No body to recurse — leaf nodes (LiteralNode, StorageRefNode,
-      // ScoreboardRefNode, etc.) return as-is. Operator
-      // nodes recurse into operands via their own visit* override.
-      return node
-    }
+  }
+
+  /**
+   * Replacement mode: visit each child and rebuild `node` when a child
+   * changed. Never mutates `node`.
+   */
+  protected visitChildren<N extends MathNode>(node: N): N {
+    return node.mapChildren((child) => this.visit(child)) as N
+  }
+
+  /**
+   * In-place mode: visit each child and rewrite child fields via
+   * `replaceChildren`, preserving `node`'s identity. Use when references to
+   * the node itself must stay valid.
+   */
+  protected visitChildrenInPlace<N extends MathNode>(node: N): N {
+    node.mapChildrenInPlace((child) => this.visit(child))
     return node
   }
 
-  visitIfNode(node: MathIfNode): MathNode {
+  visitMathIfNode(node: MathIfNode): MathNode {
     return this.genericVisit(node)
   }
-  visitElseIfNode(node: MathElseIfNode): MathNode {
+  visitMathElseIfNode(node: MathElseIfNode): MathNode {
     return this.genericVisit(node)
   }
-  visitElseNode(node: MathElseNode): MathNode {
+  visitMathElseNode(node: MathElseNode): MathNode {
     return this.genericVisit(node)
   }
-  visitReturnNode(node: MathReturnNode): MathNode {
+  visitMathReturnNode(node: MathReturnNode): MathNode {
     return node
   }
-  visitSwitchNode(node: MathSwitchNode): MathNode {
+  visitMathSwitchNode(node: MathSwitchNode): MathNode {
     return this.genericVisit(node)
   }
-  visitCaseNode(node: MathStaticCaseNode): MathNode {
+  visitMathStaticCaseNode(node: MathStaticCaseNode): MathNode {
     return this.genericVisit(node)
   }
-  visitConditionCaseNode(node: MathConditionCaseNode): MathNode {
+  visitMathConditionCaseNode(node: MathConditionCaseNode): MathNode {
     return this.genericVisit(node)
   }
-  visitDefaultCaseNode(node: MathDefaultCaseNode): MathNode {
+  visitMathDefaultCaseNode(node: MathDefaultCaseNode): MathNode {
     return this.genericVisit(node)
   }
-  visitLoopNode(node: MathLoopNode): MathNode {
+  visitMathLoopNode(node: MathLoopNode): MathNode {
     return this.genericVisit(node)
   }
   visitMathFunctionNode(node: MathFunctionNode): MathNode {
@@ -164,13 +282,7 @@ export abstract class MathVisitor {
     return _node
   }
   visitCopyNode(node: CopyNode): MathNode {
-    const oldSource = node.source
-    const newSource = this.visit(oldSource)
-    if (newSource === oldSource) return node
-    void newSource
-    // CopyNode.source is readonly — caller must allocate a new CopyNode
-    // if a real replacement is needed. Default pass-through.
-    return node
+    return this.visitChildren(node)
   }
   visitStorageRefNode(node: StorageRefNode): MathNode {
     return node
@@ -191,40 +303,19 @@ export abstract class MathVisitor {
     return node
   }
   visitBinaryOpNode(node: BinaryOpNode): MathNode {
-    const oldL = node.operands[0]
-    const oldR = node.operands[1]
-    const newL = this.visit(oldL) as MathExpressionNode
-    const newR = this.visit(oldR) as MathExpressionNode
-    if (newL === oldL && newR === oldR) return node
-    return new BinaryOpNode(
-      node.sandstoneCore,
-      node.op,
-      [newL, newR],
-      node.kind,
-    )
+    return this.visitChildren(node)
   }
   visitAggregateNode(node: AggregateNode): MathNode {
-    const oldInputs = node.inputs
-    const newInputs = oldInputs.map((i) => this.visit(i) as MathExpressionNode)
-    if (newInputs.every((n, i) => n === oldInputs[i])) return node
-    return new AggregateNode(node.sandstoneCore, node.op, newInputs, node.kind)
+    return this.visitChildren(node)
   }
   visitUnaryOpNode(node: UnaryOpNode): MathNode {
-    const oldOperand = node.operand
-    const newOperand = this.visit(oldOperand) as MathExpressionNode
-    if (newOperand === oldOperand) return node
-    return new UnaryOpNode(node.sandstoneCore, node.op, newOperand)
+    return this.visitChildren(node)
   }
   visitConversionNode(node: ConversionNode): MathNode {
     return node
   }
   visitConditionalNode(node: ConditionalNode): MathNode {
-    const oldTrue = node.onTrue
-    const oldFalse = node.onFalse
-    const newTrue = this.visit(oldTrue) as MathExpressionNode
-    const newFalse = this.visit(oldFalse) as MathExpressionNode
-    if (newTrue === oldTrue && newFalse === oldFalse) return node
-    return new ConditionalNode(node.sandstoneCore, node.condition, newTrue, newFalse, node.kind)
+    return this.visitChildren(node)
   }
 
   visitComparisonConditionNode(node: ComparisonConditionNode): MathNode {
@@ -247,13 +338,16 @@ export abstract class MathVisitor {
   }
 }
 
-export abstract class MathAnalysisVisitor<TOutput> {
-  abstract readonly key: string
+export abstract class MathAnalysisVisitor<
+  K extends keyof MathAnalyses = keyof MathAnalyses,
+  TOutput = MathAnalyses[K],
+> {
+  abstract readonly key: K
 
   abstract analyze(fn: MathFunctionNode): TOutput
 
   /**
-   * Called BEFORE `analyze(fn)`. Override for setup (e.g. build caches from `fn.allNodes`). Default: no-op.
+   * Called BEFORE `analyze(fn)`. Override for setup (e.g. build caches from `fn.frame.trail`). Default: no-op.
    */
   onStart(_fn: MathFunctionNode): void {}
 
@@ -261,4 +355,14 @@ export abstract class MathAnalysisVisitor<TOutput> {
    * Called by the runner AFTER `analyze(fn)`. Override for cleanup. Default: no-op.
    */
   onEnd(_fn: MathFunctionNode): void {}
+
+  run(fn: MathFunctionNode): void {
+    this.onStart(fn)
+    try {
+      const result = this.analyze(fn)
+      ;(fn.analyses as Record<string, unknown>)[this.key] = result
+    } finally {
+      this.onEnd(fn)
+    }
+  }
 }

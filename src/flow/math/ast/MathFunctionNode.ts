@@ -1,7 +1,8 @@
 import type { SandstoneCore } from '../../../core/sandstoneCore'
 import * as util from 'util'
 import { MathContainerNode } from './MathContainerNode'
-import { BindingScope } from './BindingScope'
+import { MathFrame } from './MathFrame'
+import type { MathAnalyses } from './MathAnalyses'
 import {
   formatArgValue,
   formatMath,
@@ -12,10 +13,7 @@ import {
 import type { DataPointClass } from '../../../variables/Data'
 import type { JsonContextFloatProvider } from '../../../arguments/generated/_json/data/number_provider/context_float.ts'
 import type { JsonContextIntProvider } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
-import { StorageRefNode } from './nodes/leaves'
-import type { MathExpressionNode } from './MathExpressionNode'
-import type { MathNode } from './MathNode'
-import type { Float, Integer } from './handles'
+import type { MathExpressionNode, MathKind } from './MathExpressionNode'
 import type { MathChainAnalysis } from '../visitors/mathChainAnalysis'
 import { MathOptions } from './MathFunction.ts';
 
@@ -46,46 +44,31 @@ export class MathFunctionNode extends MathContainerNode {
     return node instanceof MathFunctionNode
   }
 
-  readonly bindings = new BindingScope()
-
   readonly outputs: MathFunctionOutputs
 
-  allNodes: MathNode[] = []
-
-  analyses: Map<string, unknown> = new Map()
+  analyses: MathAnalyses = {}
 
   inputs: ReadonlyArray<MathExpressionNode> = []
-
-  readonly perClassCounters: Map<string, number> = new Map()
 
   options?: MathOptions
 
   /**
-   * Per-frame pending return value, if any. `_.return(v)` sets it;
-   * subsequent nodes until the next control-flow boundary read from it
-   * (or it is captured by the compile pass as one branch of a
-   * `number_dispatcher` provider).
-   */
-  currentReturn: Float | Integer | undefined = undefined
-
-  // TODO: Why is constantResult `MathExpressionNode` and can we merge recordConstantResult into constantResult?
-
-  /**
-   * Set by `ConstantFoldingVisitor` when the entire math function
+   * Set by `ConstantFoldingVisitor` when a scalar math function's whole
    * chain folded to a single literal value (e.g. `add([rx, rx,
    * selfSub=0, selfDiv=1])` → `Literal(101)`).
    */
   constantResult: MathExpressionNode | null = null
 
+  /**
+   * Per-field scalar constants for a record output, set by
+   * `ConstantFoldingVisitor`. Scalar outputs use `constantResult`; record
+   * outputs have one value per output field, so they can't share the single
+   * `MathExpressionNode` slot.
+   */
   recordConstantResult: Record<string, number> | null = null
 
-  /**
-   * Per-field `StorageRefNode` for record output.
-   */
-  fieldResultRoots: Map<string, StorageRefNode> = new Map()
-
   get chainAnalysisResult(): MathChainAnalysis {
-    const v = this.analyses.get('chain') as MathChainAnalysis | undefined
+    const v = this.analyses.chain
     if (v === undefined) {
       throw new Error(
         'MathFunctionNode.chainAnalysisResult: chain analysis missing (hint: did runDefaultMathVisitors run?)',
@@ -94,49 +77,51 @@ export class MathFunctionNode extends MathContainerNode {
     return v
   }
 
-  get returnHandleNameResult(): string | null {
-    return (this.analyses.get('returnHandle') as string | null | undefined) ?? null
+  get chainReachabilityResult(): Map<MathExpressionNode, Set<MathExpressionNode>> {
+    const v = this.analyses.chainReachability
+    if (v === undefined) {
+      throw new Error(
+        'MathFunctionNode.chainReachabilityResult: chain reachability analysis missing (hint: did runDefaultMathVisitors run?)',
+      )
+    }
+    return v
   }
 
-  // TODO: These names suck
-  private readonly handleStorageCache: Map<string, DataPointClass<'storage'>> = new Map()
-  private readonly resultStorageCache: Map<string, DataPointClass<'storage'>> = new Map()
-  private readonly fieldStorageCache: Map<string, DataPointClass<'storage'>> = new Map()
+  get returnHandleNameResult(): string | null {
+    return this.analyses.returnHandle ?? null
+  }
 
-  // TODO: providersToRegister should be a Record
+  resultKind(): MathKind | undefined {
+    return this.outputs.kind === 'scalar' ? this.outputs.value : undefined
+  }
 
-  providersToRegister: QueuedProvider[] = []
+  private readonly handleStorages: Map<string, DataPointClass<'storage'>> = new Map()
+  private readonly resultStorages: Map<string, DataPointClass<'storage'>> = new Map()
+  private readonly fieldStorages: Map<string, DataPointClass<'storage'>> = new Map()
+  private readonly sharedInputStorages: Map<number, DataPointClass<'storage'>> = new Map()
+
+  providersToRegister = new Map<string, QueuedProvider>()
 
   queueProvider(entry: QueuedProvider): void {
-    this.providersToRegister = this.providersToRegister.filter(
-      (p) => p.name !== entry.name,
-    )
-    this.providersToRegister.push(entry)
+    this.providersToRegister.set(entry.name, entry)
   }
 
   resourceName: string | undefined = undefined
-
-  invocationCount: number = 0
-
-  /**
-   * Flag set by `MathInvocationCompiler` after it has run the
-   * optimization pass + registered the `FloatNumberProviderClass`
-   * resource. Prevents repeated optimizations across multiple `__call__`
-   * invocations of the same `MathFunction` (the AST is built once per
-   * function and reused; the lowering pass must run once too).
-   */
-  isLoweredForInline = false
 
   constructor(
     sandstoneCore: SandstoneCore,
     inputs: ReadonlyArray<MathExpressionNode> = [],
     outputs: MathFunctionOutputs = { kind: 'scalar', value: 'float' },
+    rootFrame?: MathFrame,
   ) {
-    super(sandstoneCore)
+    const frame = rootFrame ?? new MathFrame(sandstoneCore, null)
+    super(sandstoneCore, frame)
+    frame.bind(this)
     this.inputs = inputs
+    this.adoptChildren(inputs)
     this.outputs = outputs
     assertValidOutputFieldNames(outputs.kind === 'record' ? Object.keys(outputs.fields) : [])
-    sandstoneCore.mathStack.push(this)
+    sandstoneCore.mathStack.push(frame)
   }
 
   /**
@@ -144,39 +129,18 @@ export class MathFunctionNode extends MathContainerNode {
    */
   dispose(): void {
     const stack = this.sandstoneCore.mathStack
-    const idx = stack.lastIndexOf(this)
+    const idx = stack.lastIndexOf(this.frame)
     if (idx >= 0) stack.splice(idx, 1)
   }
 
-  /**
-   * Run `callback` with `node` as the active math container (so any math
-   * nodes created during the callback land in `node.body`). If the
-   * callback pushes additional containers onto `mathStack` (nested ifs,
-   * case bodies, awaits), pop them all back to where we started.
-   *
-   * Math DSL bodies are sync at compile time (no sleep/schedule), so the
-   * "nested context leaks" case is narrower than MCFunction flow, but
-   * condition-side sub-nodes can still construct combinator containers
-   * (`MathConditionContainerNode`) without pushing the math stack. The
-   * stack push/pop is for expression-side containers only.
-   */
-  balanceContext = (node: MathContainerNode, callback: () => void): void => {
-    const stack = this.sandstoneCore.mathStack
-    const depthBefore = stack.length
-    node.generateBody(callback)
-    while (stack.length > depthBefore) {
-      stack.pop()
-    }
-  }
-
   getHandleStorage(handleName: string): DataPointClass<'storage'> {
-    let cached = this.handleStorageCache.get(handleName)
+    let cached = this.handleStorages.get(handleName)
     if (cached === undefined) {
       cached = this.sandstoneCore.pack.DataVariable(
         undefined,
         `math_${this.resourceName ?? '0'}_h_${handleName}`,
       )
-      this.handleStorageCache.set(handleName, cached)
+      this.handleStorages.set(handleName, cached)
     }
     return cached
   }
@@ -187,37 +151,42 @@ export class MathFunctionNode extends MathContainerNode {
     useCallNamespace: boolean,
   ): DataPointClass<'storage'> {
     const key = `${fieldName}|${callIdx}|${useCallNamespace ? 'ns' : 's'}`
-    let cached = this.fieldStorageCache.get(key)
+    let cached = this.fieldStorages.get(key)
     if (cached === undefined) {
       const suffix = useCallNamespace ? `_${callIdx}` : ''
       cached = this.sandstoneCore.pack.DataVariable(
         undefined,
         `math_${this.resourceName ?? '0'}_${fieldName}${suffix}`,
       )
-      this.fieldStorageCache.set(key, cached)
+      this.fieldStorages.set(key, cached)
     }
     return cached
   }
 
   getResultStorage(callIdx: number, useCallNamespace: boolean): DataPointClass<'storage'> {
     const key = `${callIdx}|${useCallNamespace ? 'ns' : 's'}`
-    let cached = this.resultStorageCache.get(key)
+    let cached = this.resultStorages.get(key)
     if (cached === undefined) {
       const suffix = useCallNamespace ? `_${callIdx}` : ''
       cached = this.sandstoneCore.pack.DataVariable(
         undefined,
         `math_${this.resourceName ?? '0'}_result${suffix}`,
       )
-      this.resultStorageCache.set(key, cached)
+      this.resultStorages.set(key, cached)
     }
     return cached
   }
 
   getSharedInputStorage(position: number): DataPointClass<'storage'> {
-    return this.sandstoneCore.pack.DataVariable(
-      undefined,
-      `math_${this.resourceName ?? '0'}_input_${position}`,
-    )
+    let cached = this.sharedInputStorages.get(position)
+    if (cached === undefined) {
+      cached = this.sandstoneCore.pack.DataVariable(
+        undefined,
+        `math_${this.resourceName ?? '0'}_input_${position}`,
+      )
+      this.sharedInputStorages.set(position, cached)
+    }
+    return cached
   }
 
   /**
@@ -225,15 +194,6 @@ export class MathFunctionNode extends MathContainerNode {
    * is being populated. Populated by `BaseHandle._registerHandleWithActiveFunction`
    */
   readonly startNodes: Set<MathExpressionNode> = new Set()
-
-  getValue(): unknown {
-    return {
-      type: 'MathFunction',
-      outputs: this.outputs,
-      body: this.body.map((n) => n.getValue()),
-      bindings: [...this.bindings.names()],
-    }
-  }
 
   private formatOptions(): string {
     const opts = this.options as Record<string, unknown> | undefined
@@ -283,8 +243,8 @@ export class MathFunctionNode extends MathContainerNode {
       lines.push(`${nextIndent}  ${util.styleText('yellow', '}')}`)
     }
 
-    const allNodeSet = new Set(this.allNodes)
-    const topLevel = this.allNodes.filter((n) => {
+    const allNodeSet = new Set(this.frame.trail)
+    const topLevel = this.frame.trail.filter((n) => {
       if (n.internal) return false
       let p = n.parent
       while (p) {

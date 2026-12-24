@@ -1,6 +1,5 @@
 import type { MathNode } from '../ast/MathNode'
 import { MathExpressionNode } from '../ast/MathExpressionNode'
-import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
 import { MathVisitor } from './MathVisitor'
 
@@ -14,9 +13,12 @@ const BINARY_CHAIN_ABSORBERS: Record<string, ChainAbsorber> = {
   pow: { rhsOp: 'mul' },
 }
 
+/**
+ * In-place chain flattening (preserves node identity). Children are visited
+ * recursively; the transform only rewrites child fields through
+ * `replaceChildren` and explicitly orphans the nodes it absorbs.
+ */
 export class FlattenExpressionChainVisitor extends MathVisitor {
-  readonly orphans: Array<AggregateNode | BinaryOpNode> = []
-
   override visitAggregateNode(node: AggregateNode): MathNode {
     if (!FLATTENABLE_AGGREGATE_OPS.has(node.op)) {
       // Not a known-flattenable aggregate (e.g. `length`, `avg`).
@@ -62,8 +64,8 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
       return node
     }
 
-    node.inputs = newInputs
-    this.orphans.push(...innerAbsorbed)
+    node.replaceChildren(newInputs)
+    for (const orphan of innerAbsorbed) this.orphan(orphan)
     return node
   }
 
@@ -121,9 +123,8 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
         innerRhs.kind,
       )
       // Outer survives; its operands become [innerLhs, absorbedRhs].
-      node.operands[0] = innerLhs
-      node.operands[1] = absorbedRhs
-      this.orphans.push(newLhs)
+      node.replaceChildren([innerLhs, absorbedRhs])
+      this.orphan(newLhs)
       return node
     }
 
@@ -133,26 +134,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     ) {
       return node
     }
-    node.operands[0] = newLhs
-    node.operands[1] = newRhs
+    node.replaceChildren([newLhs, newRhs])
     return node
   }
-}
-
-export function runFlattenExpressionChainVisitor(
-  fn: MathFunctionNode,
-): MathFunctionNode {
-  const visitor = new FlattenExpressionChainVisitor()
-  for (const node of fn.allNodes) {
-    if (AggregateNode.is(node)) {
-      visitor.visit(node)
-    } else if (BinaryOpNode.is(node)) {
-      visitor.visit(node)
-    }
-  }
-  if (visitor.orphans.length > 0) {
-    const orphanSet = new Set(visitor.orphans)
-    fn.allNodes = fn.allNodes.filter((n) => !orphanSet.has(n as never))
-  }
-  return fn
 }

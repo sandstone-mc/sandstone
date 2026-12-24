@@ -1,6 +1,7 @@
 import * as util from 'util'
 import type { SandstoneCore } from '../../../core/sandstoneCore'
 import { MathNode } from './MathNode'
+import { MathFrame } from './MathFrame'
 import {
   MATH_NODE_DEFAULT_DEPTH,
   formatMath,
@@ -15,27 +16,22 @@ export abstract class MathContainerNode extends MathNode {
 
   _body: MathNode[] = []
 
-  // TODO: Determine whether this needs to exist when the body exists
-  allNodes?: MathNode[]
-
   /**
-   * The per-class node counters behind the `ClassName<N>` logging format.
-   */
-  perClassCounters?: Map<string, number>
-
-  /**
-   * How many nodes were created while this container was the active
-   * math context.
+   * The frame that owns this container's body trail and is the lexical
+   * provenance of nodes constructed in that body.
    *
-   * A branch uses this to tell whether its body had any statement at
-   * all: a body that only MUTATES a handle (`x.add(1)`) leaves the
-   * clause's own `body` empty (the mutation is a chain node, not a
-   * statement in the body).
+   * Nested containers get a new child frame; the math function's root
+   * frame is bound to it and doubles as its `bodyFrame`.
+   *
+   * A transform may drain a body trail and move its nodes into an outer
+   * trail (loop unrolling does). `bodyFrame` then remains as the moved
+   * nodes' provenance with an empty trail — see `MathFrame`.
    */
-  createdNodeCount = 0
+  readonly bodyFrame: MathFrame
 
-  constructor(sandstoneCore: SandstoneCore) {
-    super(sandstoneCore)
+  constructor(sandstoneCore: SandstoneCore, explicitFrame?: MathFrame) {
+    super(sandstoneCore, explicitFrame)
+    this.bodyFrame = explicitFrame ?? new MathFrame(sandstoneCore, this.frame).bind(this)
   }
 
   get body(): MathNode[] {
@@ -44,31 +40,22 @@ export abstract class MathContainerNode extends MathNode {
 
   set body(body: MathNode[]) {
     this._body = body
+    this.adoptChildren(body)
   }
 
-  // TODO: Determine whether its safe to move this to the constructor
-  initTrail() {
-    this.allNodes = []
-    this.perClassCounters = new Map()
+  override children(): MathNode[] {
+    return this._body
   }
 
   generateBody(callback: () => void): MathNode[] {
-    const stack = this.sandstoneCore.mathStack
-    stack.push(this)
-    try {
-      callback()
-    } finally {
-      stack.pop()
-    }
+    this.bodyFrame.run(callback)
     return this.body
   }
 
   append<NODE extends MathNode>(node: NODE): NODE
   append<NODES extends MathNode[]>(...nodes: NODES): NODES
   append(...nodes: MathNode[]) {
-    for (const node of nodes) {
-      node.parent = this
-    }
+    this.adoptChildren(nodes)
     this.body.push(...nodes)
     return nodes.length === 1 ? nodes[0] : nodes
   }
@@ -76,9 +63,7 @@ export abstract class MathContainerNode extends MathNode {
   prepend<NODE extends MathNode>(node: NODE): NODE
   prepend<NODES extends MathNode[]>(...nodes: NODES): NODES
   prepend(...nodes: MathNode[]) {
-    for (const node of nodes) {
-      node.parent = this
-    }
+    this.adoptChildren(nodes)
     this.body.unshift(...nodes)
     return nodes.length === 1 ? nodes[0] : nodes
   }

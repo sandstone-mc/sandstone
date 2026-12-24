@@ -1,6 +1,7 @@
 import * as util from 'util'
 import type { SandstoneCore } from '../../../core/sandstoneCore'
 import { MathConditionNode } from './MathConditionNode'
+import type { MathNode } from './MathNode'
 import { MATH_NODE_DEFAULT_DEPTH, formatMath, getIndent } from './inspectHelpers'
 
 export abstract class MathConditionContainerNode extends MathConditionNode {
@@ -16,14 +17,17 @@ export abstract class MathConditionContainerNode extends MathConditionNode {
 
   set body(body: MathConditionNode[]) {
     this._body = body
+    this.adoptChildren(body)
+  }
+
+  override children(): MathNode[] {
+    return this._body
   }
 
   append<NODE extends MathConditionNode>(node: NODE): NODE
   append<NODES extends MathConditionNode[]>(...nodes: NODES): NODES
   append(...nodes: MathConditionNode[]) {
-    for (const node of nodes) {
-      node.parent = this
-    }
+    this.adoptChildren(nodes)
     this.body.push(...nodes)
     return nodes.length === 1 ? nodes[0] : nodes
   }

@@ -3,6 +3,7 @@ import * as util from 'util'
 import { formatMath, getIndent, MATH_NODE_DEFAULT_DEPTH } from '../inspectHelpers'
 import type { MathKind } from '../MathExpressionNode'
 import { MathExpressionNode } from '../MathExpressionNode'
+import type { MathNode } from '../MathNode'
 
 export type BinaryOp =
   | 'add'
@@ -44,16 +45,26 @@ export class BinaryOpNode extends MathExpressionNode {
   ) {
     super(sandstoneCore)
     this.kind = kind ?? operands[0].kind
+    this.adoptChildren(this.operands)
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'BinaryOp',
-      kind: this.kind,
-      op: this.op,
-      operands: this.operands.map((o) => o.getValue()),
-    }
+  override children(): MathNode[] {
+    return this.operands
+  }
+
+  override rebuild(children: readonly MathNode[]): BinaryOpNode {
+    return new BinaryOpNode(
+      this.sandstoneCore,
+      this.op,
+      [children[0] as MathExpressionNode, children[1] as MathExpressionNode],
+      this.kind,
+    )
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.operands = [children[0] as MathExpressionNode, children[1] as MathExpressionNode]
+    this.adoptChildren(this.operands)
+    return this
   }
 
   /** @internal */
@@ -68,19 +79,6 @@ export class BinaryOpNode extends MathExpressionNode {
     const right = this.operands[1].evaluateAsConstant()
     if (right === undefined) return undefined
     return applyBinary(this.op, left, right, this.kind)
-  }
-
-  /** @internal */
-  isIdentity(op: string): number | undefined {
-    if (this.op !== op) return undefined
-    const id = identityValue(op)
-    return id
-  }
-
-  /** @internal */
-  isAbsorbing(op: string): number | undefined {
-    if (this.op !== op) return undefined
-    return absorbingValue(op)
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -143,24 +141,6 @@ function intFloorMod(a: number, b: number): number {
   return a - intFloorDiv(a, b) * b
 }
 
-function identityValue(op: BinaryOp): number | undefined {
-  switch (op) {
-    case 'add': return 0
-    case 'sub': return 0
-    case 'mul': return 1
-    case 'div': return 1
-    default: return undefined
-  }
-}
-
-function absorbingValue(op: BinaryOp): number | undefined {
-  switch (op) {
-    case 'mul': return 0
-    case 'div': return 0
-    default: return undefined
-  }
-}
-
 export class AggregateNode extends MathExpressionNode {
   static is(node: unknown): node is AggregateNode {
     return node instanceof AggregateNode
@@ -176,16 +156,26 @@ export class AggregateNode extends MathExpressionNode {
   ) {
     super(sandstoneCore)
     this.kind = kind ?? inputs[0].kind
+    this.adoptChildren(this.inputs)
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Aggregate',
-      kind: this.kind,
-      op: this.op,
-      inputs: this.inputs.map((i) => i.getValue()),
-    }
+  override children(): MathNode[] {
+    return this.inputs
+  }
+
+  override rebuild(children: readonly MathNode[]): AggregateNode {
+    return new AggregateNode(
+      this.sandstoneCore,
+      this.op,
+      children as MathExpressionNode[],
+      this.kind,
+    )
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.inputs = children as MathExpressionNode[]
+    this.adoptChildren(this.inputs)
+    return this
   }
 
   /** @internal */
@@ -236,20 +226,25 @@ export class UnaryOpNode extends MathExpressionNode {
     public operand: MathExpressionNode,
   ) {
     super(sandstoneCore)
+    this.adoptChildren([operand])
+  }
+
+  override children(): MathNode[] {
+    return [this.operand]
+  }
+
+  override rebuild(children: readonly MathNode[]): UnaryOpNode {
+    return new UnaryOpNode(this.sandstoneCore, this.op, children[0] as MathExpressionNode)
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.operand = children[0] as MathExpressionNode
+    this.adoptChildren([this.operand])
+    return this
   }
 
   get kind(): MathKind {
     return this.operand.kind
-  }
-
-  /** @internal */
-  getValue() {
-    return {
-      type: 'UnaryOp',
-      kind: this.kind,
-      op: this.op,
-      operand: this.operand.getValue(),
-    }
   }
 
   /** @internal */
@@ -273,21 +268,6 @@ export class UnaryOpNode extends MathExpressionNode {
       case 'cos': return Math.cos(v)
       default: return undefined
     }
-  }
-
-  /** @internal */
-  isIdentity(op: string): number | undefined {
-    if (this.op !== op) return undefined
-    switch (op) {
-      case 'abs': return 0
-      case 'negate': return 0
-      default: return undefined
-    }
-  }
-
-  /** @internal */
-  isAbsorbing(_op: string): number | undefined {
-    return undefined
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {

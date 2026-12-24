@@ -10,66 +10,26 @@ import {
 } from '../inspectHelpers'
 import { MathExpressionNode } from '../MathExpressionNode'
 import type { Float, Integer } from '../handles'
-import { MathFunctionNode } from '../MathFunctionNode'
 import { MathContainerNode } from '../MathContainerNode'
 import type { NBTByte, NBTDouble, NBTFloat, NBTInt, NBTShort } from '../../../../variables/nbt/NBTs'
-
-/**
- * The math function that owns the current math context.
- *
- * The math stack holds the math function at its BOTTOM and the nested
- * containers (branch bodies, case bodies) on top of it. A nested
- * container's stack top is therefore NOT the math function, the
- * owner is found by scanning DOWN the stack to the container that
- * carries the node trail (`allNodes`), which only the math function
- * has.
- */
-function enclosingMathFunction(sandstoneCore: SandstoneCore): MathFunctionNode {
-  const stack = sandstoneCore.mathStack
-  for (let i = stack.length - 1; i >= 0; i--) {
-    const candidate = stack[i]
-    if (MathFunctionNode.is(candidate)) {
-      return candidate
-    }
-  }
-  throw new Error(
-    'Math: a branch or a case body must be created inside a `_.Math(...)` block.',
-  )
-}
 
 /**
  * Shared base for `MathIfNode` / `MathElseIfNode` / `MathElseNode`.
  *
  * Mirrors `flow/if_else.ts#FlowClauseNode` semantics:
- *   - Tracks `parentMathFunction` (the enclosing `MathFunctionNode`).
  *   - Links to the next clause via `nextFlowNode` for if→elseIf→else
  *     chains.
- *   - Body is populated by running the user callback inside
- *     `parentMathFunction.balanceContext(this, callback)` so any
- *     accidentally-pushed nested contexts (rare in math DSL but possible
- *     if a condition side-effect runs side AST work) pop back cleanly.
- *   - _isElseIf` flag distinguishes head-of-chain vs mid-chain
+ *   - Body is populated by running the user callback inside its own
+ *     `bodyFrame`.
+ *   - `_isElseIf` flag distinguishes head-of-chain vs mid-chain
  */
 export abstract class MathFlowClauseNode extends MathContainerNode {
-  parentMathFunction: MathFunctionNode
-
   nextFlowNode?: MathFlowClauseNode
 
   _isElseIf = false
 
-  constructor(sandstoneCore: SandstoneCore) {
-    super(sandstoneCore)
-    this.initTrail()
-    this.parentMathFunction = enclosingMathFunction(sandstoneCore)
-  }
-
   isEmpty() {
-    return this.body.length === 0 && this.createdNodeCount === 0
-  }
-
-  append = (...nodes: MathNode[]) => {
-    this.body.push(...nodes)
-    return nodes.length === 1 ? nodes[0] : nodes
+    return this.body.length === 0 && this.bodyFrame.createdNodeCount === 0
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -96,6 +56,10 @@ export class MathIfNode extends MathFlowClauseNode {
     return node instanceof MathIfNode
   }
 
+  override children(): MathNode[] {
+    return [this.condition, ...this.body]
+  }
+
   constructor(
     sandstoneCore: SandstoneCore,
     readonly condition: MathConditionNode,
@@ -107,13 +71,13 @@ export class MathIfNode extends MathFlowClauseNode {
     callback?: () => void,
   ) {
     super(sandstoneCore)
-    this.condition.parent = this
+    this.adoptChildren([condition])
     if (callback) {
-      this.parentMathFunction.balanceContext(this, callback)
+      this.generateBody(callback)
     }
 
-    const outer = sandstoneCore.mathStack[sandstoneCore.mathStack.length - 1]
-    if (outer && outer !== this) {
+    const outer = this.frame.container
+    if (outer !== this) {
       outer.append(this)
     }
 
@@ -123,56 +87,15 @@ export class MathIfNode extends MathFlowClauseNode {
       )
     }
   }
-
-  /**
-   * Lowering strategy:
-   *
-   *   - **Inline pure**: condition is a pure comparison of provider
-   *     values (e.g., `x['=='](5)`). Lowerer folds this into a
-   *     `number_dispatcher` case with the condition as inline
-   *     LootCondition JSON. Zero mcfunction commands.
-   *
-   *   - **Mixed**: condition requires imperative setup (mutations,
-   *     reads of mutable state). Lowerer emits a small mcfunction that
-   *     uses SandstoneFlow's `execute if/unless` style to evaluate
-   *     the condition imperatively, writes the matched case value to
-   *     a storage path, and the `number_dispatcher` provider reads
-   *     that path via a `storage` provider. Imperative gate, lazy
-   *     read.
-   *
-   *   - **Full flow-style mcfunction**: flow is too deep / too many
-   *     combinators / intermediates shared with downstream steps that
-   *     need mcfunction-side state. Lowerer converts the entire
-   *     `_.if`/`_.elseIf`/`_.else` chain into a SandstoneFlow
-   *     mcfunction that mirrors the same logic via `execute if/unless`,
-   *     stores ONE value, and the provider is a simple `storage`
-   *     reader.
-   *
-   * The lowerer picks based on: // TODO: Verify
-   *   1. **What conditions run**: pure provider comparisons inline;
-   *      anything with side effects forces at least Mixed.
-   *   2. **How complex the flow is**: nested `and`/`or`/`not` chains
-   *      that can't be expressed as inline LootCondition push toward
-   *      Full flow-style.
-   *   3. **How intermediates are used**: if a case body writes to NBT
-   *      or scores that other steps (downstream provider evaluations
-   *      or subsequent mcfunction commands) depend on, the compiler
-   *      must materialize those writes in an mcfunction so the order
-   *      is deterministic.
-   */
-  getValue() {
-    return {
-      type: 'MathIf',
-      isElseIf: this._isElseIf,
-      condition: this.condition.getValue(),
-      body: this.body.map((n) => n.getValue()),
-    }
-  }
 }
 
 export class MathElseIfNode extends MathFlowClauseNode {
   static is(node: unknown): node is MathElseIfNode {
     return node instanceof MathElseIfNode
+  }
+
+  override children(): MathNode[] {
+    return [this.condition, ...this.body]
   }
 
   constructor(
@@ -181,21 +104,14 @@ export class MathElseIfNode extends MathFlowClauseNode {
     callback: () => void,
   ) {
     super(sandstoneCore)
+    this.adoptChildren([condition])
     this._isElseIf = true
-    this.parentMathFunction.balanceContext(this, callback)
+    this.generateBody(callback)
 
     if (this.isEmpty()) {
       throw new Error(
         'Math elseIf body is empty. Add at least one statement, or remove the branch.',
       )
-    }
-  }
-
-  getValue() {
-    return {
-      type: 'MathElseIf',
-      condition: this.condition.getValue(),
-      body: this.body.map((n) => n.getValue()),
     }
   }
 }
@@ -207,21 +123,20 @@ export class MathElseNode extends MathFlowClauseNode {
 
   constructor(sandstoneCore: SandstoneCore, callback: () => void) {
     super(sandstoneCore)
-    this.parentMathFunction.balanceContext(this, callback)
-  }
-
-  getValue() {
-    return {
-      type: 'MathElse',
-      body: this.body.map((n) => n.getValue()),
-    }
+    this.generateBody(callback)
   }
 }
 
-// TODO: Types
-export function snapshotMathValue(v: unknown): unknown {
+export type MathReturnInput = Float | Integer | Record<string, Float | Integer>
+export type MathReturnSnapshot = MathExpressionNode | Record<string, MathExpressionNode>
+
+export function snapshotMathValue(v: MathReturnInput): MathReturnSnapshot {
+  return snapshotValue(v) as MathReturnSnapshot
+}
+
+function snapshotValue(v: unknown): unknown {
   if (v === null || v === undefined) return v
-  if (Array.isArray(v)) return v.map((x) => snapshotMathValue(x))
+  if (Array.isArray(v)) return v.map((x) => snapshotValue(x))
   if (typeof v === 'object') {
     const handleLike = v as { node?: unknown, [k: string]: unknown }
     if (
@@ -233,7 +148,7 @@ export function snapshotMathValue(v: unknown): unknown {
     }
     const result: Record<string, unknown> = {}
     for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
-      result[k] = snapshotMathValue(val)
+      result[k] = snapshotValue(val)
     }
     return result
   }
@@ -247,18 +162,43 @@ export class MathReturnNode extends MathNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    public value: Float | Integer | Record<string, Float | Integer> | unknown,
+    public value: MathReturnSnapshot,
   ) {
     super(sandstoneCore)
+    this.adoptChildren(this.children())
   }
 
-  getValue() {
-    return {
-      type: 'MathReturn',
-      value: typeof this.value === 'object' && this.value !== null && 'getValue' in this.value
-        ? (this.value as { getValue: () => unknown }).getValue()
-        : this.value,
+  override children(): MathNode[] {
+    return MathExpressionNode.is(this.value)
+      ? [this.value]
+      : Object.values(this.value)
+  }
+
+  override rebuild(children: readonly MathNode[]): MathReturnNode {
+    if (MathExpressionNode.is(this.value)) {
+      return new MathReturnNode(this.sandstoneCore, children[0] as MathExpressionNode)
     }
+    const value: Record<string, MathExpressionNode> = {}
+    let i = 0
+    for (const key of Object.keys(this.value)) {
+      value[key] = children[i++] as MathExpressionNode
+    }
+    return new MathReturnNode(this.sandstoneCore, value)
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    if (MathExpressionNode.is(this.value)) {
+      this.value = children[0] as MathExpressionNode
+    } else {
+      const value: Record<string, MathExpressionNode> = {}
+      let i = 0
+      for (const key of Object.keys(this.value)) {
+        value[key] = children[i++] as MathExpressionNode
+      }
+      this.value = value
+    }
+    this.adoptChildren(this.children())
+    return this
   }
 
   [util.inspect.custom](_depth?: number, options?: unknown): string {
@@ -289,27 +229,13 @@ export class MathStaticCaseNode extends MathContainerNode {
     return node instanceof MathStaticCaseNode
   }
 
-  parentMathFunction: MathFunctionNode
-
   constructor(
     sandstoneCore: SandstoneCore,
     readonly caseValue: MathCaseValue,
     callback: () => void,
   ) {
     super(sandstoneCore)
-    this.initTrail()
-    this.parentMathFunction = enclosingMathFunction(sandstoneCore)
-    this.parentMathFunction.balanceContext(this, callback)
-  }
-
-  getValue() {
-    return {
-      type: 'MathCase',
-      caseValue: typeof this.caseValue === 'object' && this.caseValue !== null && 'node' in this.caseValue
-        ? (this.caseValue as { node: MathExpressionNode }).node.getValue()
-        : this.caseValue,
-      body: this.body.map((n) => n.getValue()),
-    }
+    this.generateBody(callback)
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -328,24 +254,13 @@ export class MathConditionCaseNode extends MathContainerNode {
     return node instanceof MathConditionCaseNode
   }
 
-  parentMathFunction: MathFunctionNode
-
   constructor(
     sandstoneCore: SandstoneCore,
     readonly conditionCallback: (value: Float | Integer) => MathConditionNode,
     callback: () => void,
   ) {
     super(sandstoneCore)
-    this.initTrail()
-    this.parentMathFunction = enclosingMathFunction(sandstoneCore)
-    this.parentMathFunction.balanceContext(this, callback)
-  }
-
-  getValue() {
-    return {
-      type: 'MathConditionCase',
-      body: this.body.map((n) => n.getValue()),
-    }
+    this.generateBody(callback)
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -358,20 +273,9 @@ export class MathDefaultCaseNode extends MathContainerNode {
     return node instanceof MathDefaultCaseNode
   }
 
-  parentMathFunction: MathFunctionNode
-
   constructor(sandstoneCore: SandstoneCore, callback: () => void) {
     super(sandstoneCore)
-    this.initTrail()
-    this.parentMathFunction = enclosingMathFunction(sandstoneCore)
-    this.parentMathFunction.balanceContext(this, callback)
-  }
-
-  getValue() {
-    return {
-      type: 'MathDefaultCase',
-      body: this.body.map((n) => n.getValue()),
-    }
+    this.generateBody(callback)
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -443,8 +347,6 @@ export class MathLoopNode extends MathContainerNode {
     MathLoopNode.MAX_UNROLL_COUNT = n
   }
 
-  parentMathFunction: MathFunctionNode
-
   readonly condition: MathConditionNode
 
   /** `for` only */
@@ -467,82 +369,27 @@ export class MathLoopNode extends MathContainerNode {
     callback: () => void,
   ) {
     super(sandstoneCore)
-    this.initTrail()
-    this.parentMathFunction = enclosingMathFunction(sandstoneCore)
     this.condition = params.condition
-    this.condition.parent = this
+    this.adoptChildren([params.condition])
     this.initial = params.initial
     this.iterate = params.iterate
     this.iterator = params.iterator
-    this.parentMathFunction.balanceContext(this, callback)
-    const outer = sandstoneCore.mathStack[sandstoneCore.mathStack.length - 1]
-    if (outer && outer !== this) {
+    this.generateBody(callback)
+    const outer = this.frame.container
+    if (outer !== this) {
       outer.append(this)
     }
-    if (this.body.length === 0 && this.createdNodeCount === 0) {
+    if (this.body.length === 0 && this.bodyFrame.createdNodeCount === 0) {
       throw new Error('Math loop body is empty. Add at least one statement.')
     }
   }
 
+  override children(): MathNode[] {
+    return [this.condition, ...this.body]
+  }
+
   isFor(): boolean {
     return this.iterator !== undefined
-  }
-
-  getStrategy(): 'unroll' | 'recursive' {
-    if (this.canUnroll()) {
-      return 'unroll'
-    }
-    return 'recursive'
-  }
-
-  /**
-   * True if bounds are statically known and iteration count fits within `MAX_UNROLL_COUNT`.
-   */
-  canUnroll(): boolean {
-    // TODO: Stub
-    return false
-  }
-
-  iterationCount(): number | undefined {
-    // TODO: Stub
-    return undefined
-  }
-
-  /**
-   * Helper for the unroll strategy. Returns `count` shallow clones of the body.
-   */
-  unrolledBodyCopies(count: number): MathNode[][] {
-    // TODO: Stub, real impl should deep-clone and rewrite the iterator.
-    if (count < 0 || !Number.isInteger(count)) {
-      throw new Error(`MathLoopNode.unrolledBodyCopies: count must be non-negative integer, got ${count}.`)
-    }
-    const copies: MathNode[][] = []
-    for (let i = 0; i < count; i++) {
-      copies.push(i === 0 ? [...this.body] : [])
-    }
-    return copies
-  }
-
-  /**
-   * Helper for the recursive strategy.
-   */
-  recursiveFunctionName(): string {
-    return `__math_loop_recursive_${this.parentMathFunction.resourceName ?? 'anon'}`
-  }
-
-  getValue() {
-    return {
-      type: 'MathLoop',
-      hasIterator: this.isFor(),
-      initial: this.initial !== undefined
-        ? (typeof this.initial === 'number' ? this.initial : '<handle>')
-        : undefined,
-      strategy: this.getStrategy(),
-      canUnroll: this.canUnroll(),
-      iterationCount: this.iterationCount(),
-      condition: this.condition.getValue(),
-      body: this.body.map((n) => n.getValue()),
-    }
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
@@ -559,8 +406,8 @@ export class MathLoopNode extends MathContainerNode {
 
 /**
  * `MathSwitchNode` holds the structure (dispatch value + case list +
- * optional default). Constructor runs each case callback via
- * `balanceContext` so case bodies can nest without leaking context.
+ * optional default). Constructor runs each case callback in its own
+ * `bodyFrame` so case bodies can nest without leaking context.
  *
  * **Multi-output semantics.** When the math function has multiple
  * outputs (record schema), each output field gets its OWN
@@ -614,29 +461,35 @@ export class MathSwitchNode extends MathContainerNode {
     readonly defaultCase: MathDefaultCaseNode | undefined,
   ) {
     super(sandstoneCore)
-    for (const c of this.staticCases) c.parent = this
-    for (const c of this.conditionCases) c.parent = this
-    if (this.defaultCase) this.defaultCase.parent = this
-    const outer = sandstoneCore.mathStack[sandstoneCore.mathStack.length - 1]
-    if (outer && outer !== this) {
+    this.adoptChildren([
+      this.getDispatchNode(),
+      ...this.staticCases,
+      ...this.conditionCases,
+      this.defaultCase,
+    ])
+    const outer = this.frame.container
+    if (outer !== this) {
       outer.append(this)
     }
   }
 
-  getValue() {
-    return {
-      type: 'MathSwitch',
-      dispatchValue: typeof this.dispatchValue === 'object' && this.dispatchValue !== null && 'node' in this.dispatchValue
-        ? (this.dispatchValue as { node: MathExpressionNode }).node.getValue()
-        : this.dispatchValue,
-      staticCases: this.staticCases.map((c) => c.getValue()),
-      conditionCases: this.conditionCases.map((c) => c.getValue()),
-      defaultCase: this.defaultCase?.getValue(),
-    }
+  getDispatchNode(): MathExpressionNode {
+    return MathExpressionNode.is(this.dispatchValue)
+      ? this.dispatchValue
+      : this.dispatchValue.node
+  }
+
+  override children(): MathNode[] {
+    return [
+      this.getDispatchNode(),
+      ...this.staticCases,
+      ...this.conditionCases,
+      ...this.defaultCase ? [this.defaultCase] : [],
+    ]
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
-    const dispatchNode = MathExpressionNode.is(this.dispatchValue) ? undefined : this.dispatchValue.node
+    const dispatchNode = MathExpressionNode.is(this.dispatchValue) ? undefined : this.getDispatchNode()
     const children: unknown[] = []
     if (dispatchNode) children.push(dispatchNode)
     for (const c of this.staticCases) children.push(c)

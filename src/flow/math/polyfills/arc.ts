@@ -1,6 +1,24 @@
 import type { SandstoneMath } from '../Math'
 import type { Float } from '../ast/handles'
-import { ARC_SINE_COEFFICIENTS, HALF_PI, PI } from './trigConstants'
+import pi from '@stdlib/constants/float64/pi'
+import stdlibAsin from '@stdlib/math/base/special/asin'
+import { fitOddChebyshev } from './fit/fitOddChebyshev'
+const PI = pi
+const HALF_PI = pi / 2
+
+/**
+ * The coefficients of the arc-sine series:
+ * `asin(x) ≈ x + x³·(c₀ + c₁x² + … + c₅x¹⁰)`.
+ *
+ * The series is fitted over `[0, 0.5]`, because that is where it is used: the
+ * arc-sine reduces anything past `0.5` to the complement, and the
+ * complement's argument is `√(0.5·(1−|x|))`, which is at most `0.5` as well.
+ * So one series serves both branches.
+ *
+ * Six coefficients put the peak truncation error at `5·10⁻¹⁰` — far below the
+ * float32 rounding the provider tree does anyway.
+ */
+const ARC_SINE_COEFFICIENTS = fitOddChebyshev(stdlibAsin, 0.5, 6).map((value) => Math.fround(value))
 
 /**
  * The inverse sine and inverse cosine, for the Math Block.

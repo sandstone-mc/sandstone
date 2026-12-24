@@ -11,7 +11,8 @@ import type {
   JsonIntRef,
 } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
 import type { JsonScoreProvider } from '../../../arguments/generated/_json/data/util.ts'
-import type { MathExpressionNode } from '../ast/MathExpressionNode'
+import type { MathExpressionNode, MathKind } from '../ast/MathExpressionNode'
+import type { MathConditionNode } from '../ast/MathConditionNode'
 import { StorageRefNode, LiteralNode, CopyNode, LoopIteratorNode, RandomNode, ScoreboardRefNode } from '../ast/nodes/leaves'
 import { BinaryOpNode, AggregateNode, UnaryOpNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
@@ -47,78 +48,140 @@ const INT_SINGLE_PROVIDER_OPS = [
 const INT_MIN = -2147483648
 const INT_MAX = 2147483647
 
+interface ProviderSpec {
+  aggregateOps: readonly string[]
+  binaryOps: readonly string[]
+  singleOps: readonly string[]
+  minDefault: number
+  // TODO: Is this the maximum safe value? Or does this end lose precision as well?
+  maxDefault: number
+}
+
+const PROVIDER_SPEC: Record<MathKind, ProviderSpec> = {
+  float: {
+    aggregateOps: FLOAT_AGGREGATE_PROVIDER_OPS,
+    binaryOps: FLOAT_BINARY_PROVIDER_OPS,
+    singleOps: FLOAT_SINGLE_PROVIDER_OPS,
+    minDefault: 1.1754944e-38,
+    maxDefault: 3.4028235e+38,
+  },
+  integer: {
+    aggregateOps: INT_AGGREGATE_PROVIDER_OPS,
+    binaryOps: INT_BINARY_PROVIDER_OPS,
+    singleOps: INT_SINGLE_PROVIDER_OPS,
+    minDefault: INT_MIN,
+    maxDefault: INT_MAX,
+  },
+}
+
 function isIn<T extends readonly string[]>(list: T, op: string): op is T[number] {
   return list.includes(op)
 }
 
-// TODO: Does this function need to exist?
-function aggregateInputs<T>(refs: T[]): [T, ...T[]] {
-  const [first, ...rest] = refs
-  return [first, ...rest]
-}
-
 export type MathProviderJson = JsonContextFloatProvider | JsonContextIntProvider
 
-// TODO: These should be merged
-export function compileMathExpressionToProvider(node: MathExpressionNode): MathProviderJson {
-  return node.kind === 'integer'
-    ? compileIntProvider(node)
-    : compileFloatProvider(node)
+type ProviderJson = MathProviderJson
+
+function otherKind(kind: MathKind): MathKind {
+  return kind === 'float' ? 'integer' : 'float'
 }
 
-export function compileFloatProvider(node: MathExpressionNode): JsonContextFloatProvider {
+function wrapConverted(toKind: MathKind, input: ProviderJson): ProviderJson {
+  if (toKind === 'float') {
+    return {
+      type: 'from_int',
+      input: input as JsonContextIntProvider,
+    } as JsonContextFloatProvider
+  }
+  return {
+    type: 'from_float',
+    input: input as JsonContextFloatProvider,
+  } as JsonContextIntProvider
+}
+
+function compileProvider(
+  node: MathExpressionNode,
+  kind: MathKind,
+  chainStorage?: ChainStorageMap,
+): ProviderJson {
+  if (chainStorage) {
+    const dp = chainStorage.get(node)
+    if (dp) return storageProvider(dp)
+  }
+
   if (ConversionNode.is(node)) {
-    return { type: 'from_int', input: compileIntProvider(node.source) }
+    const [source] = node.children() as [MathExpressionNode]
+    return wrapConverted(kind, compileProvider(source, otherKind(kind), chainStorage))
   }
   if (ConditionalNode.is(node)) {
+    const [condition, onTrue, onFalse] = node.children() as [
+      MathConditionNode,
+      MathExpressionNode,
+      MathExpressionNode,
+    ]
     return {
       type: 'conditional',
-      condition: compileCondition(node.condition),
-      on_true: compileFloatProvider(node.onTrue),
-      on_false: compileFloatProvider(node.onFalse),
-    }
+      condition: compileCondition(condition),
+      on_true: compileProvider(onTrue, kind),
+      on_false: compileProvider(onFalse, kind),
+    } as ProviderJson
   }
   if (StorageRefNode.is(node)) {
-    return floatStorageProvider(node.dataPoint as DataPointClass<'storage'>)
+    return storageProvider(node.dataPoint as DataPointClass<'storage'>)
   }
   if (LiteralNode.is(node)) {
-    return new NBTFloat(node.value)
+    return (kind === 'integer'
+      ? new NBTInt(node.value)
+      : new NBTFloat(node.value)) as ProviderJson
   }
   if (CopyNode.is(node)) {
-    return compileFloatProvider(node.source)
+    const [source] = node.children() as [MathExpressionNode]
+    return compileProvider(source, kind)
   }
   if (ScoreboardRefNode.is(node)) {
-    return { type: 'from_int', input: scoreProvider(node.score) }
+    const score = scoreProvider(node.score)
+    return kind === 'integer' ? score : wrapConverted('float', score)
   }
   if (RandomNode.is(node)) {
-    const min: JsonFloatRef = node.min
-      ? compileFloatOperand(node.min)
-      : 1.1754944e-38
-    // TODO: Is this the maximum safe value? Or does this end lose precision as well?
-    const max: JsonFloatRef = node.max
-      ? compileFloatOperand(node.max)
-      : 3.4028235e+38
-    return { type: 'uniform', min, max }
+    const spec = PROVIDER_SPEC[kind]
+    const min: JsonFloatRef | JsonIntRef = node.min
+      ? compileOperand(node.min, kind)
+      : spec.minDefault
+    const max: JsonFloatRef | JsonIntRef = node.max
+      ? compileOperand(node.max, kind)
+      : spec.maxDefault
+    return { type: 'uniform', min, max } as ProviderJson
   }
   if (BinaryOpNode.is(node)) {
-    const left = compileFloatOperand(node.operands[0])
-    const right = compileFloatOperand(node.operands[1])
-    return floatBinaryProvider(node.op, left, right)
+    const [lhs, rhs] = node.children() as [MathExpressionNode, MathExpressionNode]
+    const left = chainStorage
+      ? compileProvider(lhs, kind, chainStorage)
+      : compileOperand(lhs, kind)
+    const right = compileOperand(rhs, kind)
+    return binaryProvider(kind, node.op, left, right)
   }
   if (AggregateNode.is(node)) {
-    if (!isIn(FLOAT_AGGREGATE_PROVIDER_OPS, node.op)) {
-      throwUnsupportedOp(node.op, 'aggregate', 'float')
+    const spec = PROVIDER_SPEC[kind]
+    if (!isIn(spec.aggregateOps, node.op)) {
+      throwUnsupportedOp(node.op, 'aggregate', kind)
     }
-    const op = node.op
-    const inputs = aggregateInputs(node.inputs.map((n) => compileFloatOperand(n)))
-    return { type: op, inputs }
+    const inputs = (node.children() as MathExpressionNode[]).map((n, i) => (
+      i === 0 && chainStorage
+        ? compileProvider(n, kind, chainStorage)
+        : compileOperand(n, kind)
+    )) as [ProviderJson, ...ProviderJson[]]
+    return { type: node.op, inputs } as ProviderJson
   }
   if (UnaryOpNode.is(node)) {
-    if (!isIn(FLOAT_SINGLE_PROVIDER_OPS, node.op)) {
-      throwUnsupportedOp(node.op, 'single', 'float')
+    const spec = PROVIDER_SPEC[kind]
+    if (!isIn(spec.singleOps, node.op)) {
+      throwUnsupportedOp(node.op, 'single', kind)
     }
-    const input = compileFloatOperand(node.operand)
-    return { type: node.op, input }
+    const [operand] = node.children() as [MathExpressionNode]
+    return {
+      type: node.op,
+      input: compileOperand(operand, kind),
+    } as ProviderJson
   }
   if (LoopIteratorNode.is(node)) {
     throw new Error(
@@ -131,6 +194,23 @@ export function compileFloatProvider(node: MathExpressionNode): JsonContextFloat
     `MathProviderCompiler: unhandled math node ${node.constructor.name}. `
       + `In the future will be wrapped in MCFunction lowering.`,
   )
+}
+
+function compileOperand(node: MathExpressionNode, kind: MathKind): ProviderJson {
+  if (node.kind === kind) return compileProvider(node, kind)
+  return wrapConverted(kind, compileProvider(node, otherKind(kind)))
+}
+
+export function compileMathExpressionToProvider(node: MathExpressionNode): MathProviderJson {
+  return compileProvider(node, node.kind)
+}
+
+export function compileFloatProvider(node: MathExpressionNode): JsonContextFloatProvider {
+  return compileProvider(node, 'float') as JsonContextFloatProvider
+}
+
+export function compileIntProvider(node: MathExpressionNode): JsonContextIntProvider {
+  return compileProvider(node, 'integer') as JsonContextIntProvider
 }
 
 export type ChainStorageMap = Map<MathExpressionNode, DataPointClass<'storage'>>
@@ -139,209 +219,59 @@ export function compileWithChainReads(
   expression: MathExpressionNode,
   chainStorage: ChainStorageMap,
 ): MathProviderJson {
-  return expression.kind === 'integer'
-    ? compileIntWithChainReads(expression, chainStorage)
-    : compileFloatWithChainReads(expression, chainStorage)
+  return compileProvider(expression, expression.kind, chainStorage)
 }
 
 export function compileFloatWithChainReads(
   expression: MathExpressionNode,
   chainStorage: ChainStorageMap,
 ): JsonContextFloatProvider {
-  const dp = chainStorage.get(expression)
-  if (dp) return floatStorageProvider(dp)
-  if (ConversionNode.is(expression)) {
-    return {
-      type: 'from_int',
-      input: compileIntWithChainReads(expression.source, chainStorage),
-    }
-  }
-  if (BinaryOpNode.is(expression)) {
-    const left = compileFloatWithChainReads(expression.operands[0], chainStorage)
-    const right = compileFloatOperand(expression.operands[1])
-    return floatBinaryProvider(expression.op, left, right)
-  }
-  if (AggregateNode.is(expression)) {
-    if (!isIn(FLOAT_AGGREGATE_PROVIDER_OPS, expression.op)) {
-      throwUnsupportedOp(expression.op, 'aggregate', 'float')
-    }
-    const op = expression.op
-    const inputs = aggregateInputs(expression.inputs.map((n, i) => (
-      i === 0
-        ? compileFloatWithChainReads(n, chainStorage)
-        : compileFloatOperand(n)
-    )))
-    return { type: op, inputs }
-  }
-  if (UnaryOpNode.is(expression)) {
-    if (!isIn(FLOAT_SINGLE_PROVIDER_OPS, expression.op)) {
-      throwUnsupportedOp(expression.op, 'single', 'float')
-    }
-    const input = compileFloatOperand(expression.operand)
-    return { type: expression.op, input }
-  }
-  return compileFloatProvider(expression)
+  return compileProvider(expression, 'float', chainStorage) as JsonContextFloatProvider
 }
 
 export function compileIntWithChainReads(
   expression: MathExpressionNode,
   chainStorage: ChainStorageMap,
 ): JsonContextIntProvider {
-  const dp = chainStorage.get(expression)
-  if (dp) return intStorageProvider(dp)
-  if (ConversionNode.is(expression)) {
-    return {
-      type: 'from_float',
-      input: compileFloatWithChainReads(expression.source, chainStorage),
-    }
-  }
-  if (BinaryOpNode.is(expression)) {
-    const left = compileIntWithChainReads(expression.operands[0], chainStorage)
-    const right = compileIntOperand(expression.operands[1])
-    return intBinaryProvider(expression.op, left, right)
-  }
-  if (AggregateNode.is(expression)) {
-    if (!isIn(INT_AGGREGATE_PROVIDER_OPS, expression.op)) {
-      throwUnsupportedOp(expression.op, 'aggregate', 'integer')
-    }
-    const op = expression.op
-    const inputs = aggregateInputs(expression.inputs.map((n, i) => (
-      i === 0
-        ? compileIntWithChainReads(n, chainStorage)
-        : compileIntOperand(n)
-    )))
-    return { type: op, inputs }
-  }
-  if (UnaryOpNode.is(expression)) {
-    if (!isIn(INT_SINGLE_PROVIDER_OPS, expression.op)) {
-      throwUnsupportedOp(expression.op, 'single', 'integer')
-    }
-    const input = compileIntOperand(expression.operand)
-    return { type: expression.op, input }
-  }
-  return compileIntProvider(expression)
+  return compileProvider(expression, 'integer', chainStorage) as JsonContextIntProvider
 }
 
-function floatBinaryProvider(
+function binaryProvider(
+  kind: MathKind,
   op: BinaryOp,
-  left: JsonFloatRef,
-  right: JsonFloatRef,
-): JsonContextFloatProvider {
-  if (isIn(FLOAT_BINARY_PROVIDER_OPS, op)) {
-    return { type: op, left, right }
+  left: ProviderJson,
+  right: ProviderJson,
+): ProviderJson {
+  const spec = PROVIDER_SPEC[kind]
+  if (isIn(spec.binaryOps, op)) {
+    return { type: op, left, right } as ProviderJson
   }
   if (op === 'pow') {
-    return { type: 'pow', base: left, exponent: right }
+    return { type: 'pow', base: left, exponent: right } as ProviderJson
   }
-  throwUnsupportedOp(op, 'binary', 'float')
-}
-
-function intBinaryProvider(
-  op: BinaryOp,
-  left: JsonIntRef,
-  right: JsonIntRef,
-): JsonContextIntProvider {
-  if (isIn(INT_BINARY_PROVIDER_OPS, op)) {
-    return { type: op, left, right }
-  }
-  if (op === 'pow') {
-    return { type: 'pow', base: left, exponent: right }
-  }
-  throwUnsupportedOp(op, 'binary', 'integer')
+  throwUnsupportedOp(op, 'binary', kind)
 }
 
 export function compileFloatOperand(node: MathExpressionNode): JsonContextFloatProvider {
-  if (node.kind === 'integer') {
-    return { type: 'from_int', input: compileIntProvider(node) }
-  }
-  return compileFloatProvider(node)
-}
-
-export function compileIntProvider(node: MathExpressionNode): JsonContextIntProvider {
-  if (ConversionNode.is(node)) {
-    return { type: 'from_float', input: compileFloatProvider(node.source) }
-  }
-  if (ConditionalNode.is(node)) {
-    return {
-      type: 'conditional',
-      condition: compileCondition(node.condition),
-      on_true: compileIntProvider(node.onTrue),
-      on_false: compileIntProvider(node.onFalse),
-    }
-  }
-  if (StorageRefNode.is(node)) {
-    return intStorageProvider(node.dataPoint as DataPointClass<'storage'>)
-  }
-  if (LiteralNode.is(node)) {
-    return new NBTInt(node.value)
-  }
-  if (CopyNode.is(node)) {
-    return compileIntProvider(node.source)
-  }
-  if (ScoreboardRefNode.is(node)) {
-    return scoreProvider(node.score)
-  }
-  if (RandomNode.is(node)) {
-    const min: JsonIntRef = node.min
-      ? compileIntOperand(node.min)
-      : INT_MIN
-    const max: JsonIntRef = node.max
-      ? compileIntOperand(node.max)
-      : INT_MAX
-    return { type: 'uniform', min, max }
-  }
-  if (BinaryOpNode.is(node)) {
-    const left = compileIntOperand(node.operands[0])
-    const right = compileIntOperand(node.operands[1])
-    return intBinaryProvider(node.op, left, right)
-  }
-  if (AggregateNode.is(node)) {
-    if (!isIn(INT_AGGREGATE_PROVIDER_OPS, node.op)) {
-      throwUnsupportedOp(node.op, 'aggregate', 'integer')
-    }
-    const op = node.op
-    const inputs = aggregateInputs(node.inputs.map((n) => compileIntOperand(n)))
-    return { type: op, inputs }
-  }
-  if (UnaryOpNode.is(node)) {
-    if (!isIn(INT_SINGLE_PROVIDER_OPS, node.op)) {
-      throwUnsupportedOp(node.op, 'single', 'integer')
-    }
-    const input = compileIntOperand(node.operand)
-    return { type: node.op, input }
-  }
-  if (LoopIteratorNode.is(node)) {
-    throw new Error(
-      'MathProviderCompiler: a loop\'s iterator has no value outside the '
-        + 'loop. The loop\'s lowering (unrolling its body into the '
-        + 'provider) is not implemented yet.',
-    )
-  }
-  throw new Error(
-    `MathProviderCompiler: unhandled math node ${node.constructor.name}. `
-      + `In the future will be wrapped in MCFunction lowering.`,
-  )
+  return compileOperand(node, 'float') as JsonContextFloatProvider
 }
 
 export function compileIntOperand(node: MathExpressionNode): JsonContextIntProvider {
-  if (node.kind === 'float') {
-    return { type: 'from_float', input: compileFloatProvider(node) }
-  }
-  return compileIntProvider(node)
+  return compileOperand(node, 'integer') as JsonContextIntProvider
 }
 
 function throwUnsupportedOp(
   op: string,
-  kind: 'binary' | 'aggregate' | 'single',
-  family: 'float' | 'integer',
+  operatorKind: 'binary' | 'aggregate' | 'single',
+  family: MathKind,
 ): never {
   if (family === 'integer') {
     throw new Error(
-      `MathProviderCompiler: ${kind} '${op}' has no minecraft context-int provider.`
+      `MathProviderCompiler: ${operatorKind} '${op}' has no minecraft context-int provider.`
     )
   }
   throw new Error(
-    `MathProviderCompiler: ${kind} '${op}' has no minecraft context-float provider.`,
+    `MathProviderCompiler: ${operatorKind} '${op}' has no minecraft context-float provider.`,
   )
 }
 
@@ -350,21 +280,12 @@ function storagePath(dp: DataPointClass<'storage'>): NonEmptyString {
   return (subPathRaw.length === 0 ? '.' : subPathRaw) as NonEmptyString
 }
 
-// TODO: Merge these
-function floatStorageProvider(dp: DataPointClass<'storage'>): JsonContextFloatProvider {
+function storageProvider(dp: DataPointClass<'storage'>): ProviderJson {
   return {
     type: 'storage',
     storage: dp.currentTarget as NamespacedString,
     path: storagePath(dp),
-  }
-}
-
-function intStorageProvider(dp: DataPointClass<'storage'>): JsonContextIntProvider {
-  return {
-    type: 'storage',
-    storage: dp.currentTarget as NamespacedString,
-    path: storagePath(dp),
-  }
+  } as ProviderJson
 }
 
 /** Loot-context entity tokens a `score` provider is allowed to read (besides `@s` → `this`). */

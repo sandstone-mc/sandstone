@@ -1,6 +1,6 @@
 import type { SandstoneCore } from '../../../../core/sandstoneCore'
 import * as util from 'util'
-import type { Float, Integer } from '../handles'
+import type { BaseHandle, Float, Integer } from '../handles'
 import {
   formatMath,
   formatMathLeaf,
@@ -10,6 +10,7 @@ import {
 import type { MathExpressionNode } from '../MathExpressionNode'
 import { MathConditionNode } from '../MathConditionNode'
 import { MathConditionContainerNode } from '../MathConditionContainerNode'
+import type { MathNode } from '../MathNode'
 import { LiteralNode } from './leaves'
 import { isNBTNumericOperand, nbtOperandToLiteral } from './leaves'
 import type { NBTNumericOperand } from './leaves'
@@ -28,20 +29,31 @@ export class ComparisonConditionNode extends MathConditionNode {
   constructor(
     sandstoneCore: SandstoneCore,
     readonly op: ComparisonOp,
-    readonly left: MathExpressionNode,
-    readonly right: MathExpressionNode,
+    public left: MathExpressionNode,
+    public right: MathExpressionNode,
   ) {
     super(sandstoneCore)
+    this.adoptChildren([left, right])
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Comparison',
-      op: this.op,
-      left: this.left.getValue(),
-      right: this.right.getValue(),
-    }
+  override children(): MathNode[] {
+    return [this.left, this.right]
+  }
+
+  override rebuild(children: readonly MathNode[]): ComparisonConditionNode {
+    return new ComparisonConditionNode(
+      this.sandstoneCore,
+      this.op,
+      children[0] as MathExpressionNode,
+      children[1] as MathExpressionNode,
+    )
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.left = children[0] as MathExpressionNode
+    this.right = children[1] as MathExpressionNode
+    this.adoptChildren(children)
+    return this
   }
 
   /** @internal */
@@ -96,14 +108,17 @@ export class AndConditionNode extends MathConditionContainerNode {
   ) {
     super(sandstoneCore)
     this._body = conditions
+    this.adoptChildren(conditions)
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'And',
-      conditions: this.body.map((c) => c.getValue()),
-    }
+  override rebuild(children: readonly MathNode[]): AndConditionNode {
+    return new AndConditionNode(this.sandstoneCore, children as MathConditionNode[])
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this._body = children as MathConditionNode[]
+    this.adoptChildren(this._body)
+    return this
   }
 
   /** @internal */
@@ -147,14 +162,17 @@ export class OrConditionNode extends MathConditionContainerNode {
   ) {
     super(sandstoneCore)
     this._body = conditions
+    this.adoptChildren(conditions)
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Or',
-      conditions: this.body.map((c) => c.getValue()),
-    }
+  override rebuild(children: readonly MathNode[]): OrConditionNode {
+    return new OrConditionNode(this.sandstoneCore, children as MathConditionNode[])
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this._body = children as MathConditionNode[]
+    this.adoptChildren(this._body)
+    return this
   }
 
   /** @internal */
@@ -194,17 +212,24 @@ export class NotConditionNode extends MathConditionNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly condition: MathConditionNode,
+    public condition: MathConditionNode,
   ) {
     super(sandstoneCore)
+    this.adoptChildren([condition])
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'Not',
-      condition: this.condition.getValue(),
-    }
+  override children(): MathNode[] {
+    return [this.condition]
+  }
+
+  override rebuild(children: readonly MathNode[]): NotConditionNode {
+    return new NotConditionNode(this.sandstoneCore, children[0] as MathConditionNode)
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.condition = children[0] as MathConditionNode
+    this.adoptChildren([this.condition])
+    return this
   }
 
   /** @internal */
@@ -245,15 +270,6 @@ export class PredicateRefConditionNode extends MathConditionNode {
     super(sandstoneCore)
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'PredicateRef',
-      // TODO: Here and in the inspect.custom we should include the id of the predicate in the same format as data storage refs
-      predicate: '<PredicateClass>',
-    }
-  }
-
   [util.inspect.custom](_depth?: number, options?: unknown): string {
     return formatMathLeaf(this.inspectClassName, [['predicate', '<PredicateClass>']], getIndent(options), this)
   }
@@ -284,14 +300,6 @@ export class McfunctionCheckConditionNode extends MathConditionNode {
     this.callback()
   }
 
-  /** @internal */
-  getValue() {
-    return {
-      type: 'McfunctionCheck',
-      flagStoragePath: this.flagStoragePath,
-    }
-  }
-
   [util.inspect.custom](_depth?: number, options?: unknown): string {
     return formatMathLeaf(this.inspectClassName, [['flagStoragePath', this.flagStoragePath]], getIndent(options), this)
   }
@@ -300,7 +308,7 @@ export class McfunctionCheckConditionNode extends MathConditionNode {
 export function compare(
   core: SandstoneCore,
   op: ComparisonOp,
-  left: Float | Integer,
+  left: BaseHandle,
   right: Float | Integer | number | NBTNumericOperand,
 ): ComparisonConditionNode {
   const leftNode = left.node

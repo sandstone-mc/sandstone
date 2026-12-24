@@ -2,6 +2,13 @@ import {
   CONTEXT_FLOAT_PROVIDER_TYPES_SET,
   CONTEXT_INT_PROVIDER_TYPES_SET,
 } from '../../../arguments/generated/registry-sets'
+import type { SandstoneCore } from '../../../core/sandstoneCore'
+import type {
+  FloatNumberProviderClass,
+  FloatNumberProviderClassArguments,
+  IntegerNumberProviderClass,
+  IntegerNumberProviderClassArguments,
+} from '../../../core/resources/datapack/numberProvider'
 import { MathProviderJson } from './mathProviderCompiler'
 
 // TODO: Improve comments
@@ -229,4 +236,52 @@ export const splitProvider = <T extends MathProviderJson>(
   }
   const outlined = outline(json, context) as unknown as T
   return { json: outlined, parts }
+}
+
+export const registerProvider = (
+  core: SandstoneCore,
+  family: ProviderFamily,
+  name: string,
+  json: MathProviderJson,
+): FloatNumberProviderClass | IntegerNumberProviderClass => {
+  const pack = core.pack
+
+  const [namespace, resourceName] = name.includes(':')
+    ? name.split(':')
+    : [pack.defaultNamespace, name]
+
+  let partIndex = 0
+  const { json: outlined, parts } = splitProvider(json, {
+    namespace,
+    allocateName: () => `${resourceName}_part${partIndex++}`,
+  })
+
+  for (const part of parts) {
+    if (part.family === 'integer') {
+      pack.NumberProvider(
+        'integer',
+        part.name,
+        part.json as unknown as IntegerNumberProviderClassArguments['json'],
+      )
+    } else {
+      pack.NumberProvider(
+        'float',
+        part.name,
+        part.json as unknown as FloatNumberProviderClassArguments['json'],
+      )
+    }
+  }
+
+  if (family === 'integer') {
+    return pack.NumberProvider(
+      'integer',
+      name,
+      outlined as unknown as IntegerNumberProviderClassArguments['json'],
+    )
+  }
+  return pack.NumberProvider(
+    'float',
+    name,
+    outlined as unknown as FloatNumberProviderClassArguments['json'],
+  )
 }

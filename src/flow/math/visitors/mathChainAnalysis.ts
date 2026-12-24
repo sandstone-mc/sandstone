@@ -45,7 +45,7 @@ export interface MathChainAnalysis {
    */
   transients: Set<MathExpressionNode>
   /**
-   * Per-update details in chronological (allNodes) order. The
+   * Per-update details in chronological (frame trail) order. The
    * compiler iterates this list when emitting `data modify ...
    * compute ... float <provider>` commands; `isFirst` selects
    * between full and incremental provider compilation per update.
@@ -59,8 +59,8 @@ export interface MathChainAnalysis {
   rootToId: Map<MathExpressionNode, string>
 }
 
-export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnalysis> {
-  override readonly key = 'chain'
+export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathChainAnalysis> {
+  override readonly key = 'chain' as const
 
   override analyze(fn: MathFunctionNode): MathChainAnalysis {
     // -----------------------------------------------------------------------
@@ -68,7 +68,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
     // -----------------------------------------------------------------------
 
     const transients = new Set<MathExpressionNode>()
-    for (const node of fn.allNodes) {
+    for (const node of fn.frame.trail) {
       if (BinaryOpNode.is(node)) {
         for (let i = 1; i < node.operands.length; i++) {
           const operand = node.operands[i]
@@ -117,7 +117,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
     // `inputRoots` — "no predecessor" leaves (CopyNode /
     // LiteralNode / StorageRefNode from `_.float(input)` etc.).
     const inputRoots = new Set<MathExpressionNode>()
-    for (const node of fn.allNodes) {
+    for (const node of fn.frame.trail) {
       if (!MathExpressionNodeClass.is(node)) continue
       if (transients.has(node)) continue
       const ast = node as {
@@ -187,7 +187,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
     // chain's root wouldn't have an ID before the update-collection
     // pass below, and updates that share the same root would fight
     // for IDs.
-    for (const node of fn.allNodes) {
+    for (const node of fn.frame.trail) {
       if (!MathExpressionNodeClass.is(node)) continue
       if (transients.has(node)) continue
       const ref = BinaryOpNode.is(node)
@@ -202,23 +202,14 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
       }
     }
 
-    // Walk allNodes chronologically to collect updates. Each
-    // non-transient BinOp / Aggregate that reaches a root is an
+    // Walk the function flow trail chronologically to collect updates.
+    // Each non-transient BinOp / Aggregate that reaches a root is an
     // update; its `isFirst` flag distinguishes the FIRST op on its
     // handle's chain (full compile) from subsequent ops (incremental,
     // LHS substituted with a `minecraft:storage` read).
     const updates: ChainUpdate[] = []
     const firstPerRoot = new Set<MathExpressionNode>(roots)
-    for (const node of fn.allNodes) {
-      // An update that belongs to a BRANCH is not an update of the
-      // straight-line flow: it only happens when the branch is taken,
-      // and its value is compiled INTO the branch's provider (the
-      // branch's `_.return(...)` captured the chain state as of the
-      // branch). Emitting it as a command of its own would run it
-      // unconditionally.
-      if (node.owner !== undefined && node.owner !== fn) {
-        continue
-      }
+    for (const node of fn.frame.trail) {
       if (BinaryOpNode.is(node)) {
         if (transients.has(node)) continue
         const root = chainRootOf(node)
@@ -295,28 +286,9 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<MathChainAnaly
       }
     }
 
-    // Return handle resolution lives in `ReturnHandleAnalysis`
-    // (split out so the chain analysis doesn't carry the
-    // responsibility). The compiler reads both via
-    // `fn.analyses.get(...)`.
-
-    // When the constant folder reduces the entire chain to a
-    // literal, the math function's return value is the literal
-    // itself. `fn.constantResult` (set by `ConstantFoldingVisitor`
-    // during its pass) carries it through so the chain analysis
-    // sees a real operator-like entry to emit — otherwise
-    // `updates` would be empty and the compiler would produce no
-    // command at all.
-    const constantResult = fn.constantResult
-    if (constantResult && updates.length === 0) {
-      updates.push({
-        handleName: 'const_result',
-        expression: constantResult,
-        statesBefore: new Map(chainState),
-        isFirst: true,
-      })
-      rootToId.set(constantResult, 'const_result')
-    }
+    // Return handle resolution lives in `ReturnHandleVisitor`.
+    // A completely folded chain has no updates; `fn.constantResult`
+    // carries that literal directly into the plan.
 
     return {
       inputRoots,

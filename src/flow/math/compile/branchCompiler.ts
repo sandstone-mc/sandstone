@@ -5,12 +5,11 @@ import type {
   JsonContextIntProvider,
 } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
 import type { MathKind } from '../ast/MathExpressionNode'
-import type { MathExpressionNode } from '../ast/MathExpressionNode'
+import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
-import type { MathNode } from '../ast/MathNode'
+import { MathContainerNode } from '../ast/MathContainerNode'
 import { ConversionNode } from '../ast/nodes/conversion'
 import { LiteralNode } from '../ast/nodes/leaves'
-import type { SandstoneCore } from '../../../core/sandstoneCore'
 import {
   MathElseIfNode,
   MathElseNode,
@@ -22,7 +21,7 @@ import {
 import { compileCondition } from './conditionCompiler'
 import { compileFloatProvider, compileIntProvider, MathProviderJson } from './mathProviderCompiler'
 import { NBTPrimitive } from '../../../variables/nbt/NBTs'
-import type { MathCaseValue } from '../ast/nodes/control'
+import type { MathCaseValue, MathReturnSnapshot } from '../ast/nodes/control'
 
 /**
  * A full branch path that reaches no valuable statement, causes a compile error.
@@ -30,11 +29,6 @@ import type { MathCaseValue } from '../ast/nodes/control'
 const NO_VALUE = Symbol('math-no-value')
 
 type Continuation = MathProviderJson | typeof NO_VALUE
-
-interface BranchBody {
-  body: MathNode[]
-  sandstoneCore: SandstoneCore
-}
 
 type BranchStructure = MathIfNode | MathSwitchNode
 
@@ -140,7 +134,7 @@ export function compileIfChain(
   if (!alwaysTaken && result === NO_VALUE) {
     throw new Error(
       'Math: the `if` chain in math block '
-      + `'${head.parentMathFunction.resourceName ?? 'unknown'}' leaves a path `
+      + `'${head.frame.function.resourceName ?? 'unknown'}' leaves a path `
       + 'with no value — a condition that does not hold reaches the end of '
       + 'the math block, and the end of the block is not a value. Every '
       + 'path must produce one: add an `else` (or a final `elseIf`) that '
@@ -184,7 +178,7 @@ export function compileIfChain(
   if (result === NO_VALUE) {
     throw new Error(
       'Math: the `if` chain in math block '
-      + `'${head.parentMathFunction.resourceName ?? 'unknown'}' leaves a path `
+      + `'${head.frame.function.resourceName ?? 'unknown'}' leaves a path `
       + 'with no value — a condition that does not hold reaches the end of '
       + 'the math block, and the end of the block is not a value. Every '
       + 'path must produce one: add an `else` (or a final `elseIf`) that '
@@ -207,8 +201,7 @@ export function compileSwitch(
 ) {
   // The dispatch value is a handle (or an expression) — the provider
   // needs the expression it wraps.
-  const dispatch = (node.dispatchValue as { node?: MathExpressionNode }).node
-    ?? (node.dispatchValue as MathExpressionNode)
+  const dispatch = node.getDispatchNode()
   const dispatchProvider = kind === 'integer'
     ? compileIntProvider(dispatch)
     : compileFloatProvider(dispatch)
@@ -289,7 +282,7 @@ export function compileSwitch(
  * the scalar path doesn't do).
  */
 function clauseValue(
-  clause: BranchBody,
+  clause: MathContainerNode,
   kind: MathKind,
   continuation: Continuation,
   field?: string,
@@ -315,23 +308,20 @@ function clauseValue(
 }
 
 function compileReturnValue(
-  value: unknown,
+  value: MathReturnSnapshot,
   kind: MathKind,
   field?: string,
 ): MathProviderJson {
-  if (value === null || typeof value !== 'object') {
-    throw new Error('Math: a branch must return a value.')
-  }
   if (field === undefined) {
-    if (!('kind' in value)) {
+    if (!MathExpressionNode.is(value)) {
       throw new Error(
         'Math: a branch must return a single value, not a record. '
         + 'A scalar math block cannot return a record from a branch.',
       )
     }
-    return compileValue(value as MathExpressionNode, kind)
+    return compileValue(value, kind)
   }
-  const record = value as Record<string, unknown>
+  const record = value as Partial<Record<string, MathExpressionNode>>
   const fieldValue = record[field]
   if (fieldValue === undefined) {
     throw new Error(
@@ -339,12 +329,12 @@ function compileReturnValue(
       + 'A branch must return every field of the math block\'s output schema.',
     )
   }
-  if (!('kind' in (fieldValue as object))) {
+  if (!MathExpressionNode.is(fieldValue)) {
     throw new Error(
       `Math: the branch's returned record's field '${field}' is not a value.`,
     )
   }
-  return compileValue(fieldValue as MathExpressionNode, kind)
+  return compileValue(fieldValue, kind)
 }
 
 function constantBound(

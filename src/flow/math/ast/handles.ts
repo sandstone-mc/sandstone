@@ -3,11 +3,10 @@ import { DataPointClass, IntegerDataPointClass } from '../../../variables/Data'
 import type { DataPointPickClass } from '../../../core/Macro'
 import type { Score } from '../../../variables/Score'
 import type { SandstoneCore } from '../../../core/sandstoneCore'
-import type { BindingScope } from './BindingScope'
 import type { MathKind } from './MathExpressionNode'
 import { MathExpressionNode } from './MathExpressionNode'
-import { MathFunctionNode } from './MathFunctionNode'
 import { BinaryOpNode, AggregateNode, UnaryOpNode } from './nodes/operators'
+import type { BinaryOp, UnaryOp } from './nodes/operators'
 import { LiteralNode } from './nodes/leaves'
 import { isNBTNumericOperand, nbtOperandToLiteral } from './nodes/leaves'
 import type { NBTNumericOperand } from './nodes/leaves'
@@ -26,6 +25,7 @@ const IntegerBrand = Symbol.for('sandstone.math.IntegerBrand')
 interface FloatBranded {
   readonly [FloatBrand]: true
 }
+
 interface IntegerBranded {
   readonly [IntegerBrand]: true
 }
@@ -52,21 +52,13 @@ export abstract class BaseHandle {
 
   abstract readonly kind: MathKind
 
-  /** Back-ref to the binding scope, set by `BindingScope.define`. */
-  binding: { scope: BindingScope; name: string } | null = null
-
-  /** `BindingScope.define` calls this to establish the link. */
-  _link(scope: BindingScope, name: string): void {
-    this.binding = { scope, name }
-  }
-
   /**
    * True once this handle has been mutated at least once. Used by
    * the compiler to distinguish "user-bound" handles (which are
    * chained through mutator methods like `+=` / `/=`) from
    * throwaway handles (created inline as values via `_.modulo(...)`
    * etc.). Only mutated handles' `startNode`s become chain roots,
-   * throwaway handles' startNodes remain in `allNodes` for future
+   * throwaway handles' startNodes remain in the flow trail for future
    * optimizations to repurpose, but aren't allocated their own
    * handle storage.
    *
@@ -77,20 +69,18 @@ export abstract class BaseHandle {
   _wasMutated: boolean = false
 
   /**
-   * Replace the wrapped expression node AND propagate to the binding
-   * scope. Used by all mutating operator methods.
+   * Replace the wrapped expression node. Used by all mutating operator methods.
    */
   setNode(node: MathExpressionNode): void {
     this.node = node
     this._wasMutated = true
-    this.binding?.scope._update(this.binding.name, this)
   }
 
   _registerHandleWithActiveFunction(): void {
     const stack = this.startNode.sandstoneCore.mathStack
-    const top = stack[stack.length - 1]
-    if (MathFunctionNode.is(top)) {
-      top.startNodes.add(this.startNode)
+    const frame = stack[stack.length - 1]
+    if (frame?.isFunctionFrame()) {
+      frame.function.startNodes.add(this.startNode)
     }
   }
 
@@ -100,13 +90,9 @@ export abstract class BaseHandle {
   }
 }
 
-export class _RawFloatHandle extends BaseHandle implements FloatBranded {
-  readonly [FloatBrand]: true = true as const
-
+abstract class _RawNumericHandle extends BaseHandle {
   override node: MathExpressionNode
   override startNode: MathExpressionNode
-
-  readonly kind: 'float' = 'float'
 
   /**
    * Set by the math block's output visitor when this handle is one of
@@ -132,116 +118,61 @@ export class _RawFloatHandle extends BaseHandle implements FloatBranded {
     this._registerHandleWithActiveFunction()
   }
 
-  add(value: FloatOperand): this
-  add(values: FloatOperand[]): this
-  add(...values: FloatOperand[]): this
-  add(...args: [FloatOperand | FloatOperand[]] | FloatOperand[]) {
+  protected abstract resolveResultKind(operands: readonly MathExpressionNode[]): MathKind
+
+  private appendAggregate(
+    op: 'add' | 'mul',
+    args: [FloatOperand | FloatOperand[]] | FloatOperand[],
+  ): this {
     const inputs = args.flat().map((v) => toExpr(this.node.sandstoneCore, v, this.kind))
     this.setNode(
-      new AggregateNode(this.node.sandstoneCore, 'add', [this.node, ...inputs], this.kind),
+      new AggregateNode(
+        this.node.sandstoneCore,
+        op,
+        [this.node, ...inputs],
+        this.resolveResultKind(inputs),
+      ),
     )
     return this
   }
 
+  add(value: FloatOperand): this
+  add(values: FloatOperand[]): this
+  add(...values: FloatOperand[]): this
+  add(...args: [FloatOperand | FloatOperand[]] | FloatOperand[]) {
+    return this.appendAggregate('add', args)
+  }
+
   subtract(value: FloatOperand): this {
-    this.setNode(new BinaryOpNode(this.node.sandstoneCore, 'sub', [this.node, toExpr(this.node.sandstoneCore, value, this.kind)], this.kind))
-    return this
+    return this.applyBinary('sub', value)
   }
 
   multiply(value: FloatOperand): this
   multiply(values: FloatOperand[]): this
   multiply(...values: FloatOperand[]): this
   multiply(...args: [FloatOperand | FloatOperand[]] | FloatOperand[]) {
-    const inputs = args.flat().map((v) => toExpr(this.node.sandstoneCore, v, this.kind))
+    return this.appendAggregate('mul', args)
+  }
+
+  protected applyBinary(op: BinaryOp, value: FloatOperand): this {
+    const rhs = toExpr(this.node.sandstoneCore, value, this.kind)
     this.setNode(
-      new AggregateNode(this.node.sandstoneCore, 'mul', [this.node, ...inputs], this.kind),
+      new BinaryOpNode(this.node.sandstoneCore, op, [this.node, rhs], this.resolveResultKind([rhs])),
     )
     return this
   }
 
-  divide(value: FloatOperand): this {
-    this.setNode(new BinaryOpNode(this.node.sandstoneCore, 'div', [this.node, toExpr(this.node.sandstoneCore, value, this.kind)], this.kind))
+  protected applyUnary(op: UnaryOp): this {
+    this.setNode(new UnaryOpNode(this.node.sandstoneCore, op, this.node))
     return this
-  }
-
-  modulo(value: FloatOperand): this {
-    this.setNode(new BinaryOpNode(this.node.sandstoneCore, 'mod', [this.node, toExpr(this.node.sandstoneCore, value, this.kind)], this.kind))
-    return this
-  }
-
-  ['*='](value: number): this
-  ['*='](value: Float | Integer): this
-  ['*='](value: FloatOperand): this {
-    return this.multiply(value)
-  }
-
-  ['+='](value: number): this
-  ['+='](value: Float | Integer): this
-  ['+='](value: FloatOperand): this {
-    return this.add(value)
-  }
-
-  ['-='](value: number): this
-  ['-='](value: Float | Integer): this
-  ['-='](value: FloatOperand): this {
-    return this.subtract(value)
-  }
-
-  ['/='](value: number): this
-  ['/='](value: Float | Integer): this
-  ['/='](value: FloatOperand): this {
-    return this.divide(value)
-  }
-
-  ['%='](value: number): this
-  ['%='](value: Float | Integer): this
-  ['%='](value: FloatOperand): this {
-    return this.modulo(value)
   }
 
   negate(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'negate', this.node))
-    return this
+    return this.applyUnary('negate')
   }
 
   abs(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'abs', this.node))
-    return this
-  }
-
-  ceil(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'ceil', this.node))
-    return this
-  }
-
-  floor(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'floor', this.node))
-    return this
-  }
-
-  round(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'round', this.node))
-    return this
-  }
-
-  truncate(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'truncate', this.node))
-    return this
-  }
-
-  sqrt(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'sqrt', this.node))
-    return this
-  }
-
-  sin(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'sin', this.node))
-    return this
-  }
-
-  cos(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'cos', this.node))
-    return this
+    return this.applyUnary('abs')
   }
 
   ['=='](other: number): ComparisonConditionNode
@@ -283,6 +214,82 @@ export class _RawFloatHandle extends BaseHandle implements FloatBranded {
   equals(other: FloatOperand): ComparisonConditionNode {
     return compare(this.node.sandstoneCore, '==', this, other)
   }
+}
+
+export class _RawFloatHandle extends _RawNumericHandle implements FloatBranded {
+  readonly [FloatBrand]: true = true as const
+
+  readonly kind: 'float' = 'float'
+
+  protected override resolveResultKind(_operands: readonly MathExpressionNode[]): MathKind {
+    return 'float'
+  }
+
+  divide(value: FloatOperand): this {
+    return this.applyBinary('div', value)
+  }
+
+  modulo(value: FloatOperand): this {
+    return this.applyBinary('mod', value)
+  }
+
+  ['*='](value: number): this
+  ['*='](value: Float | Integer): this
+  ['*='](value: FloatOperand): this {
+    return this.multiply(value)
+  }
+
+  ['+='](value: number): this
+  ['+='](value: Float | Integer): this
+  ['+='](value: FloatOperand): this {
+    return this.add(value)
+  }
+
+  ['-='](value: number): this
+  ['-='](value: Float | Integer): this
+  ['-='](value: FloatOperand): this {
+    return this.subtract(value)
+  }
+
+  ['/='](value: number): this
+  ['/='](value: Float | Integer): this
+  ['/='](value: FloatOperand): this {
+    return this.divide(value)
+  }
+
+  ['%='](value: number): this
+  ['%='](value: Float | Integer): this
+  ['%='](value: FloatOperand): this {
+    return this.modulo(value)
+  }
+
+  ceil(): this {
+    return this.applyUnary('ceil')
+  }
+
+  floor(): this {
+    return this.applyUnary('floor')
+  }
+
+  round(): this {
+    return this.applyUnary('round')
+  }
+
+  truncate(): this {
+    return this.applyUnary('truncate')
+  }
+
+  sqrt(): this {
+    return this.applyUnary('sqrt')
+  }
+
+  sin(): this {
+    return this.applyUnary('sin')
+  }
+
+  cos(): this {
+    return this.applyUnary('cos')
+  }
 
   data(): DataPointClass
   /**
@@ -315,91 +322,21 @@ export class _RawFloatHandle extends BaseHandle implements FloatBranded {
   }
 }
 
-export class _RawIntegerHandle extends BaseHandle implements IntegerBranded {
+export class _RawIntegerHandle extends _RawNumericHandle implements IntegerBranded {
   readonly [IntegerBrand]: true = true as const
-
-  override node: MathExpressionNode
-  override startNode: MathExpressionNode
 
   readonly kind: 'integer' = 'integer'
 
-  /**
-   * Set by the math block's output visitor when this handle is one of
-   * the math's output slots. Used by `data()` / `score()` to throw on
-   * non-output handles (internal computation handles like `BinaryOpNode`).
-   */
-  _isOutput = false
-
-  /**
-   * The invocation producing this output, set by the math block's
-   * `__call__`. Lets `score(target)` redirect the result straight into
-   * a score instead of materializing it in storage first.
-   */
-  _invocation?: MathInvocationNode
-
-  /**
-   * Name of the record field this handle is the output of, if any.
-   * A scalar output has no field name.
-   */
-  _outputField?: string
-
-  constructor(node: MathExpressionNode) {
-    super()
-    this.node = node
-    this.startNode = node
-    this._registerHandleWithActiveFunction()
-  }
-
-  add(value: IntegerOperand): this
-  add(values: IntegerOperand[]): this
-  add(...values: IntegerOperand[]): this
-  add(...args: [IntegerOperand | IntegerOperand[]] | IntegerOperand[]) {
-    const inputs = args.flat().map((v) => toExpr(this.node.sandstoneCore, v, 'integer'))
-    this.setNode(
-      new AggregateNode(
-        this.node.sandstoneCore,
-        'add',
-        [this.node, ...inputs],
-        resultKind(this.node.kind, inputs),
-      ),
-    )
-    return this
-  }
-
-  subtract(value: IntegerOperand): this {
-    const rhs = toExpr(this.node.sandstoneCore, value, 'integer')
-    this.setNode(new BinaryOpNode(this.node.sandstoneCore, 'sub', [this.node, rhs], resultKind(this.node.kind, [rhs])))
-    return this
-  }
-
-  multiply(value: IntegerOperand): this
-  multiply(values: IntegerOperand[]): this
-  multiply(...values: IntegerOperand[]): this
-  multiply(...args: [IntegerOperand | IntegerOperand[]] | IntegerOperand[]) {
-    const inputs = args.flat().map((v) => toExpr(this.node.sandstoneCore, v, 'integer'))
-    this.setNode(
-      new AggregateNode(
-        this.node.sandstoneCore,
-        'mul',
-        [this.node, ...inputs],
-        resultKind(this.node.kind, inputs),
-      ),
-    )
-    return this
+  protected override resolveResultKind(operands: readonly MathExpressionNode[]): MathKind {
+    return resultKind(this.node.kind, operands)
   }
 
   divide(value: IntegerOperand, floored = true): this {
-    const op = floored ? 'floor_div' : 'div'
-    const rhs = toExpr(this.node.sandstoneCore, value, 'integer')
-    this.setNode(new BinaryOpNode(this.node.sandstoneCore, op, [this.node, rhs], resultKind(this.node.kind, [rhs])))
-    return this
+    return this.applyBinary(floored ? 'floor_div' : 'div', value)
   }
 
   modulo(value: IntegerOperand, floored = true): this {
-    const op = floored ? 'floor_mod' : 'mod'
-    const rhs = toExpr(this.node.sandstoneCore, value, 'integer')
-    this.setNode(new BinaryOpNode(this.node.sandstoneCore, op, [this.node, rhs], resultKind(this.node.kind, [rhs])))
-    return this
+    return this.applyBinary(floored ? 'floor_mod' : 'mod', value)
   }
 
   ['*='](value: number): this
@@ -430,56 +367,6 @@ export class _RawIntegerHandle extends BaseHandle implements IntegerBranded {
   ['%='](value: Integer, floored?: boolean): this
   ['%='](value: IntegerOperand, floored?: boolean): this {
     return this.modulo(value, floored)
-  }
-
-  negate(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'negate', this.node))
-    return this
-  }
-
-  abs(): this {
-    this.setNode(new UnaryOpNode(this.node.sandstoneCore, 'abs', this.node))
-    return this
-  }
-
-  ['=='](other: number): ComparisonConditionNode
-  ['=='](other: Integer): ComparisonConditionNode
-  ['=='](other: IntegerOperand): ComparisonConditionNode {
-    return this.equals(other)
-  }
-
-  ['!='](other: number): ComparisonConditionNode
-  ['!='](other: Integer): ComparisonConditionNode
-  ['!='](other: IntegerOperand): ComparisonConditionNode {
-    return compare(this.node.sandstoneCore, '!=', this, other)
-  }
-
-  ['<'](other: number): ComparisonConditionNode
-  ['<'](other: Integer): ComparisonConditionNode
-  ['<'](other: IntegerOperand): ComparisonConditionNode {
-    return compare(this.node.sandstoneCore, '<', this, other)
-  }
-
-  ['<='](other: number): ComparisonConditionNode
-  ['<='](other: Integer): ComparisonConditionNode
-  ['<='](other: IntegerOperand): ComparisonConditionNode {
-    return compare(this.node.sandstoneCore, '<=', this, other)
-  }
-
-  ['>'](other: number): ComparisonConditionNode
-  ['>'](other: Integer): ComparisonConditionNode
-  ['>'](other: IntegerOperand): ComparisonConditionNode {
-    return compare(this.node.sandstoneCore, '>', this, other)
-  }
-
-  ['>='](other: number): ComparisonConditionNode
-  ['>='](other: Integer): ComparisonConditionNode
-  ['>='](other: IntegerOperand): ComparisonConditionNode {
-    return compare(this.node.sandstoneCore, '>=', this, other)
-  }
-
-  equals(other: IntegerOperand): ComparisonConditionNode {
-    return compare(this.node.sandstoneCore, '==', this, other)
   }
 
   data(): IntegerDataPointClass

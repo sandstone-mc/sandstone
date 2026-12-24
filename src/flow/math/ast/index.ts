@@ -2,7 +2,6 @@ export { MathNode } from './MathNode'
 export { MathContainerNode } from './MathContainerNode'
 export { MathExpressionNode, type MathKind } from './MathExpressionNode'
 export { MathFunctionNode, type MathFunctionOutputs } from './MathFunctionNode'
-export { BindingScope } from './BindingScope'
 export {
   floatFromLiteral,
   integerFromLiteral,

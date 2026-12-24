@@ -1,20 +1,18 @@
-import type { MathExpressionNode } from '../ast/MathExpressionNode'
+import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
-import { MathReturnNode } from '../ast/nodes/control'
+import { MathReturnNode, type MathReturnSnapshot } from '../ast/nodes/control'
+import { ConditionalNode } from '../ast/nodes/conditional'
+import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
 import { MathAnalysisVisitor } from './MathVisitor'
 
-export class ReturnHandleVisitor extends MathAnalysisVisitor<string | null> {
-  override readonly key = 'returnHandle'
+export class ReturnHandleVisitor extends MathAnalysisVisitor<'returnHandle', string | null> {
+  override readonly key = 'returnHandle' as const
 
   override analyze(fn: MathFunctionNode): string | null {
     // The chain analysis already classifies roots and assigns handle
     // IDs — pull its `rootToId` to translate the discovered root
     // into a stable handle name.
-    const chainAnalysis = fn.analyses.get('chain') as
-      | undefined
-      | {
-          rootToId: Map<MathExpressionNode, string>
-        }
+    const chainAnalysis = fn.analyses.chain
     if (!chainAnalysis) return null
 
     // The body's first (and usually only) entry is `MathReturnNode`.
@@ -43,35 +41,28 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<string | null> {
    * descend into its first operand and name the wrong chain.
    */
   private walkReturn(
-    returnValue: unknown,
+    returnValue: MathReturnSnapshot | undefined,
     rootToId: Map<MathExpressionNode, string>,
   ): string | null {
-    if (returnValue == null || typeof returnValue !== 'object') return null
-    // `MathChainAnalysisVisitor` synthesizes a single update with
-    // handle ID `'const_result'` when the entire chain folded to a
-    // literal. Match it directly so the bridge writes to the
-    // bridge's own result storage (not to a new
-    // `h_const_result` intermediate).
-    if (rootToId.get(returnValue as MathExpressionNode) === 'const_result') {
-      return 'const_result'
-    }
-    let current: unknown = returnValue
-    const seen = new Set<unknown>()
-    while (current && typeof current === 'object' && !seen.has(current)) {
+    if (returnValue === undefined) return null
+    if (!MathExpressionNode.is(returnValue)) return null
+    let current: MathExpressionNode | undefined = returnValue
+    const seen = new Set<MathExpressionNode>()
+    while (current && !seen.has(current)) {
       seen.add(current)
       // The node's own ID — it is its own chain root.
-      const ownId = rootToId.get(current as MathExpressionNode)
+      const ownId = rootToId.get(current)
       if (ownId) return ownId
-      const ast = current as {
-        operands?: unknown[]
-        inputs?: unknown[]
-      }
-      if (Array.isArray(ast.operands) && ast.operands.length > 0) {
-        current = ast.operands[0]
+      if (BinaryOpNode.is(current)) {
+        current = current.operands[0]
         continue
       }
-      if (Array.isArray(ast.inputs) && ast.inputs.length > 0) {
-        current = ast.inputs[0]
+      if (AggregateNode.is(current)) {
+        current = current.inputs[0]
+        continue
+      }
+      if (ConditionalNode.is(current)) {
+        current = current.onFalse
         continue
       }
       // Leaf — the returned value may itself BE a chain root (a
@@ -79,7 +70,7 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<string | null> {
       // walk back through, so match it directly. Without this, a
       // returned leaf never folds into the result storage and the
       // math's result stays at its default.
-      return rootToId.get(current as MathExpressionNode) ?? null
+      return rootToId.get(current) ?? null
     }
     return null
   }

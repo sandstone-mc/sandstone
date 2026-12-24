@@ -3,6 +3,7 @@ import type { SandstoneCore } from '../../../../core/sandstoneCore'
 import { formatMathLeaf, getIndent } from '../inspectHelpers'
 import type { MathKind } from '../MathExpressionNode'
 import { MathExpressionNode } from '../MathExpressionNode'
+import type { MathNode } from '../MathNode'
 
 /**
  * Inserted by `NumericCoalescingVisitor` wherever an operand's kind (int / float) doesn't match the operator consuming it.
@@ -24,18 +25,29 @@ export class ConversionNode extends MathExpressionNode {
   ) {
     super(sandstoneCore)
     this.kind = targetKind
+    this.adoptChildren([source])
   }
 
   get operands(): [MathExpressionNode] {
     return [this.source]
   }
 
-  getValue() {
-    return {
-      type: 'Conversion',
-      kind: this.kind,
-      source: this.source.getValue(),
-    }
+  override children(): MathNode[] {
+    return [this.source]
+  }
+
+  override rebuild(children: readonly MathNode[]): ConversionNode {
+    return new ConversionNode(
+      this.sandstoneCore,
+      children[0] as MathExpressionNode,
+      this.targetKind,
+    )
+  }
+
+  override replaceChildren(children: readonly MathNode[]): this {
+    this.source = children[0] as MathExpressionNode
+    this.adoptChildren([this.source])
+    return this
   }
 
   getStructuralKey(): string {
