@@ -303,7 +303,6 @@ export class _RawFloatHandle extends _RawNumericHandle implements FloatBranded {
     if (!this._isOutput) {
       throw new Error('FloatHandle.data() can only be called on output handles (use _.Math(...) output).')
     }
-    // TODO: Coallesce if this ever matters
     if (!StorageRefNode.is(this.node)) {
       throw new Error(`FloatHandle.data(): expected output node to be StorageRefNode, got ${this.node.constructor.name}`)
     }
@@ -382,7 +381,6 @@ export class _RawIntegerHandle extends _RawNumericHandle implements IntegerBrand
     if (!this._isOutput) {
       throw new Error('IntegerHandle.data() can only be called on output handles (use _.Math(...) output).')
     }
-    // TODO: Coallesce if this ever matters
     if (!StorageRefNode.is(this.node)) {
       throw new Error(`IntegerHandle.data(): expected output node to be StorageRefNode, got ${this.node.constructor.name}`)
     }
@@ -418,7 +416,6 @@ export class _RawIntegerHandle extends _RawNumericHandle implements IntegerBrand
     if (!this._isOutput) {
       throw new Error('IntegerHandle.score() can only be called on output handles (use _.Math(...) output).')
     }
-    // TODO: Coallesce if this ever matters
     if (!StorageRefNode.is(this.node)) {
       throw new Error(`IntegerHandle.score(): expected output node to be StorageRefNode, got ${this.node.constructor.name}`)
     }
@@ -516,7 +513,6 @@ export function integerFromInteger(core: SandstoneCore, source: Integer): Intege
 }
 
 export function floatFromScore(core: SandstoneCore, score: Score): Float {
-  // TODO: Does this actually work?
   return new _RawFloatHandle(new ScoreboardRefNode(core, score, 'float'))
 }
 

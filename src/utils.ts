@@ -409,6 +409,26 @@ export function sanitizeTarget(target: MultipleEntitiesArgument<false>) {
   return `${target}`.toLowerCase().replaceAll(/-|=|\[|\]|\{|\}|:|"|'|,|@/g, '_')
 }
 
+export const INSPECT_INDENT = '  '
+
+const INSPECT_BRACKET_COLORS = [
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'magenta',
+  'redBright',
+  'yellowBright',
+  'greenBright',
+  'cyanBright',
+  'blueBright',
+  'magentaBright',
+] as const
+
+export function inspectBracketColor(indent: string): typeof INSPECT_BRACKET_COLORS[number] {
+  return INSPECT_BRACKET_COLORS[(indent.length / INSPECT_INDENT.length) % INSPECT_BRACKET_COLORS.length]
+}
+
 /**
  * Formats a debug string for a class instance, including its arguments and body.
  * Must be called from the [util.inspect.custom] method.
@@ -424,9 +444,8 @@ export function formatDebugString(
   body: Node[] | undefined,
   currentIndent: string | undefined,
 ) {
-  const FIXED_INDENT = '  '
   const indent = currentIndent || ''
-  const nextIndent = indent + FIXED_INDENT
+  const nextIndent = indent + INSPECT_INDENT
   const options = { indent: nextIndent } as any
 
   let argsString
@@ -454,20 +473,7 @@ export function formatDebugString(
         })
         .join(`\n${nextIndent}`)
 
-  const rainbowBracketColors = [
-    'yellow',
-    'green',
-    'cyan',
-    'blue',
-    'magenta',
-    'redBright',
-    'yellowBright',
-    'greenBright',
-    'cyanBright',
-    'blueBright',
-    'magentaBright',
-  ] as const
-  const bracketColor = rainbowBracketColors[(indent.length / FIXED_INDENT.length) % rainbowBracketColors.length]
+  const bracketColor = inspectBracketColor(indent)
 
   const realArgsString = argsString.length === 0 ? '' : `(${argsString})`
   const realBodyString =

@@ -53,7 +53,6 @@ interface ProviderSpec {
   binaryOps: readonly string[]
   singleOps: readonly string[]
   minDefault: number
-  // TODO: Is this the maximum safe value? Or does this end lose precision as well?
   maxDefault: number
 }
 

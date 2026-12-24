@@ -410,13 +410,13 @@ export class SandstoneMath<R = MathOutputsSchema> {
     return handle.float(this.sandstoneCore, new EnvironmentAttributeNode(this.sandstoneCore))
   }
 
-  if(condition: MathConditionNode): MathIfReturnOnlyStatement
-  if(condition: MathConditionNode, callback: () => void): MathIfStatement
+  if(condition: MathConditionNode): MathIfReturnOnlyStatement<R>
+  if(condition: MathConditionNode, callback: () => void): MathIfStatement<R>
   if(condition: MathConditionNode, callback?: () => void): any {
     if (callback) {
-      return new MathIfStatement(this.sandstoneCore, condition, callback)
+      return new MathIfStatement<R>(this.sandstoneCore, condition, callback)
     }
-    return new MathIfReturnOnlyStatement(this.sandstoneCore, condition)
+    return new MathIfReturnOnlyStatement<R>(this.sandstoneCore, condition)
   }
 
   and(...conditions: MathConditionNode[]): MathConditionNode

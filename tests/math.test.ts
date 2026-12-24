@@ -266,6 +266,36 @@ describe('Math early returns', () => {
     expect(mcfunctionBody(out, 'f')).toContain('compute')
   })
 
+  test('else.return works on callback if chains', () => {
+    const out = compile('else_return_callback', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_else_return_cb')
+        pack._.Math(Float, (math, x: Float) => {
+          math.if(x.equals(NBT.float(1)), () => {
+            math.return(math.float(10))
+          }).else.return(math.float(99))
+        })(dp)
+      })
+    })
+
+    expect(mcfunctionBody(out, 'f')).toContain('compute')
+  })
+
+  test('else.return works on shorthand if chains', () => {
+    const out = compile('else_return_shorthand', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_else_return_short')
+        pack._.Math(Float, (math, x: Float) => {
+          math.if(x.equals(NBT.float(1)))
+            .return(math.float(10))
+            .else.return(math.float(99))
+        })(dp)
+      })
+    })
+
+    expect(mcfunctionBody(out, 'f')).toContain('compute')
+  })
+
   test('a branch clause body supports nested early returns', () => {
     const out = compile('early_return_clause_order', (pack) => {
       pack.MCFunction('f', () => {

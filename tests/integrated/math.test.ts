@@ -3,7 +3,7 @@ import { test } from './__setup'
 import { DataVariable, Float, Integer, NBT } from '../../dist/exports/index.js'
 import chalk from 'chalk-template'
 
-console.log(chalk`{blue [test]} Registered 86 Tests`)
+console.log(chalk`{blue [test]} Registered 87 Tests`)
 
 export function registerMathTests() {
   /**
@@ -1360,6 +1360,26 @@ export function registerMathTests() {
     async (r) => {
       expect(r.passed).toBe(true)
       assertHasCompute(r, 'math_early_return_record')
+    }
+  )
+
+  test('ElseReturnShorthand', 'math_else_return_shorthand',
+    (create, { Test, _ }) => create(() => {
+      const dp = DataVariable(undefined, 'math_else_return_shorthand_dp')
+      dp.set(NBT.float(2))
+
+      const out = _.Math(Float, (math, x: Float) => {
+        math.if(x['=='](1))
+          .return(math.float(10))
+          .else.return(math.float(99))
+      })(dp).data()
+
+      _.if(out.equals(NBT.float(99)), () => Test.succeed())
+      .else(() => Test.fail(out))
+    }),
+    async (r) => {
+      expect(r.passed).toBe(true)
+      assertHasCompute(r, 'math_else_return_shorthand')
     }
   )
 

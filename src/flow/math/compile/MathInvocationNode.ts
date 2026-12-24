@@ -69,13 +69,9 @@ export class MathInvocationNode extends ContainerCommandNode {
     core.mathFunctions.add(mathFunction)
   }
 
-  append = (node: Node): Node => {
-    this.body.push(node)
-    return node
-  }
-
-  // TODO: Give this an overload for the type and make it append instead.
-  appendAll = (...nodes: Node[]): Node | Node[] => {
+  append<NODE extends Node>(node: NODE): NODE
+  append<NODES extends Node[]>(...nodes: NODES): NODES
+  append(...nodes: Node[]) {
     this.body.push(...nodes)
     return nodes.length === 1 ? nodes[0] : nodes
   }

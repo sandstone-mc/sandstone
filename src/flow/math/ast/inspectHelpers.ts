@@ -1,8 +1,9 @@
 import * as util from 'util'
+import { INSPECT_INDENT, inspectBracketColor } from '../../../utils'
 
 export const MATH_NODE_DEFAULT_DEPTH = 4
 
-export const MATH_INDENT = '  '
+export const MATH_INDENT = INSPECT_INDENT
 
 const renderedFull = new WeakSet<object>()
 
@@ -39,6 +40,12 @@ export function formatArgValue(v: unknown): string {
   }
   if (typeof v === 'function') return '<function>'
   if (typeof v === 'object') {
+    if (isPlainRecord(v)) {
+      const parts = Object.entries(v).map(
+        ([key, value]) => `${key}: ${formatArgValue(value)}`,
+      )
+      return `{${parts.join(', ')}}`
+    }
     const fn = (v as { [util.inspect.custom]?: unknown })[util.inspect.custom]
     if (typeof fn === 'function') {
       try {
@@ -64,23 +71,19 @@ export function formatArgsText(
   return entries.map(([k, v]) => `${k}=${formatArgValue(v)}`).join(', ')
 }
 
-const BRACKET_COLORS = [
-  'yellow',
-  'green',
-  'cyan',
-  'blue',
-  'magenta',
-  'redBright',
-  'yellowBright',
-  'greenBright',
-  'cyanBright',
-  'blueBright',
-  'magentaBright',
-] as const
+export function formatCaseValue(value: unknown): string {
+  if (typeof value === 'number') return JSON.stringify(value)
+  if (value !== null && typeof value === 'object' && 'node' in value) return '<expr>'
+  return formatArgValue(value)
+}
 
-function bracketColor(indent: string): typeof BRACKET_COLORS[number] {
-  const idx = (indent.length / MATH_INDENT.length) % BRACKET_COLORS.length
-  return BRACKET_COLORS[idx]
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return (
+    v !== null
+    && typeof v === 'object'
+    && !Array.isArray(v)
+    && Object.getPrototypeOf(v) === Object.prototype
+  )
 }
 
 export function formatMath(
@@ -113,7 +116,7 @@ export function formatMath(
   })
   // don't emit a trailing blank if the last child produced no content
   const bodyString = childBlocks.filter((s) => s.length > 0).join('\n')
-  return `${indent}${className}${argsPart} ${util.styleText(bracketColor(indent), '{')}\n${bodyString}\n${indent}${util.styleText(bracketColor(indent), '}')}`
+  return `${indent}${className}${argsPart} ${util.styleText(inspectBracketColor(indent), '{')}\n${bodyString}\n${indent}${util.styleText(inspectBracketColor(indent), '}')}`
 }
 
 export function formatMathLeaf(

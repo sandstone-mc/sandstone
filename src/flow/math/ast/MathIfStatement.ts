@@ -2,6 +2,7 @@ import type { SandstoneCore } from '../../../core/sandstoneCore'
 import type { Float, Integer } from './handles'
 import type { MathConditionNode } from './MathConditionNode'
 import type { MathOutputsSchema } from '../../math/Math'
+import type { MathSchemaValue } from '../../math/schema'
 import {
   snapshotMathValue,
   MathElseNode,
@@ -9,6 +10,7 @@ import {
   MathFlowClauseNode,
   MathIfNode,
   MathReturnNode,
+  type MathReturnSnapshot,
 } from './nodes/control'
 import { MathNode } from './MathNode'
 import { validateReturnForActiveFunction } from './validateMathReturns'
@@ -18,7 +20,67 @@ export type MathReturnValue =
   | Integer
   | Record<string, Float | Integer>
 
-export class MathIfStatement<R extends MathOutputsSchema = MathOutputsSchema> {
+export type MathElseCallable<R = MathOutputsSchema> = {
+  (callback: () => void): MathElseStatement<R>
+  return(value: MathSchemaValue<R>): MathElseStatement<R>
+}
+
+function snapshotReturn<R>(
+  sandstoneCore: SandstoneCore,
+  value: MathSchemaValue<R>,
+): MathReturnSnapshot {
+  const snapshot = snapshotMathValue(value as MathReturnValue)
+  validateReturnForActiveFunction(sandstoneCore, snapshot)
+  return snapshot
+}
+
+function appendReturn(
+  sandstoneCore: SandstoneCore,
+  clause: MathFlowClauseNode,
+  snapshot: MathReturnSnapshot,
+): void {
+  const returnNode = MathNode.withFrame(
+    clause.bodyFrame,
+    () => new MathReturnNode(sandstoneCore, snapshot),
+  )
+  clause.append(returnNode)
+}
+
+function addElse<R>(
+  sandstoneCore: SandstoneCore,
+  parent: MathFlowClauseNode,
+  callback: () => void,
+  value?: MathSchemaValue<R>,
+): MathElseStatement<R> {
+  const snapshot = value === undefined ? undefined : snapshotReturn<R>(sandstoneCore, value)
+  const elseNode = new MathElseNode(sandstoneCore, callback)
+  if (snapshot !== undefined) appendReturn(sandstoneCore, elseNode, snapshot)
+  parent.nextFlowNode = elseNode
+  return new MathElseStatement<R>(sandstoneCore, elseNode)
+}
+
+function createElse<R>(
+  sandstoneCore: SandstoneCore,
+  parent: MathFlowClauseNode,
+): MathElseCallable<R> {
+  const callable = ((callback: () => void): MathElseStatement<R> =>
+    addElse<R>(sandstoneCore, parent, callback)) as MathElseCallable<R>
+  callable.return = (value) => addElse<R>(sandstoneCore, parent, () => {}, value)
+  return callable
+}
+
+function addElseIf<R>(
+  sandstoneCore: SandstoneCore,
+  parent: MathFlowClauseNode,
+  condition: MathConditionNode,
+  callback: () => void,
+): MathIfStatement<R> {
+  const elseIfNode = new MathElseIfNode(sandstoneCore, condition, callback)
+  parent.nextFlowNode = elseIfNode
+  return new MathIfStatement<R>(sandstoneCore, condition, callback, elseIfNode)
+}
+
+export class MathIfStatement<R = MathOutputsSchema> {
   protected _node?: MathFlowClauseNode
 
   constructor(
@@ -44,47 +106,29 @@ export class MathIfStatement<R extends MathOutputsSchema = MathOutputsSchema> {
   }
 
   elseIf(condition: MathConditionNode, callback: () => void): MathIfStatement<R> {
-    const elseIfNode = new MathElseIfNode(this.sandstoneCore, condition, callback)
-    this.node.nextFlowNode = elseIfNode
-    return new MathIfStatement<R>(
-      this.sandstoneCore,
-      condition,
-      callback,
-      elseIfNode,
-    )
+    return addElseIf<R>(this.sandstoneCore, this.node, condition, callback)
   }
 
-  else(callback: () => void): MathElseStatement<R> {
-    const elseNode = new MathElseNode(this.sandstoneCore, callback)
-    this.node.nextFlowNode = elseNode
-    return new MathElseStatement<R>(this.sandstoneCore, elseNode)
+  get else(): MathElseCallable<R> {
+    return createElse<R>(this.sandstoneCore, this.node)
   }
 
-  return<V extends MathReturnValue>(value: V): MathIfReturnStatement<R> {
-    const snapshot = snapshotMathValue(value)
-    validateReturnForActiveFunction(this.sandstoneCore, snapshot)
-    const returnNode = MathNode.withFrame(
-      this.node.bodyFrame,
-      () => new MathReturnNode(this.sandstoneCore, snapshot),
-    )
-    this.node.append(returnNode)
-    return new MathIfReturnStatement<R>(
-      this.sandstoneCore,
-      this.node,
-      this.elseIf.bind(this),
-      () => this.else(() => {}),
-    )
+  return(value: MathSchemaValue<R>): MathIfReturnStatement<R> {
+    appendReturn(this.sandstoneCore, this.node, snapshotReturn<R>(this.sandstoneCore, value))
+    return new MathIfReturnStatement<R>(this.sandstoneCore, this.node)
   }
-
 }
 
-// TODO: you should be able to do `.else.return()`
-
-export class MathElseStatement<R extends MathOutputsSchema = MathOutputsSchema> {
+export class MathElseStatement<R = MathOutputsSchema> {
   constructor(
     protected sandstoneCore: SandstoneCore,
     protected node: MathElseNode,
   ) {}
+
+  return(value: MathSchemaValue<R>): this {
+    appendReturn(this.sandstoneCore, this.node, snapshotReturn<R>(this.sandstoneCore, value))
+    return this
+  }
 
   /**
    * @internal
@@ -94,30 +138,22 @@ export class MathElseStatement<R extends MathOutputsSchema = MathOutputsSchema> 
   }
 }
 
-export class MathIfReturnStatement<R extends MathOutputsSchema = MathOutputsSchema> {
-  private elseIfFn: (condition: MathConditionNode, callback: () => void) => MathIfStatement<R>
-  private elseFn: (callback: () => void) => MathElseStatement<R>
-
+export class MathIfReturnStatement<R = MathOutputsSchema> {
   constructor(
     protected sandstoneCore: SandstoneCore,
     protected node: MathFlowClauseNode,
-    elseIfFn: (condition: MathConditionNode, callback: () => void) => MathIfStatement<R>,
-    elseFn: (callback: () => void) => MathElseStatement<R>,
-  ) {
-    this.elseIfFn = elseIfFn
-    this.elseFn = elseFn
-  }
+  ) {}
 
   elseIf(condition: MathConditionNode, callback: () => void): MathIfStatement<R> {
-    return this.elseIfFn(condition, callback)
+    return addElseIf<R>(this.sandstoneCore, this.node, condition, callback)
   }
 
-  else(callback: () => void): MathElseStatement<R> {
-    return this.elseFn(callback)
+  get else(): MathElseCallable<R> {
+    return createElse<R>(this.sandstoneCore, this.node)
   }
 }
 
-export class MathIfReturnOnlyStatement {
+export class MathIfReturnOnlyStatement<R = MathOutputsSchema> {
   private _node?: MathIfNode
 
   constructor(
@@ -125,18 +161,14 @@ export class MathIfReturnOnlyStatement {
     protected condition: MathConditionNode,
   ) {}
 
-  return<V extends MathReturnValue>(value: V): this {
-    if (!this._node) {
-      this._node = new MathIfNode(this.sandstoneCore, this.condition)
-    }
-    const snapshot = snapshotMathValue(value)
-    validateReturnForActiveFunction(this.sandstoneCore, snapshot)
-    const returnNode = MathNode.withFrame(
-      this._node.bodyFrame,
-      () => new MathReturnNode(this.sandstoneCore, snapshot),
-    )
-    this._node.append(returnNode)
+  return(value: MathSchemaValue<R>): this {
+    const node = this.getNode()
+    appendReturn(this.sandstoneCore, node, snapshotReturn<R>(this.sandstoneCore, value))
     return this
+  }
+
+  get else(): MathElseCallable<R> {
+    return createElse<R>(this.sandstoneCore, this.getNode())
   }
 
   /**

@@ -4,6 +4,7 @@ import type { MathConditionNode } from '../MathConditionNode'
 import { MathNode } from '../MathNode'
 import {
   formatArgValue,
+  formatCaseValue,
   formatMath,
   getIndent,
   MATH_NODE_DEFAULT_DEPTH,
@@ -47,6 +48,7 @@ export abstract class MathFlowClauseNode extends MathContainerNode {
       children,
       depth,
       indent,
+      this,
     )
   }
 }
@@ -202,23 +204,7 @@ export class MathReturnNode extends MathNode {
   }
 
   [util.inspect.custom](_depth?: number, options?: unknown): string {
-    const v = this.value as unknown
-    let valueText: string
-    // TODO: Determine whether we have or can make shared helper methods for doing this kinda stuff that would reduce code across flow/math
-    if (
-      v !== null &&
-      typeof v === 'object' &&
-      !Array.isArray(v) &&
-      Object.getPrototypeOf(v) === Object.prototype
-    ) {
-      const parts = Object.entries(v as Record<string, unknown>).map(
-        ([k, val]) => `${k}: ${formatArgValue(val as Parameters<typeof formatArgValue>[0])}`,
-      )
-      valueText = `{${parts.join(', ')}}`
-    } else {
-      valueText = formatArgValue(v as Parameters<typeof formatArgValue>[0])
-    }
-    return `${getIndent(options)}${this.inspectClassName}(value=${valueText})`
+    return `${getIndent(options)}${this.inspectClassName}(value=${formatArgValue(this.value)})`
   }
 }
 
@@ -239,13 +225,14 @@ export class MathStaticCaseNode extends MathContainerNode {
   }
 
   [util.inspect.custom](depth: number = MATH_NODE_DEFAULT_DEPTH, options?: unknown): string {
-    const cv = this.caseValue
-    const caseStr = typeof cv === 'number'
-      ? JSON.stringify(cv)
-      : (cv as { node?: MathExpressionNode })?.node !== undefined
-        ? '<expr>'
-        : String(cv)
-    return formatMath(this.inspectClassName, `case=${caseStr}`, this.body, depth, getIndent(options), this)
+    return formatMath(
+      this.inspectClassName,
+      `case=${formatCaseValue(this.caseValue)}`,
+      this.body,
+      depth,
+      getIndent(options),
+      this,
+    )
   }
 }
 

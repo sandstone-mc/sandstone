@@ -11,8 +11,6 @@ import type {
 } from '../../../core/resources/datapack/numberProvider'
 import { MathProviderJson } from './mathProviderCompiler'
 
-// TODO: Improve comments
-
 export type ProviderFamily = 'float' | 'integer'
 
 export const MAX_PROVIDER_DEPTH = 250
