@@ -249,6 +249,43 @@ describe('Math integer range', () => {
   })
 })
 
+describe('Math early returns', () => {
+  test('an if with a trailing fallback return is accepted', () => {
+    const out = compile('early_return_fallback', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_early_fallback')
+        pack._.Math(Float, (math, x: Float) => {
+          math.if(x.equals(NBT.float(1)), () => {
+            math.return(math.float(10))
+          })
+          math.return(math.float(99))
+        })(dp)
+      })
+    })
+
+    expect(mcfunctionBody(out, 'f')).toContain('compute')
+  })
+
+  test('a branch clause body supports nested early returns', () => {
+    const out = compile('early_return_clause_order', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_early_clause_order')
+        pack._.Math(Float, (math, x: Float) => {
+          math.if(x.equals(NBT.float(1)), () => {
+            math.if(x['>'](math.float(0)), () => {
+              math.return(math.float(7))
+            })
+            math.return(math.float(8))
+          })
+          math.return(math.float(9))
+        })(dp)
+      })
+    })
+
+    expect(mcfunctionBody(out, 'f')).toContain('compute')
+  })
+})
+
 describe('Math branch coverage', () => {
   // Every path through the block's control flow must produce a
   // value — the end of the block is not one. A branch that leaves a
@@ -261,7 +298,7 @@ describe('Math branch coverage', () => {
           math.if(x.equals(NBT.int(1)), () => { math.return(math.integer(5)) })
         })(dp.integer())
       })
-    })).toThrow(/leaves a path with no value/)
+    })).toThrow(/leaves a path.*with no value/)
   })
 
   test('an elseIf chain with no final else is rejected', () => {
@@ -273,7 +310,7 @@ describe('Math branch coverage', () => {
             .elseIf(x.equals(NBT.int(2)), () => { math.return(math.integer(6)) })
         })(dp.integer())
       })
-    })).toThrow(/leaves a path with no value/)
+    })).toThrow(/leaves a path.*with no value/)
   })
 
   test('a switch with no default is rejected', () => {
@@ -286,7 +323,7 @@ describe('Math branch coverage', () => {
           ])
         })(dp.integer())
       })
-    })).toThrow(/leaves a path with no value/)
+    })).toThrow(/leaves a path.*with no value/)
   })
 
   test('a branch with no return and no else is rejected', () => {
@@ -297,7 +334,7 @@ describe('Math branch coverage', () => {
           math.if(x.equals(NBT.int(1)), () => { x.add(NBT.int(1)) })
         })(dp.integer())
       })
-    })).toThrow(/leaves a path with no value/)
+    })).toThrow(/leaves a path.*with no value/)
   })
 
   test('an else with no return is rejected', () => {
@@ -309,7 +346,7 @@ describe('Math branch coverage', () => {
             .else(() => { x.add(NBT.int(1)) })
         })(dp.integer())
       })
-    })).toThrow(/leaves a path with no value/)
+    })).toThrow(/leaves a path.*with no value/)
   })
 
   test('straight-line code after a covered branch is accepted', () => {
@@ -354,6 +391,153 @@ describe('Math branch coverage', () => {
         })(dp.integer())
       })
     })).not.toThrow()
+  })
+})
+
+describe('Math shared-shape compilation', () => {
+  test('the same function shape can be reused across host MCFunctions', () => {
+    const out = compile('shared_shape_across_hosts', (pack) => {
+      const dp = pack.DataVariable(undefined, 'dp_shared_hosts')
+      const m = pack._.Math(Float, (math, x: Float) => {
+        math.return(x.multiply(math.float(2)))
+      })
+      pack.MCFunction('f1', () => {
+        m(dp).data()
+      })
+      pack.MCFunction('f2', () => {
+        m(dp).data()
+      })
+    })
+
+    expect(mcfunctionBody(out, 'f1')).toContain('compute')
+    expect(mcfunctionBody(out, 'f2')).toContain('compute')
+  })
+})
+
+describe('Math record return folding', () => {
+  test('record fields fold constants inside branches', () => {
+    const out = compile('record_branch_constant', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_record_branch_const')
+        pack._.Math({ a: Float }, (math, x: Float) => {
+          math.if(x['=='](0), () => {
+            math.return({ a: math.add(math.float(1), math.float(2)) })
+          }).else(() => {
+            math.return({ a: math.add(math.float(3), math.float(4)) })
+          })
+        })(dp)
+      })
+    })
+
+    const json = [...out.entries()]
+      .filter(([path]) => path.includes('context_float_provider'))
+      .map(([, content]) => content)
+      .join('\n')
+    expect(json).not.toContain('"type": "add"')
+    expect(json).toContain('3')
+    expect(json).toContain('7')
+  })
+})
+
+describe('Math return validation', () => {
+  test('a scalar block returning a record is rejected', () => {
+    expect(() => compile('return_scalar_record', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math(Float, (math) => {
+          math.return({ a: math.float(1) } as never)
+        })()
+      })
+    })).toThrow(/scalar math block must return a single value/)
+  })
+
+  test('a record block returning a scalar is rejected', () => {
+    expect(() => compile('return_record_scalar', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math({ a: Float, b: Float }, (math) => {
+          math.return(math.float(1) as never)
+        })()
+      })
+    })).toThrow(/record math block must return an object/)
+  })
+
+  test('a record return missing an output field is rejected', () => {
+    expect(() => compile('return_record_missing', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math({ a: Float, b: Float }, (math) => {
+          math.return({ a: math.float(1) } as never)
+        })()
+      })
+    })).toThrow(/missing field 'b'/)
+  })
+
+  test('a record return with a non-value field is rejected', () => {
+    expect(() => compile('return_record_non_value', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math({ a: Float, b: Float }, (math) => {
+          math.return({ a: math.float(1), b: 2 } as never)
+        })()
+      })
+    })).toThrow(/field 'b' is not a value/)
+  })
+
+  test('a record return with an unknown field is rejected', () => {
+    expect(() => compile('return_record_unknown', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math({ a: Float, b: Float }, (math) => {
+          math.return({
+            a: math.float(1),
+            b: math.float(2),
+            c: math.float(3),
+          } as never)
+        })()
+      })
+    })).toThrow(/unknown field 'c'/)
+  })
+
+  test('multiple top-level returns keep the first (later ones are dead)', () => {
+    const out = compile('return_multiple_top_level', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math(Float, (math) => {
+          math.return(math.float(1))
+          math.return(math.float(2))
+        })()
+      })
+    })
+
+    expect(mcfunctionBody(out, 'f')).toContain('set value 1f')
+    expect(mcfunctionBody(out, 'f')).not.toContain('2f')
+  })
+
+  test('return validation throws at the return call site', () => {
+    let caught = ''
+    expect(() => compile('return_call_site', (pack) => {
+      pack.MCFunction('f', () => {
+        pack._.Math(Float, (math) => {
+          try {
+            math.return({ a: math.float(1) } as never)
+          } catch (error) {
+            caught = (error as Error).message
+          }
+          math.return(math.float(2))
+        })()
+      })
+    })).not.toThrow()
+    expect(caught).toMatch(/scalar math block must return a single value/)
+  })
+
+  test('nested branch returns are validated too', () => {
+    expect(() => compile('return_branch_missing_field', (pack) => {
+      pack.MCFunction('f', () => {
+        const dp = pack.DataVariable(undefined, 'dp_return_branch_missing')
+        pack._.Math({ a: Float, b: Float }, (math, x: Float) => {
+          math.if(x['=='](0), () => {
+            math.return({ a: math.float(1), b: math.float(2) })
+          }).else(() => {
+            math.return({ a: math.float(3) } as never)
+          })
+        })(dp)
+      })
+    })).toThrow(/missing field 'b'/)
   })
 })
 

@@ -1283,6 +1283,76 @@ Two things about a loop's body:
   has many. A `switch` inside a loop body works the same way — its
   cases (static, condition, default) become a nest of conditionals.
 
+The loop cap is `MAX_LOOP_ITERATIONS = 100` in `mathLoopAnalysis.ts`.
+`MathLoopNode` no longer carries a separate `MAX_UNROLL_COUNT` knob; the
+analysis is the single source of truth.
+
+### Math DSL — Input Sharing, Plans & Visitor Pipeline
+
+**Input bindings and shape keys.** Every invocation constructs a
+`MathInputBinding` (`src/flow/math/input.ts`) via `bindMathInputs`:
+
+- owns a probe `MathFrame` and builds rebound handles/start nodes through
+  `handleFromInput` (real AST nodes, not a raw-input key)
+- computes `shapeKey` by joining each input node's `getInputShapeKey()`
+- `StorageRefNode` → `storage:<kind>`, `ScoreboardRefNode` → `score:<kind>`,
+  `LiteralNode` → `literal:<kind>:<value>`, complex expressions →
+  `complex:<getStructuralKey()>`
+
+Data-point and score keys intentionally do **not** include the concrete
+data point path or score target/objective — two invocations with the same
+input *kinds*, literal values, and expression shape share an AST even when
+they pass different data points or scores. Data point vs score remains
+distinct (different number types), as do integer vs float kinds and literal
+values (constant folding depends on the literal value).
+
+The AST cache (`MathFunctionAstCache.nodesByShape`) keeps one
+`MathFunctionNode` per shape key. On a cache hit the cached AST keeps its
+original root frame and input nodes; the new binding stays call-local. Input
+nodes are marked with `inputSlot` so structural keys identify symbolic input
+positions rather than concrete data point addresses. `toProvider` rebinds
+the cached AST's input nodes to its own concrete addresses via
+`applyInputBinding`.
+
+**Shared invocations.** `MathInvocationNode.bridgeCount` tracks how many
+bridges use an AST. When a function is shared (`bridgeCount > 1` or its host
+group has multiple bridges), each shared invocation copies its caller input
+into the math block's own shared input storage (`getSharedInputStorage`) or
+shared input score (`getSharedInputScore`), and `applySharedInputs` points
+the AST input nodes at those shared addresses. No invocation's caller data
+point leaks into a shared AST. A slight extra copy is accepted when the
+compiler determines an AST is shared.
+
+**Bridge grouping and plans.** `groupBridgesByInputShape` groups bridges in
+each host MCFunction by `bridge.inputShapeKey`. Every `MathFunctionNode` in a
+group gets a full `planMathFunction` plan (scalar chain or record fields).
+Plans are memoized per node in `MathFunctionNode.plans` keyed by shape key,
+so re-compiling the same AST from another host MCFunction reuses analysis
+and provider compilation. Providers are queued on
+`fn.providersToRegister` and deduped by name.
+
+**Visitor pipeline.** Transforms run in order: loop unroll → flatten chains
+→ algebraic simplification → numeric coalescing → constant folding, then
+analyses (`chain`, `chainReachability`, `returnHandle`).
+`runDefaultMathVisitors` guards with `MathFunctionNode.isPrepared`.
+
+- `MathVisitor` distinguishes **replacement** transforms (`visitChildren`,
+  `rebuild`) from **in-place** transforms (`visitChildrenInPlace`,
+  `visitBodyInPlace`, `mapChildrenInPlace`). In-place is used where node
+  identity matters (handles/return snapshots).
+- `run()` brackets `execute()` with `onStart`/`onEnd` (with try/finally),
+  matching `MathAnalysisVisitor`. The runner caches `visit()` results and
+  centrally reconciles orphaned/created nodes.
+- `NumericCoalescingVisitor` recurses explicitly and does not need to claim
+  wrapped operands; its conversions are claimed by the runner.
+- `ConstantFoldingVisitor` rewires folded record return fields back into
+  `MathReturnNode.value`; `recordConstantResult` is top-level only (branch
+  record constants fold directly into the returned literal).
+- Return snapshots are validated at the `_.return(...)` call site via
+  `validateMathReturnValue` (shape/fields/value checks) and again by
+  `validateMathReturns(fn)` at AST build as a safety net; multiple top-level
+  returns and returns inside loops are rejected.
+
 ### Generated Types System
 
 The `src/arguments/generated/` directory contains auto-generated TypeScript definitions from [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) & [mcmeta](https://github.com/misode/mcmeta).

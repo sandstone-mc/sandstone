@@ -40,7 +40,6 @@ export class NumericCoalescingVisitor extends MathVisitor {
 
   private coerce(operand: MathExpressionNode, kind: MathKind): MathExpressionNode {
     if (operand.kind === kind) return operand
-    this.claim(operand)
     return new ConversionNode(operand.sandstoneCore, operand, kind)
   }
 }

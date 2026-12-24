@@ -1,12 +1,9 @@
 import type { SandstoneCore } from '../../../core/sandstoneCore'
 import type { FloatNumberProviderClass, IntegerNumberProviderClass } from 'sandstone/core'
-import type { MathExpressionNode } from './MathExpressionNode'
 import type { MathFunctionNode } from './MathFunctionNode'
-import { MathFrame } from './MathFrame'
-import { MathNode } from './MathNode'
-import { computeOutputsRecord } from './MathFunctionAst'
-import { handleFromInput } from '../input'
-import type { MathInput } from '../input'
+import { applyInputBinding, computeOutputsRecord } from './MathFunctionAst'
+import { bindMathInputs } from '../input'
+import type { MathInput, MathInputBinding } from '../input'
 import { runDefaultMathVisitors } from '../visitors'
 import { compileFloatProvider, compileIntProvider } from '../compile/mathProviderCompiler'
 import { registerProvider } from '../compile/providerSplitter'
@@ -19,11 +16,7 @@ export function toNumberProvider(
   providerIndex: number,
   outputs: unknown,
   args: readonly unknown[],
-  buildAst: (
-    rebound: unknown,
-    reboundStarts: MathExpressionNode[],
-    rootFrame: MathFrame,
-  ) => MathFunctionNode,
+  buildAst: (binding: MathInputBinding) => MathFunctionNode,
 ): FloatNumberProviderClass | IntegerNumberProviderClass {
   const schema = computeOutputsRecord(outputs)
   if (schema.kind !== 'scalar') {
@@ -32,14 +25,9 @@ export function toNumberProvider(
     )
   }
 
-  const inputFrame = new MathFrame(core, null)
-  const rebound = MathNode.withFrame(
-    inputFrame,
-    () => args.map((i) => handleFromInput(core, i as MathInput)),
-    { record: false },
-  )
-  const reboundStarts = rebound.map((h) => h.startNode)
-  const node = buildAst(rebound, reboundStarts, inputFrame)
+  const binding = bindMathInputs(core, args as readonly MathInput[])
+  const node = buildAst(binding)
+  applyInputBinding(node, binding)
 
   runDefaultMathVisitors(node)
   const expression = resolveResultExpression(node)

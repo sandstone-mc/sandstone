@@ -1,13 +1,18 @@
 import type {
   JsonContextFloatProvider,
+  JsonFloatRef,
 } from '../../../arguments/generated/_json/data/number_provider/context_float.ts'
 import type {
   JsonContextIntProvider,
+  JsonIntRef,
 } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
+import type { JsonPredicateRef } from '../../../arguments/generated/_json/data/predicate.ts'
 import type { MathKind } from '../ast/MathExpressionNode'
 import { MathExpressionNode } from '../ast/MathExpressionNode'
+import type { MathNode } from '../ast/MathNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { MathContainerNode } from '../ast/MathContainerNode'
+import { rootFlow } from '../ast/rootFlow'
 import { ConversionNode } from '../ast/nodes/conversion'
 import { LiteralNode } from '../ast/nodes/leaves'
 import {
@@ -45,26 +50,26 @@ function compileValue(
 }
 
 export function findBranches(fn: MathFunctionNode): BranchStructure[] {
-  const branches: BranchStructure[] = []
-  for (const node of fn.body) {
-    if (MathIfNode.is(node)) branches.push(node)
-    else if (MathSwitchNode.is(node)) branches.push(node)
-  }
-  return branches
+  return rootFlow(fn).branches
 }
 
 /**
  * Returns `undefined` when the function has no branch structure.
+ *
+ * A trailing top-level return is the fallback continuation for the last
+ * branch structure (early-return semantics: `if (c) return a; return b`).
  */
 export function compileBranchResult(
   fn: MathFunctionNode,
   kind: MathKind,
   field?: string,
 ): MathProviderJson | undefined {
-  const branches = findBranches(fn)
+  const { branches, returnNode } = rootFlow(fn)
   if (branches.length === 0) return undefined
 
-  let result: Continuation = NO_VALUE
+  let result: Continuation = returnNode
+    ? compileReturnValue(returnNode.value, kind, field)
+    : NO_VALUE
   for (let i = branches.length - 1; i >= 0; i--) {
     result = compileStructure(branches[i], kind, result, field)
   }
@@ -102,11 +107,6 @@ export function compileIfChain(
     cursor = next
   }
 
-  // Resolve statically-known conditions:
-  //   - a clause whose condition is always FALSE never matches — it's
-  //     skipped, and the chain continues with the next clause.
-  //   - a clause whose condition is always TRUE always matches — the
-  //     rest of the chain (and the `else`) is dead code.
   const liveClauses: Array<MathIfNode | MathElseIfNode> = []
   let alwaysTaken = false
   for (const clause of conditionalClauses) {
@@ -119,9 +119,6 @@ export function compileIfChain(
     }
   }
 
-  // The chain's FALSE path: the `else` clause's value, or — for a
-  // chain without an `else` (or with an always-taken clause) — the
-  // continuation (whatever follows the chain in the block).
   let result: Continuation = continuation
   if (elseClause && !alwaysTaken) {
     const elseValue = clauseValue(elseClause, kind, continuation, field)
@@ -132,14 +129,7 @@ export function compileIfChain(
   // makes the false path statically unreachable, so it doesn't need
   // one.
   if (!alwaysTaken && result === NO_VALUE) {
-    throw new Error(
-      'Math: the `if` chain in math block '
-      + `'${head.frame.function.resourceName ?? 'unknown'}' leaves a path `
-      + 'with no value — a condition that does not hold reaches the end of '
-      + 'the math block, and the end of the block is not a value. Every '
-      + 'path must produce one: add an `else` (or a final `elseIf`) that '
-      + 'returns a value.',
-    )
+    throw new Error(`Math: the \`if\` chain in math block '${head.frame.function.resourceName ?? 'unknown'}' leaves a path (like an else statement) with no value`)
   }
 
   // Build the nested conditionals from the tail backwards: each
@@ -147,12 +137,8 @@ export function compileIfChain(
   for (let i = liveClauses.length - 1; i >= 0; i--) {
     const clause = liveClauses[i]
     const value = clauseValue(clause, kind, result, field)
-    // A clause with neither a return nor a nested branch contributes
-    // nothing — its body doesn't affect the result, so the condition
-    // is dropped and the flow continues as if it weren't there.
+    // A clause with neither a return nor a nested branch contributes nothing
     if (value === undefined) continue
-    // An always-taken clause needs no predicate — its value IS the
-    // chain's value.
     if (clause.condition.evaluateConstant() === true) {
       result = value
       continue
@@ -173,17 +159,8 @@ export function compileIfChain(
       }
   }
 
-  // The chain ended up with no value at all — every clause
-  // contributed nothing, so the block produces nothing.
   if (result === NO_VALUE) {
-    throw new Error(
-      'Math: the `if` chain in math block '
-      + `'${head.frame.function.resourceName ?? 'unknown'}' leaves a path `
-      + 'with no value — a condition that does not hold reaches the end of '
-      + 'the math block, and the end of the block is not a value. Every '
-      + 'path must produce one: add an `else` (or a final `elseIf`) that '
-      + 'returns a value.',
-    )
+    throw new Error(`Math: the \`if\` chain in math block '${head.frame.function.resourceName ?? 'unknown'}' results in logic with no value`)
   }
   return result
 }
@@ -199,52 +176,36 @@ export function compileSwitch(
   continuation: Continuation,
   field?: string,
 ) {
-  // The dispatch value is a handle (or an expression) — the provider
-  // needs the expression it wraps.
   const dispatch = node.getDispatchNode()
   const dispatchProvider = kind === 'integer'
     ? compileIntProvider(dispatch)
     : compileFloatProvider(dispatch)
 
-  // The dispatcher's DEFAULT — the value of a dispatch that matches
-  // no case. The default case supplies it; without one, whatever
-  // follows the switch does — and if nothing does, the switch leaves
-  // a path with no value.
   const defaultValue = node.defaultCase
     ? clauseValue(node.defaultCase, kind, continuation, field)
     : undefined
   const defaultProvider: Continuation = defaultValue ?? continuation
   if (defaultProvider === NO_VALUE) {
-    throw new Error(
-      'Math: the `switch` leaves a path with no value — a dispatch that '
-      + 'matches no case reaches the end of the math block, and the end '
-      + 'of the block is not a value. Every path must produce one: add a '
-      + '`default` case that returns a value.',
-    )
+    throw new Error(`Math: the \`switch\` leaves a path with no value ${node.frame.function.resourceName ?? 'unknown'}`)
   }
 
-  // TODO: Types
-  const cases: Array<{ condition: unknown, value: unknown }> = []
+  const cases: Array<{ condition: JsonPredicateRef, value: MathProviderJson }> = []
 
   for (const staticCase of node.staticCases) {
-    // A case that contributes nothing falls back to the default — the
-    // dispatch matched it, so the default IS its value.
     const value = clauseValue(staticCase, kind, defaultProvider, field) ?? defaultProvider
     const bound = compileCaseBound(staticCase.caseValue, kind)
-    cases.push({
-      condition: kind === 'integer'
-        ? {
-          type: 'minecraft:int_value_check',
-          value: dispatchProvider,
-          test: { min: bound, max: bound },
-        }
-        : {
-          type: 'minecraft:float_value_check',
-          value: dispatchProvider,
-          test: { min: bound, max: bound },
-        },
-      value,
-    })
+    const condition: JsonPredicateRef = kind === 'integer'
+      ? {
+        type: 'minecraft:int_value_check',
+        value: dispatchProvider as JsonIntRef,
+        test: { min: bound as JsonIntRef, max: bound as JsonIntRef },
+      }
+      : {
+        type: 'minecraft:float_value_check',
+        value: dispatchProvider as JsonFloatRef,
+        test: { min: bound as JsonFloatRef, max: bound as JsonFloatRef },
+      }
+    cases.push({ condition, value })
   }
 
   for (const conditionCase of node.conditionCases) {
@@ -255,13 +216,26 @@ export function compileSwitch(
     cases.push({ condition: compileCondition(condition), value })
   }
 
-  const dispatcher = {
-    type: 'number_dispatcher' as const,
-    cases,
-    default: defaultProvider,
+  if (kind === 'integer') {
+    const dispatcher: JsonContextIntProvider = {
+      type: 'number_dispatcher',
+      cases: cases.map(({ condition, value }) => ({
+        condition,
+        value: value as JsonIntRef,
+      })),
+      default: defaultProvider as JsonIntRef,
+    }
+    return dispatcher
   }
-
-  return dispatcher as unknown as Continuation
+  const dispatcher: JsonContextFloatProvider = {
+    type: 'number_dispatcher',
+    cases: cases.map(({ condition, value }) => ({
+      condition,
+      value: value as JsonFloatRef,
+    })),
+    default: defaultProvider as JsonFloatRef,
+  }
+  return dispatcher
 }
 
 /**
@@ -287,24 +261,37 @@ function clauseValue(
   continuation: Continuation,
   field?: string,
 ): MathProviderJson | undefined {
-  const returns = clause.body.filter((n) => MathReturnNode.is(n))
-  if (returns.length > 1) {
-    throw new Error(
-      `Math: a branch has ${returns.length} returns. A branch returns `
-      + 'exactly one value.',
-    )
-  }
-  if (returns.length === 1) {
-    return compileReturnValue((returns[0] as MathReturnNode).value, kind, field)
-  }
+  return compileStatementFlow(clause.body, kind, continuation, field)
+}
 
-  const nested = clause.body.filter((n) => MathIfNode.is(n) || MathSwitchNode.is(n))
-  if (nested.length === 0) return undefined
+/**
+ * Compile a statement list in early-return order.
+ *
+ * Walk backwards: a `return` replaces the continuation for everything earlier
+ * (so the first direct return wins and later statements are dead), and a
+ * branch structure's false path continues into the flow after it. A body with
+ * no return and no branch contributes nothing.
+ */
+function compileStatementFlow(
+  body: readonly MathNode[],
+  kind: MathKind,
+  continuation: Continuation,
+  field?: string,
+): MathProviderJson | undefined {
+  const hasFlow = body.some((node) =>
+    MathReturnNode.is(node) || MathIfNode.is(node) || MathSwitchNode.is(node))
+  if (!hasFlow) return undefined
+
   let result: Continuation = continuation
-  for (let i = nested.length - 1; i >= 0; i--) {
-    result = compileStructure(nested[i], kind, result, field)
+  for (let i = body.length - 1; i >= 0; i--) {
+    const node = body[i]
+    if (MathReturnNode.is(node)) {
+      result = compileReturnValue(node.value, kind, field)
+    } else if (MathIfNode.is(node) || MathSwitchNode.is(node)) {
+      result = compileStructure(node, kind, result, field)
+    }
   }
-  return result as MathProviderJson
+  return result === NO_VALUE ? undefined : result as MathProviderJson
 }
 
 function compileReturnValue(

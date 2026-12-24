@@ -11,6 +11,7 @@ import {
   MathReturnNode,
 } from './nodes/control'
 import { MathNode } from './MathNode'
+import { validateReturnForActiveFunction } from './validateMathReturns'
 
 export type MathReturnValue =
   | Float
@@ -60,9 +61,11 @@ export class MathIfStatement<R extends MathOutputsSchema = MathOutputsSchema> {
   }
 
   return<V extends MathReturnValue>(value: V): MathIfReturnStatement<R> {
+    const snapshot = snapshotMathValue(value)
+    validateReturnForActiveFunction(this.sandstoneCore, snapshot)
     const returnNode = MathNode.withFrame(
       this.node.bodyFrame,
-      () => new MathReturnNode(this.sandstoneCore, snapshotMathValue(value)),
+      () => new MathReturnNode(this.sandstoneCore, snapshot),
     )
     this.node.append(returnNode)
     return new MathIfReturnStatement<R>(
@@ -126,9 +129,11 @@ export class MathIfReturnOnlyStatement {
     if (!this._node) {
       this._node = new MathIfNode(this.sandstoneCore, this.condition)
     }
+    const snapshot = snapshotMathValue(value)
+    validateReturnForActiveFunction(this.sandstoneCore, snapshot)
     const returnNode = MathNode.withFrame(
       this._node.bodyFrame,
-      () => new MathReturnNode(this.sandstoneCore, snapshotMathValue(value)),
+      () => new MathReturnNode(this.sandstoneCore, snapshot),
     )
     this._node.append(returnNode)
     return this

@@ -28,13 +28,6 @@ export interface SplitProviderResult {
   parts: SplitProviderPart[]
 }
 
-/**
- * The JSON nesting depth of a value.
- *
- * An object or an array counts as one level; a leaf does not. A
- * provider chain therefore costs two levels per operation — the
- * provider object and its `inputs` array.
- */
 export const depthOf = (node: MathProviderJson): number => {
   if (Array.isArray(node)) {
     let max = 0
@@ -49,13 +42,6 @@ export const depthOf = (node: MathProviderJson): number => {
   return 0
 }
 
-/**
- * The provider family of a node, if it is a number provider at all.
- *
- * Predicates (`minecraft:float_value_check`) are a different
- * resource type and are never extracted — but their contents hold
- * providers, and those are.
- */
 const providerFamily = (node: MathProviderJson): ProviderFamily | undefined => {
   if (node === null || typeof node !== 'object' || Array.isArray(node)) return undefined
   const type = (node as { type?: unknown }).type
@@ -65,7 +51,6 @@ const providerFamily = (node: MathProviderJson): ProviderFamily | undefined => {
   return undefined
 }
 
-/** The child slots of a value — its entries, or its items. */
 const slotsOf = (node: MathProviderJson): [string | number, MathProviderJson][] => {
   if (Array.isArray(node)) {
     return node.map((item, index) => [index, item] as [number, MathProviderJson])
@@ -89,8 +74,8 @@ interface ExtractionTarget {
 /**
  * The band of the tree to move into a file of its own.
  *
- * The target is the biggest subtree that still fits in one file — the
- * largest band the tree can be cut into. That is what keeps the file
+ * The target is the biggest subtree that still fits in one file (the
+ * largest band the tree can be cut into). That is what keeps the file
  * count down: each file holds a full band, so a tree of depth `d`
  * needs about `d / limit` files, and no arrangement can do better,
  * since no file holds more than `limit` levels.
@@ -98,7 +83,7 @@ interface ExtractionTarget {
  * The target has to be a proper descendant. The root's own subtree is
  * the deepest thing in the tree, but moving the root into a file
  * would leave the root file holding nothing but a reference to
- * everything else — no progress, and no end.
+ * everything else.
  */
 const findTarget = (
   node: MathProviderJson,
@@ -108,7 +93,7 @@ const findTarget = (
   let best: ExtractionTarget | undefined
   let bestHeight = 0
 
-  // The path is tracked by mutation, not copied — copying it per node
+  // The path is tracked by mutation, not copied. Copying it per node
   // would make the walk quadratic in the tree's depth, and the trees
   // this runs on are thousands of levels deep. It is copied only when
   // a candidate is found.
@@ -118,8 +103,8 @@ const findTarget = (
     const family = providerFamily(current)
     const height = heights.get(current as object) ?? 1
     // The subtree has to fit in a file of its own. It also has to be
-    // tall enough that replacing it with a reference removes levels —
-    // a provider one level tall would leave the tree the same height,
+    // tall enough that replacing it with a reference removes levels.
+    // A provider one level tall would leave the tree the same height,
     // and the split would never converge.
     if (family !== undefined && height >= 2 && height <= limit && height > bestHeight) {
       bestHeight = height
@@ -141,8 +126,8 @@ const findTarget = (
 /**
  * The height of every subtree, in one pass.
  *
- * The split needs each subtree's height — to know which of them fit
- * in a file — and the tree has thousands of nodes, so the heights are
+ * The split needs each subtree's height to know which of them fit
+ * in a file and the tree has thousands of nodes, so the heights are
  * computed once rather than recomputed per node.
  */
 const heightsOf = (node: MathProviderJson, heights: WeakMap<object, number>): number => {

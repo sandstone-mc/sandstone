@@ -33,7 +33,7 @@ function extraValueComponent(extra: LogExtra) {
   if (extra.type === 'score') {
     return { score: { name: extra.target, objective: extra.source } }
   }
-  // `source` is `<type> <target>` — the nbt component names the holder by type.
+  // `source` is `<type> <target>`
   const spaceIndex = extra.source.indexOf(' ')
   return {
     nbt: extra.target,
@@ -89,9 +89,6 @@ export class TestLogCommandNode extends CommandNode {
       },
     )
 
-    // Hand-built text component for PackTest's `log <text component>` command:
-    // the pieces concatenate into one JSON payload once the server flattens the
-    // component. Sandstone's `parseJSONText` handling is deliberately bypassed.
     const { message, level } = this.userPayload
     const pieces: unknown[] = [
       '{',
@@ -101,9 +98,6 @@ export class TestLogCommandNode extends CommandNode {
       `"trace": ${this.testID}`,
       '}',
     ]
-    // The values can't ride inside the payload — a compound or list flattens to
-    // SNBT, which isn't valid JSON — so each one trails the payload behind a
-    // NUL, in `extras` order, as a component the `log` command resolves.
     for (const extra of this.extras) {
       pieces.push(LOG_VALUE_SEPARATOR, extraValueComponent(extra))
     }
@@ -126,10 +120,6 @@ export class TestLogCommand extends CommandArguments<typeof TestLogCommandNode> 
 
     const entries = Object.entries(extras)
     if (entries.length !== 0) {
-      // The values are read by the `log` command itself, through the score /
-      // nbt components `getValue` builds — PackTest suppresses the output of
-      // ordinary commands, so a `scoreboard players get` / `data get` here
-      // would report nothing.
       for (const [name, value] of entries) {
         if (value instanceof Score) {
           command.node.extras.push({

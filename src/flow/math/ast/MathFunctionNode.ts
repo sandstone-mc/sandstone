@@ -11,11 +11,13 @@ import {
   MATH_INDENT,
 } from './inspectHelpers'
 import type { DataPointClass } from '../../../variables/Data'
+import type { Score } from '../../../variables/Score'
 import type { JsonContextFloatProvider } from '../../../arguments/generated/_json/data/number_provider/context_float.ts'
 import type { JsonContextIntProvider } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
 import type { MathExpressionNode, MathKind } from './MathExpressionNode'
 import type { MathChainAnalysis } from '../visitors/mathChainAnalysis'
-import { MathOptions } from './MathFunction.ts';
+import type { MathOptions } from './MathFunction.ts'
+import type { MathPlan } from '../compile/mathPlan'
 
 export type MathFunctionOutputs = (
   | { kind: 'scalar', value: 'float' | 'integer' }
@@ -99,6 +101,7 @@ export class MathFunctionNode extends MathContainerNode {
   private readonly resultStorages: Map<string, DataPointClass<'storage'>> = new Map()
   private readonly fieldStorages: Map<string, DataPointClass<'storage'>> = new Map()
   private readonly sharedInputStorages: Map<number, DataPointClass<'storage'>> = new Map()
+  private readonly sharedInputScores: Map<number, Score> = new Map()
 
   providersToRegister = new Map<string, QueuedProvider>()
 
@@ -107,6 +110,15 @@ export class MathFunctionNode extends MathContainerNode {
   }
 
   resourceName: string | undefined = undefined
+
+  /** Number of invocation bridges sharing this input-shape AST. */
+  bridgeCount = 0
+
+  /** Set once `runDefaultMathVisitors` has lowered and analyzed this AST. */
+  isPrepared = false
+
+  /** Memoized lowering plans keyed by input shape key. */
+  readonly plans = new Map<string, MathPlan>()
 
   constructor(
     sandstoneCore: SandstoneCore,
@@ -185,6 +197,18 @@ export class MathFunctionNode extends MathContainerNode {
         `math_${this.resourceName ?? '0'}_input_${position}`,
       )
       this.sharedInputStorages.set(position, cached)
+    }
+    return cached
+  }
+
+  getSharedInputScore(position: number): Score {
+    let cached = this.sharedInputScores.get(position)
+    if (cached === undefined) {
+      cached = this.sandstoneCore.pack.Variable(
+        undefined,
+        `math_${this.resourceName ?? '0'}_input_${position}_score`,
+      )
+      this.sharedInputScores.set(position, cached)
     }
     return cached
   }

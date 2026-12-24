@@ -96,7 +96,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
         }
       }
       if (ConditionalNode.is(node)) {
-        // A conditional consumes BOTH of its branches — they are the
+        // A conditional consumes BOTH of its branches; they are the
         // provider's `on_true` / `on_false`, not chains of their own.
         // (The generic "operands[1..]" rule above covers `on_false`;
         // `on_true` is the conditional's chain head, so it needs
@@ -105,8 +105,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
         // EXCEPT when the conditional EXTENDS a chain: a branch
         // inside a loop body becomes `conditional(cond, newValue,
         // oldValue)`, and the `on_false` side is the chain's previous
-        // state — an update of its own, not a value the conditional
-        // swallows.
+        // state (an update of its own, not a value the conditional swallows).
         transients.add(node.onTrue)
         if (fn.startNodes.has(node)) {
           transients.add(node.onFalse)
@@ -114,8 +113,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
       }
     }
 
-    // `inputRoots` — "no predecessor" leaves (CopyNode /
-    // LiteralNode / StorageRefNode from `_.float(input)` etc.).
+    // `inputRoots`: "no predecessor" leaves (CopyNode / LiteralNode / StorageRefNode from `_.float(input)` etc.).
     const inputRoots = new Set<MathExpressionNode>()
     for (const node of fn.frame.trail) {
       if (!MathExpressionNodeClass.is(node)) continue
@@ -129,14 +127,13 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
       inputRoots.add(node)
     }
 
-    // `chainStartRoots` — every bound handle's `startNode`
+    // `chainStartRoots`: every bound handle's `startNode`
     // (the node created at handle construction time). Populated
     // by `BaseHandle._registerHandleWithActiveFunction` for every
     // handle constructed inside the active math function.
     const chainStartRoots = new Set<MathExpressionNode>(fn.startNodes)
 
-    // Drop any root that was also classified as transient — root
-    // identity wins.
+    // Drop any root that was also classified as transient: root identity wins.
     for (const r of chainStartRoots) transients.delete(r)
     for (const r of inputRoots) transients.delete(r)
 
@@ -146,17 +143,17 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
     // Pass 2: collect updates chronologically.
     // -----------------------------------------------------------------------
 
-    // `rootToId` — stable per-root handle IDs (`h_0`, `h_1`, ...).
+    // `rootToId`: stable per-root handle IDs (`h_0`, `h_1`, ...).
     const rootToId = new Map<MathExpressionNode, string>()
     let handleCounter = 0
-    // `chainState` — each root's latest seen chain state (used by
+    // `chainState`: each root's latest seen chain state (used by
     // `statesBefore` snapshots and by `findReturnHandleName`).
     const chainState = new Map<MathExpressionNode, MathExpressionNode>()
     for (const r of roots) chainState.set(r, r)
 
     // Helper: walk backward via `operands[0]`/`inputs[0]` until we
-    // hit a root, returning the root (or undefined if none reachable
-    // — shouldn't happen for any chain-extension node given the root
+    // hit a root, returning the root (or undefined if none reachable,
+    // shouldn't happen for any chain-extension node given the root
     // classification above).
     function chainRootOf(node: MathExpressionNode): MathExpressionNode | undefined {
       let current: MathExpressionNode | undefined = node
@@ -168,10 +165,6 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
           operands?: MathExpressionNode[]
           inputs?: MathExpressionNode[]
         }
-        // A conditional that EXTENDS a chain continues it on its
-        // `on_false` side — that is the chain's previous state. (A
-        // conditional that IS a chain root is caught by the
-        // `roots.has` check above.)
         const next: MathExpressionNode | undefined = ConditionalNode.is(current)
           ? current.onFalse
           : ast.operands?.[0] ?? ast.inputs?.[0]
@@ -183,7 +176,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
 
     // Stable handle IDs assigned in first-appearance order. Each
     // BinOp/Aggregate whose chain-rootable LHS / startNode reaches
-    // a root gets that root registered here — without this pass the
+    // a root gets that root registered here. Without this pass the
     // chain's root wouldn't have an ID before the update-collection
     // pass below, and updates that share the same root would fight
     // for IDs.
@@ -245,7 +238,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
       } else if (ConditionalNode.is(node)) {
         // A conditional expression is a chain HEAD: it is the start
         // node of the handle that wraps it, and its value replaces
-        // the chain root's. So it is an update of its own chain —
+        // the chain root's. So it is an update of its own chain,
         // without it, a returned conditional (a value with no
         // operation on top of it) would have no update to fold into
         // the result, and the block would produce nothing.
@@ -265,7 +258,7 @@ export class MathChainAnalysisVisitor extends MathAnalysisVisitor<'chain', MathC
         })
         chainState.set(root, node)
       } else if (RandomNode.is(node)) {
-        // A random value is a leaf — it has no operands to walk back
+        // A random value is a leaf. It has no operands to walk back
         // through, so its own node is the chain root (it is the
         // startNode of the handle that wraps it).
         if (transients.has(node)) continue

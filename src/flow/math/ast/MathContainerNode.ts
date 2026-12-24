@@ -25,7 +25,7 @@ export abstract class MathContainerNode extends MathNode {
    *
    * A transform may drain a body trail and move its nodes into an outer
    * trail (loop unrolling does). `bodyFrame` then remains as the moved
-   * nodes' provenance with an empty trail — see `MathFrame`.
+   * nodes' provenance with an empty trail.
    */
   readonly bodyFrame: MathFrame
 

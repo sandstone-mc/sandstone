@@ -42,9 +42,13 @@ export class LiteralNode extends MathExpressionNode {
     return this.value
   }
 
+  override getInputShapeKey(): string {
+    return `literal:${this.kind}:${this.value}`
+  }
+
   /** @internal */
   getStructuralKey(): string {
-    return `Literal(${this.value})`
+    return `Literal(${this.kind}:${this.value})`
   }
 
   [util.inspect.custom](_depth?: number, options?: unknown): string {
@@ -220,7 +224,12 @@ export class StorageRefNode extends MathExpressionNode {
     return [target, path]
   }
 
+  override getInputShapeKey(): string {
+    return `storage:${this.kind}`
+  }
+
   getStructuralKey(): string {
+    if (this.inputSlot !== undefined) return `Input(${this.kind}:${this.inputSlot})`
     return `StorageRef:${this.kind}:${this.targetPath().join(':')}`
   }
 
@@ -245,7 +254,7 @@ export class ScoreboardRefNode extends MathExpressionNode {
 
   constructor(
     sandstoneCore: SandstoneCore,
-    readonly score: Score,
+    public score: Score,
     kind: MathKind = 'integer',
   ) {
     super(sandstoneCore)
@@ -256,8 +265,13 @@ export class ScoreboardRefNode extends MathExpressionNode {
     return [this.score.objective, this.score.target]
   }
 
+  override getInputShapeKey(): string {
+    return `score:${this.kind}`
+  }
+
   /** @internal */
   getStructuralKey(): string {
+    if (this.inputSlot !== undefined) return `Input(${this.kind}:${this.inputSlot})`
     return `ScoreboardRef:${this.objectiveTarget().join(':')}`
   }
 

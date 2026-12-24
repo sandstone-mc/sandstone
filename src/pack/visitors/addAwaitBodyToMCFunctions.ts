@@ -50,10 +50,10 @@ export class AwaitBodyVisitor extends GenericSandstoneVisitor {
 
     // Replace the until with the poller's body. If the until sits directly
     // in `parent.body` splice in place; if it's wrapped deeper (e.g. inside
-    // `execute.run(() => …)` inside `_.if(...)`) walk down to find it —
+    // `execute.run(() => …)` inside `_.if(...)`) walk down to find it;
     // splicing at `parent.body.length` would put the inlined post-await
     // code after sibling commands and reverse user order.
-    const awaitIdx = parent.body.indexOf(until as unknown as Node)
+    const awaitIdx = parent.body.indexOf(until)
     if (awaitIdx !== -1) {
       parent.body.splice(awaitIdx, 1, ...pollerNode.body)
     } else if (!this.replaceRecursive(parent, until, pollerNode.body)) {

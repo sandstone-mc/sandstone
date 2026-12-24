@@ -301,12 +301,6 @@ const CONTEXT_ENTITY_TOKENS = new Set<string>([
   'interacting_entity',
 ])
 
-/**
- * The `target` of a `score` number provider. MC can only read the executing context entity or a
- * fixed player name/UUID here — arbitrary selectors are not representable. So `@s` (and the loot
- * context tokens) must be encoded as the `context` target: `{type:'fixed', name:'@s'}` would be
- * read as a literal entity named "@s" and evaluate to 0.
- */
 function scoreProviderTarget(score: Score): JsonScoreProvider {
   const target = String(score.target)
   if (target === '@s') return { type: 'context', target: 'this' }

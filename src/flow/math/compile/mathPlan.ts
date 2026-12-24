@@ -7,7 +7,8 @@ import type { JsonContextFloatProvider } from '../../../arguments/generated/_jso
 import type { JsonContextIntProvider } from '../../../arguments/generated/_json/data/number_provider/context_int.ts'
 import { BinaryOpNode, AggregateNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
-import { LiteralNode, StorageRefNode } from '../ast/nodes/leaves'
+import { LiteralNode, ScoreboardRefNode, StorageRefNode } from '../ast/nodes/leaves'
+import { rootFlow } from '../ast/rootFlow'
 import { MathReturnNode } from '../ast/nodes/control'
 import { compileBranchResult } from './branchCompiler'
 import {
@@ -42,18 +43,20 @@ function normalizedConstant(value: number, kind: MathKind): number {
 }
 
 /**
- * Apply a multi-call group's shared input storage addresses to the primary
- * function's input nodes before its AST is analyzed/lowered.
+ * Point a shared math block's input nodes at its own shared input storage
+ * addresses before its AST is analyzed/lowered.
  */
 export function applySharedInputs(
   fn: MathFunctionNode,
   sharedInputs: ReadonlyArray<SharedInputSlot>,
 ): void {
   for (const slot of sharedInputs) {
-    if (slot.kind !== 'storage') continue
     const target = fn.inputs[slot.position]
-    if (!StorageRefNode.is(target)) continue
-    target.dataPoint = slot.sharedDp
+    if (slot.kind === 'storage') {
+      if (StorageRefNode.is(target)) target.dataPoint = slot.sharedDp
+      continue
+    }
+    if (ScoreboardRefNode.is(target)) target.score = slot.sharedScore
   }
 }
 
@@ -73,7 +76,7 @@ export function resolveResultExpression(fn: MathFunctionNode): MathExpressionNod
     }
     if (latest) return latest
   }
-  const retNode = fn.body.find((n) => MathReturnNode.is(n))
+  const retNode = rootFlow(fn).returnNode
   if (MathReturnNode.is(retNode) && MathExpressionNode.is(retNode.value)) return retNode.value
   return undefined
 }
@@ -171,7 +174,7 @@ function planRecordOutput(
     kind: 'record'
     fields: Record<string, MathKind>
   }
-  const retNode = fn.body[0]
+  const retNode = rootFlow(fn).returnNode
   const record: Record<string, MathExpressionNode> = MathReturnNode.is(retNode)
     && !MathExpressionNode.is(retNode.value)
     ? retNode.value

@@ -3,7 +3,7 @@ import { test } from './__setup'
 import { DataVariable, Float, Integer, NBT } from '../../dist/exports/index.js'
 import chalk from 'chalk-template'
 
-console.log(chalk`{blue [test]} Registered 81 Tests`)
+console.log(chalk`{blue [test]} Registered 86 Tests`)
 
 export function registerMathTests() {
   /**
@@ -1222,6 +1222,144 @@ export function registerMathTests() {
     async (r) => {
       expect(r.passed).toBe(true)
       assertHasCompute(r, 'math_datapoint_input')
+    }
+  )
+
+  test('SharedDataPointInputs', 'math_shared_dp_inputs',
+    (create, { Test, _ }) => create(() => {
+      const dpA = DataVariable(undefined, 'math_shared_dp_a')
+      dpA.set(NBT.float(5))
+      const dpB = DataVariable(undefined, 'math_shared_dp_b')
+      dpB.set(NBT.float(7))
+
+      const m = _.Math(Float, (_, x: Float) => {
+        _.return(x.multiply(_.float(2)))
+      })
+
+      const a = m(dpA).data()
+      const b = m(dpB).data()
+
+      _.if(
+        _.and(a.equals(NBT.float(10)), b.equals(NBT.float(14))),
+        () => Test.succeed(),
+      ).else(() => Test.fail([a, b]))
+    }),
+    async (r) => {
+      expect(r.passed).toBe(true)
+      assertHasCompute(r, 'math_shared_dp_inputs')
+    }
+  )
+
+  test('SharedScoreInputs', 'math_shared_score_inputs',
+    (create, pack) => create(() => {
+      const scoreA = pack.Variable(5, 'math_shared_score_a')
+      const scoreB = pack.Variable(7, 'math_shared_score_b')
+
+      const m = pack._.Math(Float, (math, x: Float) => {
+        math.return(x.multiply(math.float(2)))
+      })
+
+      const a = m(scoreA).data()
+      const b = m(scoreB).data()
+
+      pack._.if(
+        pack._.and(a.equals(NBT.float(10)), b.equals(NBT.float(14))),
+        () => pack.Test.succeed(),
+      ).else(() => pack.Test.fail([a, b]))
+    }),
+    async (r) => {
+      expect(r.passed).toBe(true)
+      assertHasCompute(r, 'math_shared_score_inputs')
+    }
+  )
+
+  test('MultiFunctionSharedShape', 'math_multi_function_shared_shape',
+    (create, { Test, _ }) => create(() => {
+      const dp = DataVariable(undefined, 'math_multi_fn_shared_dp')
+      dp.set(NBT.float(3))
+
+      const scalar = _.Math(Float, (_, x: Float) => {
+        _.return(x.add(_.float(2)))
+      })
+      const record = _.Math({ sum: Float, prod: Float }, (_, x: Float) => {
+        _.return({
+          sum: _.add(x, _.float(1)),
+          prod: _.multiply(x, _.float(4)),
+        })
+      })
+
+      const scalarOut = scalar(dp).data()
+      const recordOut = record(dp)
+      const sum = recordOut.sum.data()
+      const prod = recordOut.prod.data()
+
+      _.if(
+        _.and(
+          scalarOut.equals(NBT.float(5)),
+          _.and(sum.equals(NBT.float(4)), prod.equals(NBT.float(12))),
+        ),
+        () => Test.succeed(),
+      ).else(() => Test.fail([scalarOut, sum, prod]))
+    }),
+    async (r) => {
+      expect(r.passed).toBe(true)
+      assertHasCompute(r, 'math_multi_function_shared_shape')
+    }
+  )
+
+  test('EarlyReturnFallback', 'math_early_return_fallback',
+    (create, { Test, _ }) => create(() => {
+      const dpMatch = DataVariable(undefined, 'math_early_ret_match')
+      dpMatch.set(NBT.float(1))
+      const dpFallback = DataVariable(undefined, 'math_early_ret_fallback')
+      dpFallback.set(NBT.float(2))
+
+      const m = _.Math(Float, (math, x: Float) => {
+        math.if(x['=='](1), () => { math.return(math.float(10)) })
+        math.return(math.float(99))
+      })
+
+      const a = m(dpMatch).data()
+      const b = m(dpFallback).data()
+
+      _.if(
+        _.and(a.equals(NBT.float(10)), b.equals(NBT.float(99))),
+        () => Test.succeed(),
+      ).else(() => Test.fail([a, b]))
+    }),
+    async (r) => {
+      expect(r.passed).toBe(true)
+      assertHasCompute(r, 'math_early_return_fallback')
+    }
+  )
+
+  test('EarlyReturnRecord', 'math_early_return_record',
+    (create, { Test, _ }) => create(() => {
+      const dp = DataVariable(undefined, 'math_early_ret_record_dp')
+      dp.set(NBT.float(3))
+
+      const m = _.Math({ a: Float, b: Float }, (math, x: Float) => {
+        math.if(x['=='](1), () => {
+          math.return({ a: math.float(10), b: math.float(20) })
+        })
+        math.return({
+          a: x,
+          b: math.multiply(x, math.float(2)),
+        })
+      })
+
+      const out = m(dp)
+      const a = out.a.data()
+      const b = out.b.data()
+
+      _.if(
+        _.and(a.equals(NBT.float(3)), b.equals(NBT.float(6))),
+        () => Test.succeed(),
+      ).else(() => Test.fail([a, b]))
+    }),
+    async (r) => {
+      expect(r.passed).toBe(true)
+      assertHasCompute(r, 'math_early_return_record')
     }
   )
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { SandstoneCore } from '../src/core/sandstoneCore.ts'
 import { MathFunctionNode } from '../src/flow/math/ast/MathFunctionNode.ts'
 import type { MathNode } from '../src/flow/math/ast/MathNode.ts'
-import { LiteralNode, LoopIteratorNode } from '../src/flow/math/ast/nodes/leaves.ts'
+import { LiteralNode, LoopIteratorNode, ScoreboardRefNode, StorageRefNode } from '../src/flow/math/ast/nodes/leaves.ts'
 import { AggregateNode, BinaryOpNode } from '../src/flow/math/ast/nodes/operators.ts'
 import { ConversionNode } from '../src/flow/math/ast/nodes/conversion.ts'
 import { MathReturnNode } from '../src/flow/math/ast/nodes/control.ts'
@@ -112,6 +112,44 @@ describe('Math transform contract', () => {
     expect(fn.constantResult).toBe(ret.value)
   })
 
+  test('ConstantFoldingVisitor rewires folded record fields', () => {
+    const core = { mathStack: [] } as unknown as SandstoneCore
+    const fn = new MathFunctionNode(core, [], {
+      kind: 'record',
+      fields: { a: 'float', b: 'float' },
+    })
+    let ret!: MathReturnNode
+    let loop!: LoopIteratorNode
+    fn.frame.run(() => {
+      const sum = new BinaryOpNode(
+        core,
+        'add',
+        [new LiteralNode(core, 1, 'float'), new LiteralNode(core, 2, 'float')],
+        'float',
+      )
+      loop = new LoopIteratorNode(core, 'float')
+      const identity = new BinaryOpNode(
+        core,
+        'mul',
+        [loop, new LiteralNode(core, 1, 'float')],
+        'float',
+      )
+      ret = new MathReturnNode(core, { a: sum, b: identity })
+      fn.append(ret)
+    })
+
+    new ConstantFoldingVisitor().run(fn)
+
+    const value = ret.value as Record<string, MathNode>
+    expect(value.a).toBeInstanceOf(LiteralNode)
+    expect((value.a as LiteralNode).value).toBe(3)
+    expect(value.b).toBe(loop)
+    expect(value.a.parent).toBe(ret)
+    expect(value.b.parent).toBe(ret)
+    expect(fn.recordConstantResult?.a).toBe(3)
+    expect(fn.recordConstantResult?.b).toBeUndefined()
+  })
+
   test('ConstantFoldingVisitor keeps node identity when folding a child in place', () => {
     const { fn, core } = makeFunction()
     let outer!: AggregateNode
@@ -169,6 +207,54 @@ describe('Math transform contract', () => {
     expect(replacements[0]).toBeInstanceOf(LiteralNode)
     expect((replacements[0] as LiteralNode).value).toBe(9)
     expect(binaries).toContain(replacements[0].parent)
+  })
+})
+
+describe('Math input shape keys', () => {
+  const dp = (path: string) => ({
+    currentTarget: 'ns:storage',
+    path,
+    type: 'storage' as const,
+  })
+
+  test('data-point inputs share a shape key regardless of address', () => {
+    const core = { mathStack: [] } as unknown as SandstoneCore
+    const a = new StorageRefNode(core, dp('a') as never, 'float')
+    const b = new StorageRefNode(core, dp('b') as never, 'float')
+
+    expect(a.getInputShapeKey()).toBe('storage:float')
+    expect(b.getInputShapeKey()).toBe(a.getInputShapeKey())
+  })
+
+  test('data-point, score and literal inputs have distinct shape keys', () => {
+    const core = { mathStack: [] } as unknown as SandstoneCore
+    const storage = new StorageRefNode(core, dp('a') as never, 'float')
+    const integerStorage = new StorageRefNode(core, dp('a') as never, 'integer')
+    const score = new ScoreboardRefNode(core, {
+      target: '@s',
+      objective: 'obj',
+    } as never, 'float')
+    const literal = new LiteralNode(core, 1, 'float')
+    const integerLiteral = new LiteralNode(core, 1, 'integer')
+
+    expect(storage.getInputShapeKey()).toBe('storage:float')
+    expect(integerStorage.getInputShapeKey()).toBe('storage:integer')
+    expect(score.getInputShapeKey()).toBe('score:float')
+    expect(literal.getInputShapeKey()).toBe('literal:float:1')
+    expect(integerLiteral.getInputShapeKey()).toBe('literal:integer:1')
+  })
+
+  test('bound input nodes identify by slot, not by concrete address', () => {
+    const core = { mathStack: [] } as unknown as SandstoneCore
+    const first = new StorageRefNode(core, dp('a') as never, 'float')
+    const second = new StorageRefNode(core, dp('b') as never, 'float')
+    first.inputSlot = 0
+    second.inputSlot = 0
+    const otherSlot = new StorageRefNode(core, dp('c') as never, 'float')
+    otherSlot.inputSlot = 1
+
+    expect(first.getStructuralKey()).toBe(second.getStructuralKey())
+    expect(first.getStructuralKey()).not.toBe(otherSlot.getStructuralKey())
   })
 })
 

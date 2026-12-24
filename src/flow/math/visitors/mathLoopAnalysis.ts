@@ -23,13 +23,10 @@ import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
 /**
  * The most iterations a loop may have.
  *
- * The cap is not a speed tradeoff — an unrolled body is always faster
+ * The cap is not a speed tradeoff, an unrolled body is always faster
  * than the recursive lowering. It is a SIZE limit: an unrolled body
  * is inlined into the provider tree, and MC parses datapack registry
- * JSON with Gson, which refuses to nest deeper than 255 levels. A
- * provider that breaks the limit does not just fail to parse — the
- * whole registry load fails with it, and the ENTIRE datapack stops
- * reloading.
+ * JSON with Gson, which refuses to nest deeper than 255 levels.
  *
  * So the loop's iteration count has to be KNOWN at compile time: the
  * body is unrolled that many times, and the compiler refuses to emit
@@ -42,7 +39,7 @@ export const MAX_LOOP_ITERATIONS = 100
  * conjunct "never fails".
  *
  * The count itself is exact for every loop that fits the limit, so
- * this only decides what to say about a loop that is FAR too long —
+ * this only decides what to say about a loop that is FAR too long
  * and it is what separates "the loop never ends" from "the loop runs
  * for a very long time".
  */
@@ -63,7 +60,7 @@ export interface LoopAnalysis {
 /**
  * The static analysis of a math block's loops.
  *
- * A loop is unrolled — its body is inlined once per iteration — so
+ * A loop is unrolled (its body is inlined once per iteration) so
  * the compiler has to know how many iterations there are BEFORE it
  * emits anything. That means the loop's iterator and its condition
  * have to be analysable:
@@ -71,14 +68,14 @@ export interface LoopAnalysis {
  *   - The **starting value** has to be a constant.
  *   - The **step** has to be a constant (the iterator is advanced by a
  *     fixed amount each iteration).
- *   - The **condition** has to hold a static bound — a comparison of
+ *   - The **condition** has to hold a comparison of
  *     the iterator against a literal.
  *
  * A DYNAMIC bound is fine as long as it is `and`-ed with a static one:
  * the loop stops at whichever fails first, so the static conjunct is
  * what caps the iteration count.
  *
- * The analysis throws when it can't count the loop — that is a
+ * The analysis throws when it can't count the loop. That is a
  * compile-time error, not a warning, because an uncountable loop
  * cannot be unrolled.
  *
@@ -92,7 +89,7 @@ export interface LoopAnalysis {
  *       → 100 iterations
  *
  * Each conjunct of the condition is simulated on its own, and the
- * tightest one wins — the loop ends at the first conjunct to fail.
+ * tightest one wins; the loop ends at the first conjunct to fail.
  */
 export function analyseLoop(loop: MathLoopNode): LoopAnalysis {
   if (!loop.iterator) {
@@ -116,7 +113,7 @@ export function analyseLoop(loop: MathLoopNode): LoopAnalysis {
     throw new Error(
       '_.Math.for: the loop\'s step isn\'t a constant, so the compiler '
       + 'can\'t count its iterations. The iterator has to advance by a fixed '
-      + 'amount each iteration — adding a constant to it.',
+      + 'amount each iteration.',
     )
   }
 
@@ -133,7 +130,7 @@ export function analyseLoop(loop: MathLoopNode): LoopAnalysis {
     throw new Error(
       '_.Math.for: the loop\'s condition has no static bound, so the '
       + 'compiler can\'t count its iterations. The condition has to compare '
-      + 'the iterator against a constant — a dynamic bound is fine as long '
+      + 'the iterator against a constant, a dynamic bound is fine as long '
       + 'as it is `and`-ed with a static one.',
     )
   }
@@ -149,44 +146,6 @@ export function analyseLoop(loop: MathLoopNode): LoopAnalysis {
 }
 
 /**
- * Every loop in the function — including the ones nested in a branch
- * or in another loop.
- *
- * The function's own body only holds the TOP-LEVEL statements, so the
- * walk descends into the branches' and cases' bodies.
- */
-function findLoops(fn: MathFunctionNode): MathLoopNode[] {
-  const loops: MathLoopNode[] = []
-
-  const walkBody = (body: MathNode[]) => {
-    for (const node of body) {
-      if (MathLoopNode.is(node)) {
-        loops.push(node)
-        walkBody(node.body)
-        continue
-      }
-      if (MathIfNode.is(node)) {
-        // The chain: the `if` head, then its `elseIf` / `else` clauses.
-        let clause: MathFlowClauseNode | undefined = node
-        while (clause) {
-          walkBody(clause.body)
-          clause = clause.nextFlowNode
-        }
-        continue
-      }
-      if (MathSwitchNode.is(node)) {
-        for (const switchCase of node.staticCases) walkBody(switchCase.body)
-        for (const switchCase of node.conditionCases) walkBody(switchCase.body)
-        if (node.defaultCase) walkBody(node.defaultCase.body)
-      }
-    }
-  }
-
-  walkBody(fn.body)
-  return loops
-}
-
-/**
  * The loop's starting value, when it is a constant.
  */
 function staticInitial(loop: MathLoopNode): number | undefined {
@@ -198,12 +157,12 @@ function staticInitial(loop: MathLoopNode): number | undefined {
 }
 
 /**
- * The loop's step — how much the iterator advances per iteration.
+ * The loop's step; how much the iterator advances per iteration.
  *
  * The step comes from the user's `iterate` callback, which is opaque
  * JavaScript: the only way to know what it does is to RUN it. It is
  * run once, against a throwaway iterator, and the result has to be an
- * addition of a constant to that iterator — anything else (a
+ * addition of a constant to that iterator. Anything else (a
  * multiplication, a dynamic operand) is not a fixed step, and the
  * compiler can't count the loop.
  *
@@ -312,8 +271,7 @@ export function findMarkerInNodes(nodes: MathNode[]): LoopIteratorNode | undefin
 }
 
 /**
- * How many iterations the loop can run — the tightest cap among the
- * condition's conjuncts.
+ * How many iterations the loop can run
  */
 function boundedIterations(
   condition: MathConditionNode,
@@ -334,15 +292,13 @@ function boundedIterations(
       if (bound === undefined || cap.cap < bound) bound = cap.cap
     }
   } finally {
-    // The binding is the analysis's own scratch space — the node is
-    // not a constant outside it.
     if (marker) marker.boundValue = undefined
   }
   return { cap: bound, unbounded }
 }
 
 /**
- * The condition's conjuncts — an `and` is a list of conditions that
+ * The condition's conjuncts. An `and` is a list of conditions that
  * each have to hold, and the loop ends at the first one to fail.
  *
  * An `or` is NOT split: the loop only ends when EVERY side of the
@@ -358,12 +314,10 @@ function conjunctsOf(condition: MathConditionNode): MathConditionNode[] {
 }
 
 /**
- * What a conjunct says about the loop's length.
- *
- *   - `cap` — the conjunct stops holding at that iteration, so the
+ *   - `cap` - the conjunct stops holding at that iteration, so the
  *     loop runs at most that many times.
- *   - `unbounded` — the conjunct holds forever; the loop never ends.
- *   - `unknown` — the conjunct's value can't be determined, so it
+ *   - `unbounded` - the conjunct holds forever; the loop never ends.
+ *   - `unknown` - the conjunct's value can't be determined, so it
  *     caps nothing.
  */
 type ConjunctCap =
@@ -376,7 +330,7 @@ type ConjunctCap =
  *
  * The conjunct is evaluated once per iteration, with the iterator
  * bound to the value it has at that iteration. It stops the loop when
- * it turns false — that iteration is the cap.
+ * it turns false.
  *
  * A conjunct that is not statically determinable (its other side is
  * dynamic) caps nothing: the loop might end earlier for reasons the
@@ -399,15 +353,15 @@ function capOf(
   }
   // The conjunct still holds after this many iterations. It either
   // never fails, or it fails so far out that the count doesn't
-  // matter — both are errors, but they are different mistakes.
+  // matter: both are errors, but they are different mistakes.
   const never = neverFails(conjunct, marker, initial, step)
   if (never === true) return { kind: 'unbounded' }
   return { kind: 'cap', cap: SIMULATED_ITERATIONS + 1 }
 }
 
 /**
- * True when a conjunct holds for EVERY iteration — the loop would
- * never end.
+ * True when a conjunct holds for EVERY iteration (the loop would
+ * never end).
  *
  * `undefined` when it can't be told, which is treated as "it does
  * eventually fail".
@@ -482,7 +436,7 @@ function neverFails(
 }
 
 /**
- * The constant added to the iterator in an expression — `undefined`
+ * The constant added to the iterator in an expression, `undefined`
  * when the expression is not the iterator plus a constant.
  *
  *     marker          → 0

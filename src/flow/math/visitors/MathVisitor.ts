@@ -54,12 +54,12 @@ function collectFrames(root: MathFrame): MathFrame[] {
  *
  * A visitor edits nodes in one of two explicit ways:
  *
- * - **Replacement** — return a new node built through the `rebuild()`
+ * - **Replacement** - return a new node built through the `rebuild()`
  *   contract (`visitChildren` does this for you). The runner caches the
  *   replacement, orphans the replaced node, and claims nodes created during
  *   the visit. Prefer this when the transform doesn't need node identity.
  *
- * - **In-place** — rewrite the node's child fields through
+ * - **In-place** - rewrite the node's child fields through
  *   `visitChildrenInPlace` / `mapChildrenInPlace` and return the same node.
  *   Use this only when identity matters (handles and return snapshots point
  *   at these node objects). Child replacements discovered via `visit()` are
@@ -168,7 +168,7 @@ export abstract class MathVisitor {
     const cached = this._visitCache.get(node)
     if (cached !== undefined) return cached
     // The replacement is constructed in the replaced node's provenance frame,
-    // but is not recorded there — `flushPass` claims it into `_ownerFrame`'s
+    // but is not recorded there, `flushPass` claims it into `_ownerFrame`'s
     // trail.
     const result = MathNode.withFrame(
       node.frame,

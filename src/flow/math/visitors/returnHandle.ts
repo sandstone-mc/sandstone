@@ -1,5 +1,6 @@
 import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
+import { rootFlow } from '../ast/rootFlow'
 import { MathReturnNode, type MathReturnSnapshot } from '../ast/nodes/control'
 import { ConditionalNode } from '../ast/nodes/conditional'
 import { AggregateNode, BinaryOpNode } from '../ast/nodes/operators'
@@ -10,26 +11,25 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<'returnHandle', str
 
   override analyze(fn: MathFunctionNode): string | null {
     // The chain analysis already classifies roots and assigns handle
-    // IDs — pull its `rootToId` to translate the discovered root
+    // IDs. Pull its `rootToId` to translate the discovered root
     // into a stable handle name.
     const chainAnalysis = fn.analyses.chain
     if (!chainAnalysis) return null
 
-    // The body's first (and usually only) entry is `MathReturnNode`.
-    // For now the math layer only supports a single return at the
-    // top level — multi-return is out of scope for v1.
-    const first = fn.body[0]
-    const ret = MathReturnNode.is(first) ? first : undefined
-    return this.walkReturn(ret?.value, chainAnalysis.rootToId)
+    // Branch structures own the result provider; there's no single chain
+    // handle to fold into the result storage.
+    const { branches, returnNode } = rootFlow(fn)
+    if (branches.length > 0) return null
+    return this.walkReturn(returnNode?.value, chainAnalysis.rootToId)
   }
 
   /**
    * Walk a return value back to its chain root and return that root's
-   * handle ID — or null if no chain root is reachable (e.g. a return
+   * handle ID or null if no chain root is reachable (e.g. a return
    * of a literal).
    *
    * The walk mirrors the chain analysis's own: a node that IS a chain
-   * root (a fresh handle's start node — a binary op built by one of
+   * root (a fresh handle's start node; a binary op built by one of
    * the `math.*` helpers, a conditional) is its own root, so its own
    * ID is the answer. A node that EXTENDS someone else's chain is
    * found by walking `operands[0]` / `inputs[0]` back to the root it
@@ -50,7 +50,6 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<'returnHandle', str
     const seen = new Set<MathExpressionNode>()
     while (current && !seen.has(current)) {
       seen.add(current)
-      // The node's own ID — it is its own chain root.
       const ownId = rootToId.get(current)
       if (ownId) return ownId
       if (BinaryOpNode.is(current)) {
@@ -65,7 +64,7 @@ export class ReturnHandleVisitor extends MathAnalysisVisitor<'returnHandle', str
         current = current.onFalse
         continue
       }
-      // Leaf — the returned value may itself BE a chain root (a
+      // The returned value may itself BE a chain root (a
       // random, a storage read, a literal). There are no operands to
       // walk back through, so match it directly. Without this, a
       // returned leaf never folds into the result storage and the

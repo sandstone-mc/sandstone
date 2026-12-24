@@ -4,7 +4,6 @@ import type { Node } from 'sandstone/core/nodes'
 import type { MCFunctionNode } from 'sandstone/core/resources/datapack/mcfunction'
 import type { DataPointClass } from '../../../variables/Data'
 import type { Score } from '../../../variables/Score'
-import type { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 
 export type SharedInputSlot =
@@ -17,9 +16,8 @@ export type SharedInputSlot =
   | {
       position: number
       kind: 'score'
-      // TODO: when compileMathExpressionToProvider gains a ScoreboardRefNode branch.
-      callerScore: unknown
-      sharedScore: unknown
+      callerScore: Score
+      sharedScore: Score
     }
 
 export class MathInvocationNode extends ContainerCommandNode {
@@ -47,7 +45,8 @@ export class MathInvocationNode extends ContainerCommandNode {
 
   public inputs: SharedInputSlot[] = []
 
-  public reboundInputs: MathExpressionNode[] = []
+  /** Input-shape key computed from this call's binding nodes. */
+  public inputShapeKey = ''
 
   public scoreTarget: Score | undefined = undefined
 

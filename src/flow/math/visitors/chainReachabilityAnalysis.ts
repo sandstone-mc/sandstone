@@ -14,15 +14,12 @@ export class ChainReachabilityAnalysisVisitor extends MathAnalysisVisitor<
     fn: MathFunctionNode,
   ): Map<MathExpressionNode, Set<MathExpressionNode>> {
     // Reconstruct the same root classification the chain analysis
-    // uses — we need the SAME set of roots, otherwise a root's
+    // uses. We need the SAME set of roots, otherwise a root's
     // forward-reachable set would include nodes from a different
     // chain. Pull from the existing chain analysis output (set by
     // `MathChainAnalysisVisitor`, which runs first in the pipeline).
     const chainAnalysis = fn.analyses.chain
     if (!chainAnalysis) {
-      // Defensive — if the chain analysis didn't run (shouldn't
-      // happen, but guard anyway), return an empty map and let
-      // downstream code fail loudly if it expects data.
       return new Map()
     }
     const roots = new Set<MathExpressionNode>([
@@ -44,14 +41,14 @@ export class ChainReachabilityAnalysisVisitor extends MathAnalysisVisitor<
     while (changed) {
       changed = false
       for (const node of fn.frame.trail) {
-        // Filter to MathExpressionNodes — the map's keys and values
+        // Filter to MathExpressionNodes. The map's keys and values
         // are typed as `MathExpressionNode`, but `fn.frame.trail` is
         // the broader `MathNode[]`. Non-expression nodes (e.g.
         // MathIfNode, MathReturnNode) aren't chain-extending
         // operators and don't belong in any reachable set.
         if (!MathExpressionNodeClass.is(node)) continue
         // Find the bucket whose reachable set already contains the
-        // node's LHS / startNode — adding the current node extends
+        // node's LHS / startNode, adding the current node extends
         // that bucket's chain.
         let targetBucket: Set<MathExpressionNode> | undefined
         if (BinaryOpNode.is(node) && node.operands[0]) {

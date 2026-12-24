@@ -24,7 +24,6 @@ const same = lodash.isEqual
 
 const extractNumber = <Range extends NBTRange>(double: number | NBTAllNumberClasses<Range>): number => {
   if (double instanceof NBTPrimitive) {
-    // Longs are bigint-backed — structure coordinates are plain numbers.
     return typeof double.value === 'bigint' ? Number(double.value) : double.value
   }
   return double as number

@@ -9,6 +9,14 @@ export abstract class MathExpressionNode extends MathNode {
 
   abstract readonly kind: MathKind
 
+  /**
+   * Position of this node in its math block's input binding, when the node
+   * itself represents one of the block's symbolic input slots. Input slots
+   * identify by position rather than by their concrete data-point/score
+   * address so an AST shared across invocations can treat them as variables.
+   */
+  inputSlot?: number
+
   constructor(sandstoneCore: SandstoneCore) {
     super(sandstoneCore)
   }
@@ -28,6 +36,17 @@ export abstract class MathExpressionNode extends MathNode {
   evaluateAsConstant(): number | undefined {
     void this
     return undefined
+  }
+
+  /**
+   * Key describing this node's role as a math-block input. Two invocations
+   * with identical input shape keys can share one AST.
+   *
+   * Leaves override this with stable, kind-aware keys; complex expressions
+   * fall back to their structural identity.
+   */
+  getInputShapeKey(): string {
+    return `complex:${this.getStructuralKey()}`
   }
 
   /** @internal */

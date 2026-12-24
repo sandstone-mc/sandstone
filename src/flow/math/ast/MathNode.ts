@@ -17,17 +17,6 @@ export abstract class MathNode {
 
   type = this.constructor.name
 
-  /**
-   * The frame this node was constructed in — its lexical PROVENANCE.
-   *
-   * Provenance answers "where was this written?" and never changes. It is
-   * NOT the same as trail ownership: transforms can move a node into a
-   * different frame's `trail` while its `frame` stays put (loop unrolling
-   * flattens body nodes into the enclosing trail; visitor replacements
-   * are claimed by the flow frame they were created for). See
-   * `MathFrame` for the full distinction. `frame.function` always resolves
-   * to the math function that owns this node.
-   */
   readonly frame: MathFrame
 
   private static _constructionStack: MathConstructionContext[] = []

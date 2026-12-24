@@ -24,7 +24,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
       // Not a known-flattenable aggregate (e.g. `length`, `avg`).
       // `avg` would be tempting (commutative) but isn't truly
       // associative: avg(avg(a, b), c) ≠ avg(a, b, c) when the
-      // inner set's cardinality isn't 2. Bail out — leave for a
+      // inner set's cardinality isn't 2. Bail out, leave for a
       // future visitor pass if MC adds n-ary `avg` support.
       return super.visitAggregateNode(node)
     }
@@ -53,8 +53,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     // get flattened in the same pass via recursion. Non-aggregate
     // inputs recurse normally (e.g. a nested BinOp inside the
     // aggregate still gets visited for any deeper transform
-    // passes — including `visitBinaryOpNode` below for sub/div
-    // chains).
+    // passes, including `visitBinaryOpNode` below for sub/div chains).
     const newInputs = flatInputs.map((i) => this.visit(i) as MathExpressionNode)
 
     if (
@@ -73,7 +72,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     const absorber = BINARY_CHAIN_ABSORBERS[node.op]
     if (!absorber) {
       // No safe chain form for this op (`mod`, `pow`, ...). Just
-      // recurse into operands normally — they might still be
+      // recurse into operands normally, they might still be
       // aggregate chains that this visitor can flatten.
       return super.visitBinaryOpNode(node)
     }
@@ -86,7 +85,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     const newRhs = this.visit(node.operands[1]) as MathExpressionNode
 
     // LHS-extending chain: `binop(binop(a, b), c)` → `binop(a, combine(b, c))`.
-    // `combine` is `add` for `sub`, `mul` for `div` — the algebraic
+    // `combine` is `add` for `sub`, `mul` for `div`. The algebraic
     // identity `sub(a, b) - c = a - (b + c)` (and the div analogue).
     //
     // Only valid in the INTEGER kind. Integer subtraction/division are exact
@@ -95,7 +94,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     // ordered split that deliberately subtracts the two terms in sequence.
     //
     // RHS-extending chains like `binop(a, binop(b, c))` are NOT
-    // safe to transform — `a - (b - c) ≠ a - b - c` — so we only
+    // safe to transform (`a - (b - c) ≠ a - b - c`) so we only
     // match LHS patterns.
     if (
       node.kind === 'integer' &&
@@ -104,12 +103,12 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
     ) {
       const innerLhs = newLhs.operands[0]
       const innerRhs = newLhs.operands[1]
-      // Build the absorbing node: `combine(innerRhs, newRhs)` —
-      // also recurse into its operands so any nested chains there
+      // Build the absorbing node: `combine(innerRhs, newRhs)`
+      // Also recurse into its operands so any nested chains there
       // get flattened in the same pass. The absorbing op is ALWAYS
       // an `add` or `mul` aggregate (per `BINARY_CHAIN_ABSORBERS`
       // above), and MC's `add` / `mul` providers are aggregate-only
-      // (`{type, inputs: [...]}` — no binary `{left, right}` shape
+      // (`{type, inputs: [...]}`; no binary `{left, right}` shape
       // exists for these ops in the JSON spec). Using a `BinaryOpNode`
       // here would create a shape the compiler can't emit; using
       // `AggregateNode` keeps the flattened AST serializable.
@@ -117,9 +116,7 @@ export class FlattenExpressionChainVisitor extends MathVisitor {
         node.sandstoneCore,
         absorber.rhsOp,
         [this.visit(innerRhs) as MathExpressionNode, this.visit(newRhs) as MathExpressionNode],
-        // Kind follows the operands — both innerRhs and newRhs share
-        // kind (operator kind is per-side; the compiler will widen
-        // via `from_int` if needed).
+        // Kind follows the operands, both innerRhs and newRhs share kind.
         innerRhs.kind,
       )
       // Outer survives; its operands become [innerLhs, absorbedRhs].

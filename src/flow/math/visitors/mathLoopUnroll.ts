@@ -35,8 +35,7 @@ export class MathLoopUnrollVisitor extends MathVisitor {
 }
 
 /**
- * Every loop in the function — including the ones nested in a branch
- * or in another loop.
+ * Every loop in the function (including the ones nested in a branch or in another loop).
  */
 function findLoops(fn: MathFunctionNode): MathLoopNode[] {
   const loops: MathLoopNode[] = []
@@ -106,7 +105,7 @@ function unrollLoop(
  * The loop statement is being flattened into its enclosing flow: this
  * drains the loop body's trail and transfers ownership of its nodes to
  * `loop.frame` (the frame that owns the loop statement). The moved nodes
- * keep `loop.bodyFrame` as their lexical provenance — only trail
+ * keep `loop.bodyFrame` as their lexical provenance, only trail
  * ownership changes.
  */
 function unrollBody(

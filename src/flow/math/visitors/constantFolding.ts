@@ -4,6 +4,7 @@ import { MathExpressionNode } from '../ast/MathExpressionNode'
 import type { MathKind } from '../ast/MathExpressionNode'
 import type { MathFunctionNode } from '../ast/MathFunctionNode'
 import { LiteralNode, CopyNode, validateInt32 } from '../ast/nodes/leaves'
+import { rootFlow } from '../ast/rootFlow'
 import { MathFlowClauseNode, MathIfNode, MathReturnNode, type MathReturnSnapshot } from '../ast/nodes/control'
 import { AggregateNode, BinaryOpNode, UnaryOpNode } from '../ast/nodes/operators'
 import { ConversionNode } from '../ast/nodes/conversion'
@@ -24,11 +25,10 @@ export class ConstantFoldingVisitor extends MathVisitor {
     // expression IS the literal. Without this handoff the
     // chain analysis would produce no updates (the literal
     // isn't a BinaryOp or Aggregate), and the compiler would
-    // emit no command — the fold would be invisible at the
-    // JSON layer.
-    const ret = fn.body[0]
-    if (MathReturnNode.is(ret) && LiteralNode.is(ret.value)) {
-      fn.constantResult = ret.value
+    // emit no command.
+    const { branches, returnNode } = rootFlow(fn)
+    if (branches.length === 0 && MathReturnNode.is(returnNode) && LiteralNode.is(returnNode.value)) {
+      fn.constantResult = returnNode.value
     }
   }
 
@@ -100,31 +100,29 @@ export class ConstantFoldingVisitor extends MathVisitor {
         final = final.source
       }
       // A return INSIDE a branch is the branch's value, not the
-      // block's result — the block's result comes from the branch
+      // block's result. The block's result comes from the branch
       // structure. Only a top-level return promotes a folded literal
       // to the block's constant result.
-      if (LiteralNode.is(final) && this.isTopLevelReturn(node)) {
+      if (
+        LiteralNode.is(final)
+        && this.isTopLevelReturn(node)
+        && rootFlow(this._fn!).branches.length === 0
+      ) {
         this._fn!.constantResult = final
       }
       return node
     }
-    // Record return: `_.return({ x: handle, y: handle })`. Each
-    // field is tracked independently — a constant field gets its
-    // value stored in `recordConstantResult[field]`; a non-constant
-    // field is left for the compiler's imperative path.
+    // Record return: `_.return({ x: handle, y: handle })`. Fold every
+    // field and write the replaced expressions back into the snapshot so
+    // later compilers (branches especially) see the folded tree.
     if (
       current !== null &&
-      typeof current === 'object' &&
-      !Array.isArray(current) &&
-      Object.getPrototypeOf(current) === Object.prototype
+      typeof current === 'object'
+      && !Array.isArray(current)
+      && Object.getPrototypeOf(current) === Object.prototype
     ) {
-      const record = current
-      if (!this._fn!.recordConstantResult) this._fn!.recordConstantResult = {}
-      for (const [key, value] of Object.entries(record)) {
-        // Fold the field's expression to a stable value. The return
-        // visitor runs before every aggregate has been visited, so
-        // a field that's a literal-foldable aggregate needs folding
-        // here (not waiting for the post-return walk).
+      const nextRecord: Record<string, MathExpressionNode> = {}
+      for (const [key, value] of Object.entries(current)) {
         let v: MathNode = value
         if (MathExpressionNode.is(v)) {
           v = this.foldExpression(v)
@@ -132,10 +130,21 @@ export class ConstantFoldingVisitor extends MathVisitor {
         if (CopyNode.is(v) && LiteralNode.is(v.source)) {
           v = v.source
         }
-        if (LiteralNode.is(v)) {
-          this._fn!.recordConstantResult![key] = v.value
+        const fieldValue = MathExpressionNode.is(v)
+          ? v
+          : value as MathExpressionNode
+        fieldValue.parent = node
+        nextRecord[key] = fieldValue
+        if (
+          LiteralNode.is(fieldValue)
+          && this.isTopLevelReturn(node)
+          && rootFlow(this._fn!).branches.length === 0
+        ) {
+          if (!this._fn!.recordConstantResult) this._fn!.recordConstantResult = {}
+          this._fn!.recordConstantResult[key] = fieldValue.value
         }
       }
+      node.value = nextRecord
     }
     return node
   }
@@ -155,8 +164,8 @@ export class ConstantFoldingVisitor extends MathVisitor {
     // resolved at compile time, where the taken branch's value
     // replaces the whole chain.
     //
-    // What the folder does own is the clause's BODY — fold it, and
-    // the rest of the chain, so a dead branch's expressions are
+    // What the folder does own is the clause's BODY. Fold it and
+    // the rest of the chain so a dead branch's expressions are
     // folded too.
     this.visitBodyInPlace(node)
     const next = node.nextFlowNode
@@ -274,7 +283,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
       return this.literal(node.sandstoneCore, identity, node.kind)
     }
     if (filtered.length === 1) {
-      // Only one input left — drop the aggregate entirely.
+      // Only one input left: drop the aggregate entirely.
       // Unwrap `CopyNode`-of-`LiteralNode` so the chain analysis
       // sees the literal as the chain root (the synthetic
       // constant promote only fires on `LiteralNode`).
@@ -285,7 +294,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
       }
       return survivor
     }
-    // Multiple survivors — input list is now smaller but the
+    // Multiple survivors. Input list is now smaller but the
     // aggregate still has work to do. Signal "no fold" so the
     // caller can try all-literal evaluation next.
     return undefined
@@ -294,7 +303,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
   /**
    * Fold the CONSTANT inputs of an aggregate into one.
    *
-   * `add([x, 1, 2, 3])` → `add([x, 6])` — the constants collapse into
+   * `add([x, 1, 2, 3])` → `add([x, 6])`: the constants collapse into
    * a single literal and the aggregate keeps the rest. This is what
    * keeps an unrolled loop's provider small: a loop that adds 0…99
    * becomes one `add` with a single constant beside the accumulator.
@@ -306,7 +315,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
    * pulled out of it.
    *
    * The aggregate's FIRST input is left alone: it is the chain's
-   * root — the handle's own value — and folding it would change the
+   * root (the handle's own value) and folding it would change the
    * chain's identity.
    *
    * In the float family the constants are combined in double
@@ -321,7 +330,6 @@ export class ConstantFoldingVisitor extends MathVisitor {
     const absorbed: MathExpressionNode[] = []
     let firstConstantAt = -1
     node.inputs.forEach((input, index) => {
-      // The first input is the chain's root — leave it be.
       if (index === 0) return
       const value = input.evaluateAsConstant()
       if (value === undefined) return
@@ -350,8 +358,6 @@ export class ConstantFoldingVisitor extends MathVisitor {
     inputs.splice(firstConstantAt, 0, literal)
     node.replaceChildren(inputs)
 
-    // The absorbed constants are gone from the tree — the runner
-    // drops them from the audit trail.
     for (const input of absorbed) {
       this.orphan(input)
     }
@@ -363,7 +369,7 @@ export class ConstantFoldingVisitor extends MathVisitor {
     // one (a copy that wraps a known-constant input).
     const values = node.inputs.map((i) => i.evaluateAsConstant())
     if (values.some((v) => v === undefined)) return undefined
-    // The aggregate's OWN evaluation decides the folded value — an
+    // The aggregate's OWN evaluation decides the folded value. An
     // aggregate whose inputs are constant can still refuse to fold
     // (integer `avg` leaves the rounding to MC's runtime), and
     // folding it anyway would produce `NaN`.

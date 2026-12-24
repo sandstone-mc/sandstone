@@ -169,33 +169,33 @@ export class MathReturnNode extends MathNode {
   }
 
   override children(): MathNode[] {
-    return MathExpressionNode.is(this.value)
-      ? [this.value]
-      : Object.values(this.value)
+    if (MathExpressionNode.is(this.value)) return [this.value]
+    return Object.values(this.value).filter((value): value is MathExpressionNode =>
+      MathExpressionNode.is(value))
   }
 
   override rebuild(children: readonly MathNode[]): MathReturnNode {
     if (MathExpressionNode.is(this.value)) {
       return new MathReturnNode(this.sandstoneCore, children[0] as MathExpressionNode)
     }
-    const value: Record<string, MathExpressionNode> = {}
+    const value: Record<string, MathNode> = { ...this.value }
     let i = 0
-    for (const key of Object.keys(this.value)) {
-      value[key] = children[i++] as MathExpressionNode
+    for (const key of Object.keys(value)) {
+      if (MathExpressionNode.is(value[key])) value[key] = children[i++]
     }
-    return new MathReturnNode(this.sandstoneCore, value)
+    return new MathReturnNode(this.sandstoneCore, value as MathReturnSnapshot)
   }
 
   override replaceChildren(children: readonly MathNode[]): this {
     if (MathExpressionNode.is(this.value)) {
       this.value = children[0] as MathExpressionNode
     } else {
-      const value: Record<string, MathExpressionNode> = {}
+      const value: Record<string, MathNode> = { ...this.value }
       let i = 0
-      for (const key of Object.keys(this.value)) {
-        value[key] = children[i++] as MathExpressionNode
+      for (const key of Object.keys(value)) {
+        if (MathExpressionNode.is(value[key])) value[key] = children[i++]
       }
-      this.value = value
+      this.value = value as MathReturnSnapshot
     }
     this.adoptChildren(this.children())
     return this
@@ -289,62 +289,35 @@ export class MathDefaultCaseNode extends MathContainerNode {
  * Both forms store a `condition: MathConditionNode` directly:
  *   - `while`: condition passed straight in.
  *   - `for`: `end(stubIterator)` invoked at construction, producing a
- *     condition that references the stub iterator. Lowerer substitutes
- *     the real iterator per iteration (literal per copy for unroll;
- *     score-backed handle for recursive).
+ *     condition that references the stub iterator. The lowerer substitutes
+ *     the real iterator per iteration.
  *
- * Two lowering strategies (lowerer picks, same for both kinds):
+ * Math loops are always unrolled into straight-line flow. `analyseLoop`
+ * (`visitors/mathLoopAnalysis.ts`) statically derives the iteration count
+ * and refuses uncountable loops; the cap is `MAX_LOOP_ITERATIONS` (100).
+ * A dynamic bound is accepted only when `and`-ed with a static bound that
+ * caps the count.
  *
- *   - **Statically rollable**: when the loop bounds are literal numbers
- *     (or score reads at compile time) AND the iteration count is
- *     reasonable (configurable cap, default ~256), the lowerer unfolds
- *     the body N times inline. No mcfunction emitted; pure provider
- *     graph. Best when the loop bounds are known (`for(let i = 0; i < 10;
- *     i++)` over a constant range).
+ * The cap is a SIZE limit, not a speed tradeoff: an unrolled body lands in
+ * the provider tree, and MC's JSON parser refuses nesting deeper than 255
+ * levels. The cost per iteration depends on body shape:
  *
- *   - **mcfunction-backed**: when bounds are dynamic (depend on other
- *     provider results) OR exceed the unroll cap.
+ * | body shape                            | levels/op | ceiling |
+ * |---------------------------------------|-----------|---------|
+ * | `acc + 1`, flattened to one n-ary add | 0         | none    |
+ * | `acc + 1`, stacked one add per op     | 2         | 127     |
+ * | `acc * 2 + 3`, mixed ops               | 4         | 61      |
  *
- * Body callback receives the handle the condition was written against. 
- * There is no `break` nor `continue`; a loop only ends when its condition fails.
+ * A same-op body flattens to a single n-ary provider whose depth does not
+ * grow with the iteration count (verified to 4096), so it has no ceiling.
+ *
+ * Body callback receives the handle the condition was written against.
+ * There is no `break` nor `continue`; a loop only ends when its condition
+ * fails. A `return` inside a loop is refused.
  */
 export class MathLoopNode extends MathContainerNode {
   static is(node: unknown): node is MathLoopNode {
     return node instanceof MathLoopNode
-  }
-
-  /**
-   * Maximum iteration count that the lowerer will statically unroll.
-   * Beyond this, the lowerer falls back to a recursive mcfunction.
-   * Default 10. Override via `setMaxUnrollCount()`.
-   *
-   * ## The binding constraint is provider JSON depth, not this count
-   *
-   * Measured on the integrated server: an unrolled body is *always*
-   * faster than the recursive lowering (1.7× at 1 iteration, 72× at
-   * 1024). The recursive path pays a function call and a scoreboard
-   * bump per iteration on top of the storage round-trip both paths
-   * share. So the cap is not a speed tradeoff.
-   *
-   * The cost per iteration depends on the body shape, so the lowerer
-   * must budget on the compiled tree's depth rather than on a fixed
-   * iteration count:
-   *
-   * | body shape                            | levels/op | ceiling |
-   * |---------------------------------------|-----------|---------|
-   * | `acc + 1`, flattened to one n-ary add | 0         | none    |
-   * | `acc + 1`, stacked one add per op     | 2         | 127     |
-   * | `acc * 2 + 3`, mixed ops               | 4         | 61      |
-   *
-   * A same-op body flattens to a single n-ary provider whose depth
-   * does not grow with the iteration count at all (verified to 4096),
-   * so it has no ceiling.
-   */
-  static MAX_UNROLL_COUNT = 10
-
-  /** @internal */
-  static setMaxUnrollCount(n: number): void {
-    MathLoopNode.MAX_UNROLL_COUNT = n
   }
 
   readonly condition: MathConditionNode

@@ -32,6 +32,7 @@ import {
   MathLoopNode,
   MathReturnNode,
 } from './ast/nodes/control'
+import { validateReturnForActiveFunction } from './ast/validateMathReturns'
 import type { MathCaseValue } from './ast/nodes/control'
 import * as polyfill from './polyfills'
 import { MathIfStatement, MathIfReturnOnlyStatement } from './ast/MathIfStatement'
@@ -438,15 +439,17 @@ export class SandstoneMath<R = MathOutputsSchema> {
 
   return(value: MathSchemaValue<R>) {
     const snap = snapshotMathValue(value as Float | Integer | Record<string, Float | Integer>)
-    const ret = new MathReturnNode(this.sandstoneCore, snap)
     const stack = this.sandstoneCore.mathStack
     if (stack.some((frame) => MathLoopNode.is(frame.container))) {
       throw new Error(
         '_.Math.return: a return inside a loop is not supported. Use the loop\'s condition to end the loop instead.',
       )
     }
-    const top = stack[stack.length - 1]?.container as { append?: (n: MathReturnNode) => void } | undefined
-    if (top && typeof top.append === 'function') {
+    validateReturnForActiveFunction(this.sandstoneCore, snap)
+    const ret = new MathReturnNode(this.sandstoneCore, snap)
+    const currentFrame = stack[stack.length - 1]
+    const top = currentFrame?.isBound ? currentFrame.container : undefined
+    if (top) {
       top.append(ret)
       return
     }

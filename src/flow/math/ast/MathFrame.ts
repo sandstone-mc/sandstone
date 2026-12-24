@@ -5,7 +5,7 @@ import type { MathNode } from './MathNode'
 
 /**
  * A math frame is both a lexical scope for node construction and the
- * owner of a `trail` — the ordered list of AST nodes that make up that
+ * owner of a `trail`; the ordered list of AST nodes that make up that
  * frame's flow.
  *
  * Provenance vs. trail ownership
@@ -13,13 +13,13 @@ import type { MathNode } from './MathNode'
  * These two roles are deliberately separate, and transforms make them
  * diverge:
  *
- * - `MathNode.frame` is PROVENANCE — the frame active when the node was
+ * - `MathNode.frame` is PROVENANCE - the frame active when the node was
  *   constructed (or the provenance of the node it replaced). It never
  *   changes, and answers "where was this written?". Frames are linked
  *   lexically, so `frame.function` always resolves to the math function
  *   the node belongs to, even after transforms.
  *
- * - `MathFrame.trail` is OWNERSHIP — the ordered flow log read by
+ * - `MathFrame.trail` is OWNERSHIP - the ordered flow log read by
  *   visitors and analyses. A transform may move a node into another
  *   frame's trail without touching its provenance. Loop unrolling is the
  *   main example: it drains `loop.bodyFrame.trail` into the trail of the

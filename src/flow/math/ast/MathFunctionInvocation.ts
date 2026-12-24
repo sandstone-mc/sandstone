@@ -1,12 +1,12 @@
 import type { SandstoneCore } from '../../../core/sandstoneCore'
 import type { DataPointClass } from '../../../variables/Data'
 import type { MCFunctionNode } from 'sandstone/core'
-import type { MathExpressionNode, MathKind } from './MathExpressionNode'
+import type { MathKind } from './MathExpressionNode'
 import type { MathFunctionNode } from './MathFunctionNode'
 import { Float, Integer, _RawFloatHandle, _RawIntegerHandle } from './handles'
-import type { Float as FloatHandle, Integer as IntegerHandle } from './handles'
 import { MathNode } from './MathNode'
-import { StorageRefNode } from './nodes/leaves'
+import { ScoreboardRefNode, StorageRefNode } from './nodes/leaves'
+import type { MathInputBinding } from '../input'
 import {
   MathInvocationNode as MathInvocationBridgeNode,
   type SharedInputSlot,
@@ -25,31 +25,41 @@ export class MathFunctionInvocationState {
   register(
     core: SandstoneCore,
     node: MathFunctionNode,
-    rebound: ReadonlyArray<FloatHandle | IntegerHandle>,
-    reboundStarts: Array<MathExpressionNode>,
+    binding: MathInputBinding,
     currentFn: MCFunctionNode,
   ): InvocationRegistration {
     const callIdx = this.invocationCount
     const slots: SharedInputSlot[] = []
-    rebound.forEach((h, i) => {
-      const startNode = h.startNode
-      if (!StorageRefNode.is(startNode)) return
-      const callerDp = startNode.dataPoint as DataPointClass<'storage'>
-      slots.push({
-        position: i,
-        kind: 'storage',
-        callerDp,
-        sharedDp: node.getSharedInputStorage(i),
-      })
+    binding.handles.forEach((handle, i) => {
+      const startNode = handle.startNode
+      if (StorageRefNode.is(startNode)) {
+        const callerDp = startNode.dataPoint as DataPointClass<'storage'>
+        slots.push({
+          position: i,
+          kind: 'storage',
+          callerDp,
+          sharedDp: node.getSharedInputStorage(i),
+        })
+        return
+      }
+      if (ScoreboardRefNode.is(startNode)) {
+        slots.push({
+          position: i,
+          kind: 'score',
+          callerScore: startNode.score,
+          sharedScore: node.getSharedInputScore(i),
+        })
+      }
     })
     const useCallNamespace = callIdx > 0
     this.invocationCount++
+    node.bridgeCount++
 
     const bridge = new MathInvocationBridgeNode(core, node, currentFn)
     bridge.callIdx = callIdx
     bridge.useCallNamespace = useCallNamespace
     bridge.inputs = slots
-    bridge.reboundInputs = reboundStarts
+    bridge.inputShapeKey = binding.shapeKey
     return { bridge, callIdx, useCallNamespace }
   }
 }

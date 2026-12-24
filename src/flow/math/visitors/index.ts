@@ -26,8 +26,7 @@ export function defaultMathTransformVisitors(): MathVisitor[] {
  * and store their typed outputs on `fn.analyses`. The compiler
  * reads the entries it needs and ignores the rest.
  *
- * Each analysis is read-only — no AST mutation, no orphan
- * tracking.
+ * Each analysis is read-only.
  */
 export function defaultMathAnalyses(): MathAnalysisVisitor<keyof MathAnalyses, unknown>[] {
   return [
@@ -38,6 +37,7 @@ export function defaultMathAnalyses(): MathAnalysisVisitor<keyof MathAnalyses, u
 }
 
 export function runDefaultMathVisitors(fn: MathFunctionNode): void {
+  if (fn.isPrepared) return
   // Transforms first. They reconcile their own trail changes, and analyses
   // below need to read the post-transform state.
   for (const visitor of defaultMathTransformVisitors()) {
@@ -48,6 +48,7 @@ export function runDefaultMathVisitors(fn: MathFunctionNode): void {
   for (const visitor of defaultMathAnalyses()) {
     visitor.run(fn)
   }
+  fn.isPrepared = true
 }
 
 export {

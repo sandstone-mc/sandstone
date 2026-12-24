@@ -3,8 +3,10 @@ import { DataPointPickClass } from '../../core/Macro'
 import { Score } from '../../variables/Score'
 import { NBTByte, NBTDouble, NBTFloat, NBTInt, NBTShort } from '../../variables/nbt/NBTs'
 import type { SandstoneCore } from '../../core/sandstoneCore'
-import type { MathKind } from './ast/MathExpressionNode'
+import type { MathExpressionNode, MathKind } from './ast/MathExpressionNode'
 import type { Float, Integer } from './ast/handles'
+import { MathFrame } from './ast/MathFrame'
+import { MathNode } from './ast/MathNode'
 import {
   BaseHandle,
   floatFromDataPoint,
@@ -92,4 +94,40 @@ export function handleFromInput(
       (input as { constructor?: { name?: string } }).constructor?.name ?? typeof input
     }`,
   )
+}
+
+/**
+ * The result of converting one call's raw inputs into math AST nodes.
+ *
+ * The binding owns the probe frame the input nodes were constructed in and the
+ * shape key derived from those nodes. A cache miss hands the frame and start
+ * nodes to the new `MathFunctionNode`; a cache hit leaves the binding
+ * call-local so the cached AST keeps its own provenance frame and input nodes.
+ */
+export class MathInputBinding {
+  readonly handles: (Float | Integer)[]
+  readonly startNodes: MathExpressionNode[]
+  readonly frame: MathFrame
+  readonly shapeKey: string
+
+  constructor(core: SandstoneCore, inputs: readonly MathInput[]) {
+    this.frame = new MathFrame(core, null)
+    this.handles = MathNode.withFrame(
+      this.frame,
+      () => inputs.map((input) => handleFromInput(core, input)),
+      { record: false },
+    )
+    this.startNodes = this.handles.map((handle) => handle.startNode)
+    this.startNodes.forEach((node, i) => {
+      node.inputSlot = i
+    })
+    this.shapeKey = this.startNodes.map((node) => node.getInputShapeKey()).join('|')
+  }
+}
+
+export function bindMathInputs(
+  core: SandstoneCore,
+  inputs: readonly MathInput[],
+): MathInputBinding {
+  return new MathInputBinding(core, inputs)
 }

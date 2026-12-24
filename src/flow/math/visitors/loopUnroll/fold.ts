@@ -9,7 +9,7 @@ import type { ChainStep } from './chains'
 import { replaceMarker, replaceMarkerCopy, switchCases, switchCaseCondition } from './clone'
 
 /**
- * The LAST iteration — the original body — folded in place into a conditional
+ * The LAST iteration (the original body) folded in place into a conditional
  * update (or a direct update for straight-line steps).
  */
 export function foldStep(

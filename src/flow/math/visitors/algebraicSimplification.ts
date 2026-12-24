@@ -49,18 +49,18 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
     const core = node.sandstoneCore
 
     // sub(0, x) → negate(x). Identity: 0 - x = -x for all x.
-    // NON-LITERAL rewrite — only safe when `node` is captured by
+    // NON-LITERAL rewrite. Only safe when `node` is captured by
     // some other flow-trail expression (parent will mutate its
     // operand reference in place to wire the new unary in). At a
     // chain root (no parent), rewriting leaves a unary root that
-    // the compiler doesn't emit — the chain silently produces no
+    // the compiler doesn't emit; the chain silently produces no
     // command and the result storage stays at its default.
     if (LiteralNode.is(a) && a.value === 0 && node.op === 'sub') {
       if (!this._capturedNodes.has(node)) return undefined
       return new UnaryOpNode(core, 'negate', b)
     }
 
-    // sub(x, x) → 0, div(x, x) → 1. Literal output — always
+    // sub(x, x) → 0, div(x, x) → 1. Literal output thats always
     // safe. The compiler inlines literal values; no chain-command
     // lifecycle depends on the wrapper node's identity.
     if (a.getStructuralKey() === b.getStructuralKey()) {
@@ -71,8 +71,7 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
       }
     }
 
-    // add(x, negate(x)) → 0. Literal output — always safe (same
-    // reason as `sub(x, x) → 0`).
+    // add(x, negate(x)) → 0. Literal output thats always safe (same reason as `sub(x, x) → 0`).
     if (node.op === 'add') {
       if (
         UnaryOpNode.is(b) &&
@@ -94,7 +93,7 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
   }
 
   private tryRewriteUnary(node: UnaryOpNode): MathExpressionNode | undefined {
-    // negate(negate(x)) → x. NON-LITERAL rewrite — only safe when
+    // negate(negate(x)) → x. NON-LITERAL rewrite. Only safe when
     // `node` is captured. At a chain root, rewriting leaves an
     // unwrapped operand that nothing references; the compiler
     // has no operator to emit and the result storage stays
@@ -114,7 +113,7 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
   private tryRewriteAggregate(node: AggregateNode): MathExpressionNode | undefined {
     // Cancellation: drop `add([x, negate(x)])` pairs in any order.
     // Structural-identity comparison means `x` and `negate(x)` match
-    // when their underlying operands match — different AST positions
+    // when their underlying operands match; different AST positions
     // for the same source literal both cancel.
     //
     // When the cancellation empties the list, `add([])` reduces to
@@ -151,10 +150,10 @@ export class AlgebraicSimplificationVisitor extends MathVisitor {
 
     node.replaceChildren(inputs.filter((n) => !toRemove.has(n)))
     if (node.inputs.length === 0) {
-      // All inputs cancelled — `add([])` = 0.
+      // All inputs cancelled: `add([])` = 0.
       return new LiteralNode(node.sandstoneCore, 0, node.kind)
     }
-    // Some inputs remain — the parent keeps the aggregate node; the
+    // Some inputs remain, the parent keeps the aggregate node; the
     // in-place mutation above ensures the chain sees the filtered
     // input list. `tryFoldAllLiteralAggregate` in the constant
     // folder handles the all-literal collapse on the next pass.
