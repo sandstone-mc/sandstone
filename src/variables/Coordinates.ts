@@ -3,6 +3,11 @@ import { AllowConst, BuildTuple, FixedLengthArray, Writeable } from 'sandstone/u
 
 type Plane = 'local' | 'relative' | 'global'
 
+type VectorString<T extends readonly unknown[]> =
+  T extends readonly [infer Component extends string | number, ...infer Rest extends readonly unknown[]]
+    ? `${Component}${Rest extends readonly [] ? '' : ` ${VectorString<Rest>}`}`
+    : ''
+
 /** A root class that can be used to defined a N-dimension vector */
 export class VectorClass<T extends AllowConst<GlobalOrRelativeOrLocalFloat[]> = [GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat]> implements NBTSerializable {
   readonly values: FixedLengthArray<Writeable<T>>
@@ -142,7 +147,7 @@ export class VectorClass<T extends AllowConst<GlobalOrRelativeOrLocalFloat[]> = 
     return this.components.map((component, i) => `${
       VectorClass.planePrefix(this.planes[i])}${
       Number.isInteger(component) ? component.toFixed(1) : component
-    }`).join(' ')
+    }`).join(' ') as VectorString<T>
   }
 
   toJSON() {
