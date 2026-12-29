@@ -118,15 +118,7 @@ export class Score extends MacroArgument implements ConditionClass, TextComponen
   /**
    * @internal
    */
-  _toMinecraftCondition = () =>
-    this.sandstonePack._.not(
-      new this.sandstonePack.conditions.Score(this.sandstonePack.core, [
-        `${this.target}`,
-        `${this.objective}`,
-        'matches',
-        '0',
-      ]),
-    )
+  _toMinecraftCondition = () => this.lessThanOrEqualTo(2147483647)._toMinecraftCondition()
 
   private unaryOperation(operation: 'add' | 'remove' | 'set', operator: OPERATORS, ...args: OperationArguments): this {
     if (typeof args[0] === 'number') {
@@ -529,6 +521,11 @@ export class Score extends MacroArgument implements ConditionClass, TextComponen
         ]),
     }
   }
+
+  /**
+   * Check whether the score currently exists.
+   */
+  exists = () => this.lessThanOrEqualTo(2147483647)
 
   /**
    * Check if the current score is strictly greater than the given score.

@@ -1,7 +1,7 @@
 import type { Coordinates, Rotation, SingleEntityArgumentOf } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, rotationParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments, type FinalCommandOutput } from '../../helpers'
 
 export class RotateCommandNode extends CommandNode {
@@ -38,7 +38,7 @@ export class RotateCommand<MACRO extends boolean> extends CommandArguments {
     rotation?: Macroable<Rotation<MACRO>, MACRO>,
   ) {
     if (rotation !== undefined) {
-      return this.finalCommand([targetParser(target), coordinatesParser(rotation, this.sandstoneCore)])
+      return this.finalCommand([targetParser(target), toFixedVector(rotationParser(rotation, this.sandstoneCore))])
     }
     return this.subCommand([targetParser(target)], RotateFacingArguments<MACRO>, false)
   }
@@ -49,7 +49,7 @@ export class RotateFacingArguments<MACRO extends boolean> extends CommandArgumen
    * Rotates the entity to face a block location.
    */
   facing = (location: Macroable<Coordinates<MACRO>, MACRO>): FinalCommandOutput =>
-    this.finalCommand(['facing', coordinatesParser(location, this.sandstoneCore)])
+    this.finalCommand(['facing', toFixedVector(coordinatesParser(location, this.sandstoneCore))])
 
   /**
    * Rotates the entity to face another entity.

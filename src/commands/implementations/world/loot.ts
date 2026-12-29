@@ -11,7 +11,7 @@ import { validateIntegerRange } from 'sandstone/commands/validators'
 import type { LootTableClass, Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
 import type { LiteralUnion } from 'sandstone/utils'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 
 type LootTableArgument<MACRO extends boolean> = Macroable<LootTableClass | string, MACRO>
@@ -80,7 +80,7 @@ export class LootCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   spawn = (targetPos: Macroable<Coordinates<MACRO>, MACRO>) =>
-    this.subCommand(['spawn', coordinatesParser(targetPos, this.sandstoneCore)], LootSourceCommand, false)
+    this.subCommand(['spawn', toFixedVector(coordinatesParser(targetPos, this.sandstoneCore))], LootSourceCommand, false)
 
   replace = {
     /**

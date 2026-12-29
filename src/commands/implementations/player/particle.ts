@@ -1,7 +1,7 @@
-import type { Coordinates, MultiplePlayersArgumentOf, RootNBT, SymbolParticle, Registry, AbsoluteCoordinates } from 'sandstone/arguments'
+import type { Coordinates, MultiplePlayersArgumentOf, RootNBT, SymbolParticle, Registry, GlobalCoordinates } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser, nbtResolver, VectorClass } from 'sandstone/variables'
+import { coordinatesParser, nbtResolver, toFixedVector, VectorClass } from 'sandstone/variables'
 import type { FinalCommandOutput } from '../../helpers'
 import { CommandArguments } from '../../helpers'
 import type { NamespacedString } from 'sandstone/utils'
@@ -47,7 +47,7 @@ export class ParticleCommand<MACRO extends boolean> extends CommandArguments {
   particle(
     name: Macroable<SimpleParticle, MACRO>,
     pos?: Macroable<Coordinates<MACRO>, MACRO>,
-    delta?: Macroable<AbsoluteCoordinates<MACRO>, MACRO>,
+    delta?: Macroable<GlobalCoordinates<MACRO>, MACRO>,
     speed?: Macroable<number, MACRO>,
     count?: Macroable<number, MACRO>,
     mode?: Macroable<'force' | 'normal', MACRO>,
@@ -111,7 +111,7 @@ export class ParticleCommand<MACRO extends boolean> extends CommandArguments {
       MACRO
     >,
     pos?: Macroable<Coordinates<MACRO>, MACRO>,
-    delta?: Macroable<AbsoluteCoordinates<MACRO>, MACRO>,
+    delta?: Macroable<GlobalCoordinates<MACRO>, MACRO>,
     speed?: Macroable<number, MACRO>,
     count?: Macroable<number, MACRO>,
     mode?: Macroable<'force' | 'normal', MACRO>,
@@ -138,8 +138,8 @@ export class ParticleCommand<MACRO extends boolean> extends CommandArguments {
 
     return this.finalCommand([
       particleName,
-      pos === undefined ? '~ ~ ~' : coordinatesParser(pos, this.sandstoneCore),
-      delta === undefined ? '0 0 0' : coordinatesParser(delta, this.sandstoneCore),
+      pos === undefined ? '~0.0 ~0.0 ~0.0' : toFixedVector(coordinatesParser(pos, this.sandstoneCore)),
+      delta === undefined ? '0.0 0.0 0.0' : toFixedVector(coordinatesParser(delta, this.sandstoneCore)),
       speed ?? '0',
       count ?? '1',
       mode ?? 'normal',

@@ -167,6 +167,15 @@ export type SelectorProperties<
     x_rotation?: Macroable<Range<MACRO>, MACRO>
 
     /**
+     * Filter target selection based on their vertical rotation, measured in degrees.
+     *
+     * Values range from `-90` (straight up) to `0` (at the horizon) to `+90` (straight down).
+     * 
+     * An alias for `x_rotation`.
+     */
+    pitch?: Macroable<Range<MACRO>, MACRO>
+
+    /**
      * Filter target selection based on their rotation in the horizontal XZ-plane,
      * measured clockwise in degrees from due south (or the positive Z direction).
      *
@@ -178,6 +187,21 @@ export type SelectorProperties<
      * - to `+180` (facing due north again).
      */
     y_rotation?: Macroable<Range<MACRO>, MACRO>
+
+    /**
+     * Filter target selection based on their rotation in the horizontal XZ-plane,
+     * measured clockwise in degrees from due south (or the positive Z direction).
+     *
+     * Values vary:
+     * - from `-180` (facing due north, the -Z direction)
+     * - to `-90` (facing due east, the +X direction)
+     * - to `0` (facing due south, the +Z direction)
+     * - to `+90` (facing due west, the -X direction)
+     * - to `+180` (facing due north again).
+     * 
+     * An alias for `y_rotation`.
+     */
+    yaw?: Macroable<Range<MACRO>, MACRO>
 
     /** Select all targets that match the specified advancement and value. */
     advancements?: Macroable<AdvancementsArgument, MACRO>
@@ -263,13 +287,13 @@ export type SelectorProperties<
        *
        * Selector(`@e`, { type: ['!minecraft:cow', '!minecraft:skeleton'] }) => `@e[type=!minecraft:cow, type=!minecraft:skeleton]`
        */
-      type?: EntityType
+      type?: SelectorEntityType
     }
   )
 )
 
 // Returns the string representation of a score argument. `{ myScore: [0, null] } => {myScore=0..}`, `{ myScore: [-Infinity, 5] } => {myScore='..5'}`, 8 => '8'
-function parseScore(core: SandstoneCore, scores: ScoreArgument<boolean>): string {
+function parseScores(core: SandstoneCore, scores: ScoreArgument<boolean>): string {
   return `{${Object.entries(scores)
     .map(([scoreName, value]) => [scoreName, rangeParser(core, value)].join('='))
     .join(', ')}}`
@@ -365,7 +389,7 @@ export class SelectorClass<
 
     const modifiers = {
       // Parse scores
-      scores: (scores: ScoreArgument<MACRO>) => result.push(['scores', parseScore(core, scores)]),
+      scores: (scores: ScoreArgument<MACRO>) => result.push(['scores', parseScores(core, scores)]),
 
       // Parse potentially multiple nbt
       nbt: (nbt: RootNBT | RootNBT[]) => {
@@ -384,12 +408,12 @@ export class SelectorClass<
         result.push(['advancements', parseAdvancements(advancements)]),
 
       // Parse potentially multiple tags
-      tag: (tag: string | string[]) => {
+      tag: (tag: TypeOrArray<string | LabelClass>) => {
         const tags = Array.isArray(tag) ? tag : [tag]
-        result.push(...tags.map((tag_) => ['tag', tag_] as const))
+        result.push(...tags.map((tag_) => ['tag', `${tag_}`] as const))
       },
 
-      // Parse potentially multiple gamemodes
+      // Parse potentially multiple !gamemodes
       gamemode: (gamemode: string | string[]) => {
         const gamemodes = Array.isArray(gamemode) ? gamemode : [gamemode]
         result.push(...gamemodes.map((gamemode_) => ['gamemode', gamemode_] as const))
@@ -418,20 +442,24 @@ export class SelectorClass<
       distance: (range: Range<MACRO>) =>   result.push(['distance',   rangeParser(core, range)]),
       level: (range: Range<MACRO>) =>      result.push(['level',      rangeParser(core, range)]),
       x_rotation: (range: Range<MACRO>) => result.push(['x_rotation', rangeParser(core, range)]),
+      pitch: (range: Range<MACRO>) =>      result.push(['x_rotation', rangeParser(core, range)]),
       y_rotation: (range: Range<MACRO>) => result.push(['y_rotation', rangeParser(core, range)]),
+      yaw: (range: Range<MACRO>) =>        result.push(['y_rotation', rangeParser(core, range)]),
     } as const
 
     Object.entries(args).forEach(([key_, value]) => {
       const key = key_ as Extract<keyof typeof args, string>
       if (key in modifiers) {
         const modifierName = key as keyof typeof modifiers
-        modifiers[modifierName](value as any)
+        // "Expression produces a union type that is too complex to represent."
+        /* @ts-ignore */
+        modifiers[modifierName as never](value as any)
       } else if (value !== undefined) {
         result.push([key, `${value}`])
       }
     })
 
-    // TODO: This probably should do more than drag the type to the front
+    // TODO: This probably should do more than drag the first type & predicate to the front - https://gist.github.com/tryashtar/0c3adfddbf885f581476fee0d524cef3
     const entityType = result.findIndex(([key]) => key === 'type')
 
     if (entityType !== -1) {

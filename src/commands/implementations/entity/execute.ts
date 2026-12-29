@@ -32,7 +32,7 @@ import { type AllowConst, makeCallable, type NamespacedLiteralUnion, NamespacedS
 import type { DataPointClass } from 'sandstone/variables/Data'
 import type { ObjectiveClass } from 'sandstone/variables/Objective'
 import type { ItemPredicateClass } from 'sandstone/variables/ItemPredicate'
-import { coordinatesParser, rangeParser, rotationParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, rangeParser, rotationParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { nbtResolver } from 'sandstone/variables'
 import type { Score } from 'sandstone/variables/Score'
 import { CommandArguments, FinalCommandOutput } from '../../helpers'
@@ -919,7 +919,7 @@ export class ExecuteCommand<MACRO extends boolean> extends ExecuteCommandPart<MA
   get facing(): ExecuteFacingEntityCommand<MACRO> & ((pos: Macroable<Coordinates<MACRO>, MACRO>) => ExecuteCommand<MACRO>) {
     return makeCallable(
       new ExecuteFacingEntityCommand<MACRO>(this.sandstonePack, this.isMacro, this.previousNode),
-      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['facing', coordinatesParser(pos, this.sandstoneCore)]),
+      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['facing', toFixedVector(coordinatesParser(pos, this.sandstoneCore))]),
     )
   }
 
@@ -944,7 +944,7 @@ export class ExecuteCommand<MACRO extends boolean> extends ExecuteCommandPart<MA
   get positioned(): ExecutePositionedCommand<MACRO> & ((pos: Macroable<Coordinates<MACRO>, MACRO>) => ExecuteCommand<MACRO>) {
     return makeCallable(
       new ExecutePositionedCommand<MACRO>(this.sandstonePack, this.isMacro, this.previousNode),
-      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['positioned', coordinatesParser(pos, this.sandstoneCore)]),
+      (pos: Macroable<Coordinates<MACRO>, MACRO>) => this.nestedExecute(['positioned', toFixedVector(coordinatesParser(pos, this.sandstoneCore))]),
     )
   }
 
@@ -961,7 +961,7 @@ export class ExecuteCommand<MACRO extends boolean> extends ExecuteCommandPart<MA
   get rotated(): ExecuteRotatedAsCommand<MACRO> & ((rotation: Macroable<Rotation<MACRO>, MACRO>) => ExecuteCommand<MACRO>) {
     return makeCallable(
       new ExecuteRotatedAsCommand<MACRO>(this.sandstonePack, this.isMacro, this.previousNode),
-      (rotation: Macroable<Rotation<MACRO>, MACRO>) => this.nestedExecute(['rotated', rotationParser(rotation)]),
+      (rotation: Macroable<Rotation<MACRO>, MACRO>) => this.nestedExecute(['rotated', toFixedVector(rotationParser(rotation))]),
     )
   }
 

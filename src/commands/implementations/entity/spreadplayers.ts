@@ -1,7 +1,7 @@
 import type { ColumnCoordinates, MultipleEntitiesArgument } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { columnParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import type { FinalCommandOutput } from '../../helpers'
 import { CommandArguments } from '../../helpers'
 
@@ -78,6 +78,6 @@ export class SpreadPlayersCommand<MACRO extends boolean> extends CommandArgument
   ): FinalCommandOutput
 
   spreadplayers(...args: unknown[]) {
-    return this.finalCommand([coordinatesParser(args[0], this.sandstoneCore), ...args.slice(1, -1), targetParser(args.at(-1))])
+    return this.finalCommand([toFixedVector(columnParser(args[0], this.sandstoneCore)), ...args.slice(1, -1), targetParser(args.at(-1))])
   }
 }

@@ -2,42 +2,43 @@ import type { Macroable } from 'sandstone/core'
 import type { AllowConst } from 'sandstone/utils'
 import type { VectorClass } from 'sandstone/variables'
 
-type AbsoluteFloat<MACRO extends boolean = false> = Macroable<`${number}` | number, MACRO>
-type RelativeFloat<MACRO extends boolean = false> = Macroable<`~${number | ''}`, MACRO>
-type LocalFloat<MACRO extends boolean = false> = Macroable<`^${number | ''}`, MACRO>
-type AbsoluteOrRelativeFloat<MACRO extends boolean = false> = AbsoluteFloat<MACRO> | RelativeFloat
+export type GlobalFloat<MACRO extends boolean = false> = Macroable<`${number}` | number, MACRO>
+export type RelativeFloat<MACRO extends boolean = false> = Macroable<`~${number | ''}`, MACRO>
+export type LocalFloat<MACRO extends boolean = false> = Macroable<`^${number | ''}`, MACRO>
+export type GlobalOrRelativeFloat = GlobalFloat | RelativeFloat
+export type GlobalOrRelativeOrLocalFloat = GlobalFloat | RelativeFloat | LocalFloat
 
-type AbsoluteVec3<MACRO extends boolean = false> = Macroable<`${number} ${number} ${number}`, MACRO>
+type GlobalVec3<MACRO extends boolean = false> = Macroable<`${number} ${number} ${number}`, MACRO>
 
-type AbsoluteOrRelativeVec3<MACRO extends boolean = false> =
+type GlobalOrRelativeVec3<MACRO extends boolean = false> =
   Macroable<`${number | RelativeFloat} ${number | RelativeFloat} ${number | RelativeFloat}`, MACRO>
 type LocalVec3<MACRO extends boolean = false> = Macroable<`${LocalFloat} ${LocalFloat} ${LocalFloat}`, MACRO>
 
-type AbsoluteOrRelativeVec2<MACRO extends boolean = false> =
-  Macroable<`${AbsoluteOrRelativeFloat} ${AbsoluteOrRelativeFloat}`, MACRO>
+type GlobalOrRelativeVec2<MACRO extends boolean = false> =
+  Macroable<`${GlobalOrRelativeFloat} ${GlobalOrRelativeFloat}`, MACRO>
 type LocalVec2<MACRO extends boolean = false> = Macroable<`${LocalFloat} ${LocalFloat}`, MACRO>
 
-type VectorArrayComponent<MACRO extends boolean = false> = Macroable<AbsoluteOrRelativeFloat<MACRO> | LocalFloat<MACRO> | number, MACRO>
+type VectorArrayComponent<MACRO extends boolean = false> = Macroable<GlobalOrRelativeFloat | LocalFloat<MACRO> | number, MACRO>
 
-export type AbsoluteCoordinates<MACRO extends boolean = false> =
-  | AllowConst<[x: AbsoluteFloat<MACRO>, y: AbsoluteFloat<MACRO>, z: AbsoluteFloat<MACRO>]>
-  | VectorClass<[string, string, string]>
-  | AbsoluteVec3<MACRO>
+export type GlobalCoordinates<MACRO extends boolean = false> =
+  | AllowConst<[x: GlobalFloat<MACRO>, y: GlobalFloat<MACRO>, z: GlobalFloat<MACRO>]>
+  | VectorClass<[GlobalFloat, GlobalFloat, GlobalFloat]>
+  | GlobalVec3<MACRO>
 
 export type Coordinates<MACRO extends boolean = false> =
   | AllowConst<[x: VectorArrayComponent<MACRO>, y: VectorArrayComponent<MACRO>, z: VectorArrayComponent<MACRO>]>
-  | VectorClass<[string, string, string]>
-  | AbsoluteOrRelativeVec3<MACRO>
+  | VectorClass<[GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat]>
+  | GlobalOrRelativeVec3<MACRO>
   | LocalVec3<MACRO>
 export type Rotation<MACRO extends boolean = false> =
   | AllowConst<[
-      horizontal: Macroable<AbsoluteOrRelativeFloat<MACRO> | number, MACRO>,
-      vertical: Macroable<AbsoluteOrRelativeFloat<MACRO> | number, MACRO>,
+      horizontal: Macroable<GlobalOrRelativeFloat | number, MACRO>,
+      vertical: Macroable<GlobalOrRelativeFloat | number, MACRO>,
     ]>
-  | VectorClass<[string, string]>
-  | AbsoluteOrRelativeVec2<MACRO>
+  | VectorClass<[GlobalOrRelativeFloat, GlobalOrRelativeFloat]>
+  | GlobalOrRelativeVec2<MACRO>
 export type ColumnCoordinates<MACRO extends boolean = false> =
   | AllowConst<[x: VectorArrayComponent<MACRO>, z: VectorArrayComponent<MACRO>]>
-  | VectorClass<[string, string]>
-  | AbsoluteOrRelativeVec2<MACRO>
+  | VectorClass<[GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat]>
+  | GlobalOrRelativeVec2<MACRO>
   | LocalVec2<MACRO>

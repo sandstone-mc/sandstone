@@ -1,7 +1,7 @@
 import type { ColumnCoordinates } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser } from 'sandstone/variables/parsers'
+import { columnParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 
 export class WorldBorderNode extends CommandNode {
@@ -40,7 +40,7 @@ export class WorldBorderCommand<MACRO extends boolean> extends CommandArguments 
    * worldborder.center([100, -200])   // Move center to coordinates
    * ```
    */
-  center = (pos: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['center', coordinatesParser(pos, this.sandstoneCore)])
+  center = (pos: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['center', toFixedVector(columnParser(pos, this.sandstoneCore))])
 
   damage = {
     /**

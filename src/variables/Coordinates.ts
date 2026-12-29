@@ -1,21 +1,148 @@
-import type { NBTSerializable } from 'sandstone/arguments'
-import { AllowConst, BuildTuple } from 'sandstone/utils'
-import { inspect } from 'util'
+import type { GlobalFloat, GlobalOrRelativeOrLocalFloat, LocalFloat, NBTSerializable, RelativeFloat } from 'sandstone/arguments'
+import { AllowConst, BuildTuple, FixedLengthArray, Writeable } from 'sandstone/utils'
+
+type Plane = 'local' | 'relative' | 'global'
 
 /** A root class that can be used to defined a N-dimension vector */
-export class VectorClass<T extends readonly unknown[]> implements NBTSerializable {
-  values: T
+export class VectorClass<T extends AllowConst<GlobalOrRelativeOrLocalFloat[]> = [GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat]> implements NBTSerializable {
+  readonly values: FixedLengthArray<Writeable<T>>
+
+  readonly planes: FixedLengthArray<Plane[], T['length']>
+
+  readonly components: FixedLengthArray<number[], T['length']>
+
+  static getPlane(component: GlobalFloat): 'global'
+  static getPlane(component: RelativeFloat): 'relative'
+  static getPlane(component: LocalFloat): 'local'
+  static getPlane(component: GlobalOrRelativeOrLocalFloat): Plane
+  static getPlane(component: GlobalOrRelativeOrLocalFloat) {
+    if (typeof component === 'number') return 'global'
+    const first = component[0]
+    if (first === '^') return 'local'
+    if (first === '~') return 'relative'
+    return 'global'
+  }
+
+  static getPrefix(component: GlobalFloat): ''
+  static getPrefix(component: RelativeFloat): '~'
+  static getPrefix(component: LocalFloat): '^'
+  static getPrefix(component: GlobalOrRelativeOrLocalFloat): '^' | '~' | ''
+  static getPrefix(component: GlobalOrRelativeOrLocalFloat) {
+    if (typeof component === 'number') return ''
+    const first = component[0]
+    if (first === '^') return '^'
+    if (first === '~') return '~'
+    return ''
+  }
+
+  static planePrefix(plane: 'global'): ''
+  static planePrefix(plane: 'relative'): '~'
+  static planePrefix(plane: 'local'): '^'
+  static planePrefix(plane: Plane): '^' | '~' | ''
+  static planePrefix(plane: Plane) {
+    switch (plane) {
+      case 'global': return ''
+      case 'relative': return '~'
+      case 'local': return '^'
+    }
+  }
+
+  static getComponent(component: GlobalOrRelativeOrLocalFloat) {
+    if (typeof component === 'number') {
+      return component
+    }
+    const plane = VectorClass.getPlane(component)
+    if (plane === 'global') {
+      return Number(component)
+    }
+    const comp = component.slice(1)
+    return comp === '' ? 0 : Number(comp)
+  }
 
   constructor(values: T) {
-    if (!Array.isArray(values) || !values.every((i) => typeof i === 'string')) {
-      throw new Error(`Expected array of string for Vector values, got ${inspect(values)}`)
-    }
+    this.values = [...values] as unknown as FixedLengthArray<Writeable<T>>
 
-    this.values = values
+    this.planes = new Proxy(this.values, {
+      get: (vector, access) => {
+        if (typeof access === 'string' && access !== '') {
+          const component = Number(access)
+          if (Number.isFinite(component)) {
+            return VectorClass.getPlane(vector[component])
+          }
+        }
+        return vector.map(VectorClass.getPlane)[access as never]
+      },
+      set: (vector, property, plane) => {
+        if (typeof property === 'string' && property !== '') {
+          const component = Number(property)
+          if (Number.isFinite(component)) {
+            const prefix = VectorClass.planePrefix(plane as Plane)
+
+            if (prefix === undefined) {
+              throw new Error(`VectorClass#planes only supports the planes \`global\`, \`local\`, or \`relative\`. Not \`${plane}\`.`)
+            }
+
+            const currentPlane = VectorClass.getPlane(vector[component])
+
+            if (currentPlane === plane) {
+              return false
+            }
+            if (currentPlane === 'global') {
+              vector[component] = `${prefix}${vector[component] as number}` as GlobalOrRelativeOrLocalFloat
+              return true
+            }
+            vector[component] = `${prefix}${(vector[component] as string).slice(1)}` as GlobalOrRelativeOrLocalFloat
+            return true
+          }
+        }
+        throw new Error('VectorClass#planes can only be written per-component.')
+      }
+    }) as unknown as FixedLengthArray<Plane[], T['length']>
+
+    this.components = new Proxy(this.values, {
+      get: (vector, access) => {
+        if (typeof access === 'string' && access !== '') {
+          const component = Number(access)
+          if (Number.isInteger(component) && component >= 0 && component < vector.length) {
+            return VectorClass.getComponent(vector[component])
+          }
+        }
+        return vector.map(VectorClass.getComponent)[access as never]
+      },
+      set: (vector, property, value) => {
+        if (typeof property === 'string' && property !== '') {
+          const component = Number(property)
+          if (Number.isInteger(component) && component >= 0 && component < vector.length) {
+            if (typeof value !== 'number') {
+              throw new Error(`VectorClass#components only supports numbers. Not \`${typeof value}\` / \`${value?.constructor?.name}\`.`)
+            }
+            if (VectorClass.getComponent(vector[component]) === value) {
+              return false
+            }
+            const plane = VectorClass.getPlane(vector[component])
+
+            if (plane === 'global') {
+              vector[component] = value
+              return true
+            }
+            vector[component] = `${plane === 'relative' ? '~' : '^'}${value}` as GlobalOrRelativeOrLocalFloat
+            return true
+          }
+        }
+        throw new Error('VectorClass#components can only be written per-component.')
+      }
+    }) as unknown as FixedLengthArray<number[], T['length']>
   }
 
   toString() {
     return this.values.join(' ')
+  }
+
+  toFixed() {
+    return this.components.map((component, i) => `${
+      VectorClass.planePrefix(this.planes[i])}${
+      Number.isInteger(component) ? component.toFixed(1) : component
+    }`).join(' ')
   }
 
   toJSON() {
@@ -30,184 +157,72 @@ export class VectorClass<T extends readonly unknown[]> implements NBTSerializabl
     return this.values[Symbol.iterator]()
   }
 
-  static subtractedFrom<V extends string[]>(
+  static subtractedFrom<
+    V extends GlobalOrRelativeOrLocalFloat[],
+    B extends GlobalOrRelativeOrLocalFloat[],
+  >(
     a: VectorClass<V>,
-    b: VectorClass<string[]> | string[]
+    b: VectorClass<B> | B
   ) {
-    if (b instanceof VectorClass ? b.values.length > a.values.length : b.length > a.values.length) {
-      throw new Error('[VectorClass#subtractedFrom] Attempted to subtract with in-balanced components')
-    }
-    const bComponents = b instanceof VectorClass ? b.values : b
-
-    const components: string[] = []
-    
-    for (const [_i, component] of Object.entries(a.values)) {
-      const i = Number(_i)
-      if (bComponents[i] === undefined) {
-        components.push(component)
-        continue
-      }
-      if (component.startsWith('~')) {
-        if (bComponents[i].startsWith('~')) {
-          components.push(
-            component.slice(1) === '' ? `~${Number(bComponents[i].slice(1)) * -1}` : `~${Number(component.slice(1)) - Number(bComponents[i].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#subtractedFrom] Attempted to subtract ${bComponents[i]} from ${component} (a[${i}]). Incompatible plane.`)
-      }
-      if (component.startsWith('^')) {
-        if (bComponents[i].startsWith('^')) {
-          components.push(
-            component.slice(1) === '' ? `^${Number(bComponents[i].slice(1)) * -1}` : `^${Number(component.slice(1)) - Number(bComponents[i].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#subtractedFrom] Attempted to subtract ${bComponents[i]} from ${component} (a[${i}]). Incompatible plane.`)
-      }
-      if (bComponents[i].startsWith('~') || bComponents[i].startsWith('^')) {
-        throw new Error(`[VectorClass#subtractedFrom] Attempted to subtract ${bComponents[i]} from ${component} (a[${i}]). Incompatible plane.`)
-      }
-      components.push(
-        `${Number(component) - Number(bComponents[i])}`
-      )
-    }
-    return new VectorClass([...components] as const) as VectorClass<BuildTuple<string, V['length']>>
+    return combineVectorComponents(
+      'subtractedFrom',
+      'subtract',
+      (aComponent, bComponent, i) => `Attempted to subtract ${bComponent} from ${aComponent} (a[${i}]).`,
+      a,
+      b,
+      (aComponent, bComponent) => aComponent - bComponent,
+    )
   }
 
-  static addedTo<V extends string[]>(
+  static addedTo<
+    V extends GlobalOrRelativeOrLocalFloat[],
+    B extends GlobalOrRelativeOrLocalFloat[],
+  >(
     a: VectorClass<V>,
-    b: VectorClass<string[]> | string[]
+    b: VectorClass<B> | B
   ) {
-    if (b instanceof VectorClass ? b.values.length > a.values.length : b.length > a.values.length) {
-      throw new Error('[VectorClass#addedTo] Attempted to add with in-balanced components')
-    }
-    const bComponents = b instanceof VectorClass ? b.values : b
-
-    const components: string[] = []
-    
-    for (const [_i, component] of Object.entries(a.values)) {
-      const i = Number(_i)
-      if (bComponents[i] === undefined) {
-        components.push(component)
-        continue
-      }
-      if (component.startsWith('~')) {
-        if (bComponents[i].startsWith('~')) {
-          components.push(
-            component.slice(1) === '' ? bComponents[i] : `~${Number(component.slice(1)) + Number(bComponents[0].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#addedTo] Attempted to add ${bComponents[i]} to ${component} (a[${i}]). Incompatible plane.`)
-      }
-      if (component.startsWith('^')) {
-        if (bComponents[i].startsWith('^')) {
-          components.push(
-            component.slice(1) === '' ? bComponents[i] : `^${Number(component.slice(1)) + Number(bComponents[0].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#addedTo] Attempted to add ${bComponents[i]} to ${component} (a[${i}]). Incompatible plane.`)
-      }
-      if (bComponents[i].startsWith('~') || bComponents[i].startsWith('^')) {
-        throw new Error(`[VectorClass#addedTo] Attempted to add ${bComponents[i]} to ${component} (a[${i}]). Incompatible plane.`)
-      }
-      components.push(
-        `${Number(component) + Number(bComponents)}`
-      )
-    }
-    return new VectorClass([...components] as const) as VectorClass<BuildTuple<string, V['length']>>
+    return combineVectorComponents(
+      'addedTo',
+      'add',
+      (aComponent, bComponent, i) => `Attempted to add ${bComponent} to ${aComponent} (a[${i}]).`,
+      a,
+      b,
+      (aComponent, bComponent) => aComponent + bComponent,
+    )
   }
 
-  static multipliedBy<V extends string[]>(
+  static multipliedBy<
+    V extends GlobalOrRelativeOrLocalFloat[],
+    B extends GlobalOrRelativeOrLocalFloat[],
+  >(
     a: VectorClass<V>,
-    b: VectorClass<string[]> | string[]
+    b: VectorClass<B> | B
   ) {
-    if (b instanceof VectorClass ? b.values.length > a.values.length : b.length > a.values.length) {
-      throw new Error('[VectorClass#addedTo] Attempted to add with in-balanced components')
-    }
-    const bComponents = b instanceof VectorClass ? b.values : b
-
-    const components: string[] = []
-    
-    for (const [_i, component] of Object.entries(a.values)) {
-      const i = Number(_i)
-      if (bComponents[i] === undefined) {
-        components.push(component)
-        continue
-      }
-      if (component.startsWith('~')) {
-        if (bComponents[i].startsWith('~')) {
-          components.push(
-            component.slice(1) === '' ? bComponents[i] : `~${Number(component.slice(1)) * Number(bComponents[0].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#addedTo] Attempted to multiply ${component} (a[${i}]) by ${bComponents[i]}. Incompatible plane.`)
-      }
-      if (component.startsWith('^')) {
-        if (bComponents[i].startsWith('^')) {
-          components.push(
-            component.slice(1) === '' ? bComponents[i] : `^${Number(component.slice(1)) * Number(bComponents[0].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#addedTo] Attempted to multiply ${component} (a[${i}]) by ${bComponents[i]}. Incompatible plane.`)
-      }
-      if (bComponents[i].startsWith('~') || bComponents[i].startsWith('^')) {
-        throw new Error(`[VectorClass#addedTo] Attempted to multiply ${component} (a[${i}]) by ${bComponents[i]}. Incompatible plane.`)
-      }
-      components.push(
-        `${Number(component) * Number(bComponents)}`
-      )
-    }
-    return new VectorClass([...components] as const) as VectorClass<BuildTuple<string, V['length']>>
+    return combineVectorComponents(
+      'multipliedBy',
+      'multiply',
+      (aComponent, bComponent, i) => `Attempted to multiply ${aComponent} (a[${i}]) by ${bComponent}.`,
+      a,
+      b,
+      (aComponent, bComponent) => aComponent * bComponent,
+    )
   }
 
-  static dividedBy<V extends string[]>(
+  static dividedBy<
+    V extends GlobalOrRelativeOrLocalFloat[],
+    B extends GlobalOrRelativeOrLocalFloat[],
+  >(
     a: VectorClass<V>,
-    b: VectorClass<string[]> | string[]
+    b: VectorClass<B> | B
   ) {
-    if (b instanceof VectorClass ? b.values.length > a.values.length : b.length > a.values.length) {
-      throw new Error('[VectorClass#addedTo] Attempted to add with in-balanced components')
-    }
-    const bComponents = b instanceof VectorClass ? b.values : b
-
-    const components: string[] = []
-    
-    for (const [_i, component] of Object.entries(a.values)) {
-      const i = Number(_i)
-      if (bComponents[i] === undefined) {
-        components.push(component)
-        continue
-      }
-      if (component.startsWith('~')) {
-        if (bComponents[i].startsWith('~')) {
-          components.push(
-            component.slice(1) === '' ? bComponents[i] : `~${Number(component.slice(1)) / Number(bComponents[0].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#addedTo] Attempted to divide ${component} (a[${i}]) by ${bComponents[i]}. Incompatible plane.`)
-      }
-      if (component.startsWith('^')) {
-        if (bComponents[i].startsWith('^')) {
-          components.push(
-            component.slice(1) === '' ? bComponents[i] : `^${Number(component.slice(1)) / Number(bComponents[0].slice(1))}`
-          )
-          continue
-        }
-        throw new Error(`[VectorClass#addedTo] Attempted to divide ${component} (a[${i}]) by ${bComponents[i]}. Incompatible plane.`)
-      }
-      if (bComponents[i].startsWith('~') || bComponents[i].startsWith('^')) {
-        throw new Error(`[VectorClass#addedTo] Attempted to divide ${component} (a[${i}]) by ${bComponents[i]}. Incompatible plane.`)
-      }
-      components.push(
-        `${Number(component) / Number(bComponents)}`
-      )
-    }
-    return new VectorClass([...components] as const) as VectorClass<BuildTuple<string, V['length']>>
+    return combineVectorComponents(
+      'dividedBy',
+      'divide',
+      (aComponent, bComponent, i) => `Attempted to divide ${aComponent} (a[${i}]) by ${bComponent}.`,
+      a,
+      b,
+      (aComponent, bComponent) => aComponent / bComponent,
+    )
   }
 
   /**
@@ -215,33 +230,19 @@ export class VectorClass<T extends readonly unknown[]> implements NBTSerializabl
    * 
    * (subtracts an absolute vector (anchor) from another absolute vector (base) and returns the result in relative (~))
    */
-  static relativeTo<V extends string[]>(
+  static relativeTo<V extends GlobalFloat[]>(
     base: VectorClass<V>,
-    anchor: AllowConst<BuildTuple<number, V['length']>> | VectorClass<BuildTuple<`${number}`, V['length']>>
+    anchor: AllowConst<BuildTuple<number, V['length']>> | VectorClass<BuildTuple<GlobalFloat, V['length']>>
   ) {
-    if (base.values.find((component) => component.startsWith('~') || component.startsWith('^')) !== undefined) {
-       throw new Error('[VectorClass#relativeTo] Attempted use on non-absolute coordinates')
-    }
-    const anchorIsArray = Array.isArray(anchor)
-    if (
-      !anchorIsArray
-      && ((anchor as VectorClass<BuildTuple<`${number}`, V['length']>>).values as Array<string>)
-        .find((component: string) => component.startsWith('~') || component.startsWith('^')) !== undefined
-    ) {
-      throw new Error('[VectorClass#relativeTo] Attempted use with a non-absolute anchor')
-    }
+    const anchorComponents = anchor instanceof VectorClass
+      ? anchor.components as readonly number[]
+      : anchor as readonly number[]
 
-    const newVector = base.values.map((component, i) => {
-      const baseN = Number(component)
-      const anchorN = Number(anchorIsArray ? 
-        (anchor as number[])[i]
-        : ((anchor as VectorClass<BuildTuple<`${number}`, V['length']>>).values as Array<string>)[i]
-      )
+    const newVector = (base.components as readonly number[]).map((component, i) => component - anchorComponents[i])
 
-      return baseN - anchorN
-    })
-
-    return relative(newVector[0], ...newVector.slice(1)) as VectorClass<BuildTuple<`~${number}` | '~', V['length']>>
+    return new VectorClass(
+      newVector.map((component): RelativeFloat => `~${component}`) as BuildTuple<RelativeFloat, V['length']>
+    )
   }
 
   /**
@@ -249,34 +250,65 @@ export class VectorClass<T extends readonly unknown[]> implements NBTSerializabl
    * 
    * (adds a relative (~) vector (base) to an absolute vector (origin) and returns the result in absolute)
    */
-  static fromRelative<V extends string[]> (
+  static fromRelative<V extends RelativeFloat[]> (
     base: VectorClass<V>,
-    origin: AllowConst<BuildTuple<number, V['length']>> | VectorClass<BuildTuple<`${number}`, V['length']>>,
+    origin: AllowConst<BuildTuple<number, V['length']>> | VectorClass<BuildTuple<GlobalFloat, V['length']>>,
   ) {
-    if (base.values.filter((component) => component.startsWith('~')).length !== base.values.length) {
-       throw new Error('[VectorClass#fromRelative] Attempted use on non-relative coordinates')
-    }
-    const originIsArray = Array.isArray(origin) 
-    if (
-      !originIsArray
-      && ((origin as VectorClass<BuildTuple<`${number}`, V['length']>>).values as Array<string>)
-        .find((component: string) => component.startsWith('~') || component.startsWith('^')) !== undefined
-    ) {
-      throw new Error('[VectorClass#fromRelative] Attempted use with a non-absolute origin')
-    }
+    const originComponents = origin instanceof VectorClass
+      ? origin.components as readonly number[]
+      : origin as readonly number[]
 
-    const newVector = base.values.map((component, i) => {
-      const baseN = Number(component)
-      const originN = Number(originIsArray ? 
-        (origin as number[])[i]
-        : ((origin as VectorClass<BuildTuple<`${number}`, V['length']>>).values as Array<string>)[i]
-      )
+    const newVector = (base.components as readonly number[]).map((component, i) => component + originComponents[i])
 
-      return originN + baseN
-    })
-
-    return absolute(newVector[0], ...newVector.slice(1)) as VectorClass<BuildTuple<`${number}`, V['length']>>
+    return new VectorClass(
+      newVector.map((component): GlobalFloat => `${component}`) as BuildTuple<GlobalFloat, V['length']>
+    )
   }
+}
+
+function combineVectorComponents<
+  V extends GlobalOrRelativeOrLocalFloat[],
+  B extends GlobalOrRelativeOrLocalFloat[],
+>(
+  method: string,
+  verb: string,
+  describeIncompatiblePlane: (aComponent: GlobalOrRelativeOrLocalFloat, bComponent: GlobalOrRelativeOrLocalFloat, index: number) => string,
+  a: VectorClass<V>,
+  b: VectorClass<B> | B,
+  operation: (aComponent: number, bComponent: number) => number,
+) {
+  if (b instanceof VectorClass ? b.values.length > a.values.length : b.length > a.values.length) {
+    throw new Error(`[VectorClass#${method}] Attempted to ${verb} with in-balanced components`)
+  }
+
+  const aComponents = a.components
+  const bValues = b instanceof VectorClass ? b.values : b
+  const bPlanes = b instanceof VectorClass ? b.planes : bValues.map(VectorClass.getPlane)
+  const bComponents = b instanceof VectorClass ? b.components : bValues.map(VectorClass.getComponent)
+
+  const components: GlobalOrRelativeOrLocalFloat[] = []
+
+  for (let i = 0; i < a.values.length; i += 1) {
+    const aComponent = a.values[i]
+    const bComponent = bValues[i]
+
+    if (bComponent === undefined) {
+      components.push(aComponent)
+      continue
+    }
+
+    const plane = a.planes[i]
+    if (plane !== bPlanes[i]) {
+      throw new Error(`[VectorClass#${method}] ${describeIncompatiblePlane(aComponent, bComponent, i)} Incompatible plane.`)
+    }
+
+    const component = operation(aComponents[i], bComponents[i])
+    const prefix = VectorClass.planePrefix(plane)
+
+    components.push(`${prefix}${plane === 'global' || component !== 0 ? component : ''}` as GlobalOrRelativeOrLocalFloat)
+  }
+
+  return new VectorClass(components as BuildTuple<GlobalOrRelativeOrLocalFloat, V['length']>)
 }
 
 // SHORTCUTS
@@ -304,11 +336,11 @@ export function absolute<T extends number>(coordinate?: T): `${T}`
  *
  * @example
  *
- * abs(0, 0, 0) => ['0', '0', '0']
+ * abs(0, 0, 0) => VectorClass<['0', '0', '0']>
  *
- * abs(0, 180) => ['0', '180']
+ * abs(0, 180) => VectorClass<['0', '180']>
  *
- * abs(-1, 10, 5) => ['-1', '10', '5']
+ * abs(-1, 10, 5) => VectorClass<['-1', '10', '5']>
  *
  * @alias {@link absolute}
  * @see {@link relative} for relative coordinates (e.g. `~10`)
@@ -321,7 +353,7 @@ export function absolute<T extends Tuple<number>>(...coordinates: T): `${T[0]}`|
     return coordinates[0].toString() as `${T[0]}`
   }
 
-  return new VectorClass(coordinates.map((coord) => coord.toString()) as unknown as MappedArray<T, `${number}`>)
+  return new VectorClass(coordinates as unknown as MappedArray<T, `${number}`>)
 }
 
 /**
@@ -329,13 +361,13 @@ export function absolute<T extends Tuple<number>>(...coordinates: T): `${T[0]}`|
  *
  * @example
  *
- * rel() => ['~', '~', '~']
+ * rel() => VectorClass<['~', '~', '~']>
  *
- * rel(0, 0, 0) => ['~', '~', '~']
+ * rel(0, 0, 0) => VectorClass<['~', '~', '~']>
  *
- * rel(0, 180) => ['~', '~180']
+ * rel(0, 180) => VectorClass<['~', '~180']>
  *
- * rel(-1, 10, 5) => ['~-1', '~10', '~5']
+ * rel(-1, 10, 5) => VectorClass<['~-1', '~10', '~5']>
  *
  * @alias {@link relative}
  * @see {@link absolute} for absolute coordinates (e.g. `10`)
@@ -365,13 +397,13 @@ export function relative<T extends number>(coordinate: T): `~${T}`
  *
  * @example
  *
- * rel() => ['~', '~', '~']
+ * rel() => VectorClass<['~', '~', '~']>
  *
- * rel(0, 0, 0) => ['~', '~', '~']
+ * rel(0, 0, 0) => VectorClass<['~', '~', '~']>
  *
- * rel(0, 180) => ['~', '~180']
+ * rel(0, 180) => VectorClass<['~', '~180']>
  *
- * rel(-1, 10, 5) => ['~-1', '~10', '~5']
+ * rel(-1, 10, 5) => VectorClass<['~-1', '~10', '~5']>
  *
  * @alias {@link relative}
  * @see {@link absolute} for absolute coordinates (e.g. `10`)

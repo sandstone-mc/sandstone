@@ -2,7 +2,7 @@ import type { Coordinates, RootNBT, SymbolEntity } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
 import { NBT, nbtResolver } from 'sandstone/variables/nbt/NBTs'
-import { coordinatesParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 import type { Registry } from 'sandstone/arguments/generated/registry'
 import { AllowConst } from 'sandstone/utils'
@@ -55,7 +55,7 @@ export class SummonCommand<MACRO extends boolean> extends CommandArguments {
   ) {
     const args: unknown[] = [entity]
     if (pos !== undefined) {
-      args.push(coordinatesParser(pos, this.sandstoneCore))
+      args.push(toFixedVector(coordinatesParser(pos, this.sandstoneCore)))
     }
     if (nbt !== undefined) {
       args.push(nbtResolver(nbt as RootNBT))

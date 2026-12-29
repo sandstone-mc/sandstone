@@ -1,7 +1,7 @@
 import type { Coordinates, MultiplePlayersArgumentOf, Rotation } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, rotationParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 
 export class SpawnPointCommandNode extends CommandNode {
@@ -42,6 +42,6 @@ export class SpawnPointCommand<MACRO extends boolean> extends CommandArguments {
     this.finalCommand([
       targetParser(targets) ?? '@s',
       coordinatesParser(pos, this.sandstoneCore) ?? '~ ~ ~',
-      coordinatesParser(angle, this.sandstoneCore),
+      toFixedVector(rotationParser(angle, this.sandstoneCore)),
     ])
 }

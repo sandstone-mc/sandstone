@@ -2,7 +2,7 @@ import type { Coordinates, MultipleEntitiesArgument, Rotation, SingleEntityArgum
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
 import { VectorClass } from 'sandstone/variables/Coordinates'
-import { coordinatesParser, rotationParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, rotationParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 
 const isCoordinatesArg = (arg: unknown): boolean => {
@@ -28,7 +28,7 @@ export class TeleportFacingCommand<MACRO extends boolean> extends CommandArgumen
    * May use tilde and caret notation to specify a position relative to the position where the command is executed.
    */
   facing = (location: Macroable<Coordinates<MACRO>, MACRO>) =>
-    this.finalCommand(['facing', coordinatesParser(location, this.sandstoneCore)])
+    this.finalCommand(['facing', toFixedVector(coordinatesParser(location, this.sandstoneCore))])
 
   /**
    * Specifies the entity to make the target(s) facing to.
@@ -123,11 +123,11 @@ export class TeleportCommand<MACRO extends boolean> extends CommandArguments {
   tp(...args: unknown[]): any {
     const parsedArgs = args.map((arg, index) => {
       if (index === 2) {
-        return rotationParser(arg)
+        return toFixedVector(rotationParser(arg))
       }
 
       return isCoordinatesArg(arg)
-        ? coordinatesParser(arg, this.sandstoneCore)
+        ? toFixedVector(coordinatesParser(arg, this.sandstoneCore))
         : targetParser(arg)
     })
 

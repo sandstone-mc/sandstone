@@ -2,7 +2,7 @@ import type { Coordinates, Registry, SingleEntityArgumentOf } from 'sandstone/ar
 import { validateIntegerRange } from 'sandstone/commands/validators'
 import type { DamageTypeClass, Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 
 export class DamageCommandNode extends CommandNode {
@@ -26,7 +26,7 @@ export class DamageSourceCommand<MACRO extends boolean> extends CommandArguments
   /**
    * Where the damage originated at (when no entity caused the damage).
    */
-  at = (position: Macroable<Coordinates<MACRO>, MACRO>) => this.finalCommand(['at', coordinatesParser(position, this.sandstoneCore)])
+  at = (position: Macroable<Coordinates<MACRO>, MACRO>) => this.finalCommand(['at', toFixedVector(coordinatesParser(position, this.sandstoneCore))])
 }
 
 export class DamageCommand<MACRO extends boolean> extends CommandArguments {

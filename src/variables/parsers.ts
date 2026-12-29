@@ -1,4 +1,4 @@
-import type { Coordinates, Range, Rotation, STRUCTURE_MIRROR, STRUCTURE_ROTATION } from 'sandstone/arguments'
+import type { ColumnCoordinates, Coordinates, GlobalOrRelativeFloat, GlobalOrRelativeOrLocalFloat, Range, Rotation, STRUCTURE_MIRROR, STRUCTURE_ROTATION } from 'sandstone/arguments'
 import type { SandstoneCore } from 'sandstone/core/sandstoneCore'
 import { isMacroArgument, type MacroArgument } from '../core/Macro'
 import { VectorClass } from './Coordinates'
@@ -7,11 +7,11 @@ import { VectorClass } from './Coordinates'
 export function coordinatesParser(coordinates: undefined, sandstoneCore?: SandstoneCore): undefined
 export function coordinatesParser<T>(
   coordinates: T,
-): T extends Coordinates<boolean> ? VectorClass<[string, string, string]> : T
+): T extends Coordinates<boolean> ? VectorClass : T
 export function coordinatesParser<T>(
   coordinates: T,
   sandstoneCore: SandstoneCore,
-): T extends Coordinates<boolean> ? VectorClass<[string, string, string]> : T
+): T extends Coordinates<boolean> ? VectorClass : T
 export function coordinatesParser<T>(
   coordinates: T,
   sandstoneCore?: SandstoneCore,
@@ -38,42 +38,94 @@ export function coordinatesParser<T>(
     throw new Error(`[coordinatesParser] Unsupported coordinates ${coordinates}`)
   }
 
-  if (components.length < 1 || components.length > 3) {
+  if (components.length !== 3) {
     throw new Error(`[coordinatesParser] Unsupported vector size ${components.length}`)
   }
 
-  return new VectorClass(components.map((coord) => {
-    if (typeof coord === 'string') {
-      return coord
-    }
-    if (typeof coord === 'number') {
-      return `${coord}`
-    }
-    throw new Error(`[coordinatesParser] Unsupported vector component ${coord}`)
-  }))
+  return new VectorClass(components as GlobalOrRelativeOrLocalFloat[])
 }
 
-export function rotationParser<T>(rotation: T): T extends Rotation<boolean> ? VectorClass<[string, string]> : T {
-  if (Array.isArray(rotation)) {
-    if (rotation.length === 2) {
-      return new VectorClass(rotation.map((coord) => {
-        if (typeof coord === 'string') {
-          return coord
-        }
-        if (typeof coord === 'number') {
-          return `${coord}`
-        }
-        if ('toMacro' in coord) {
-          /* @ts-ignore */
-          return coord.toMacro()
-        }
-        throw new Error(`[rotationParser] Unsupported vector component ${coord}`)
-      })) as any
-    }
-    throw new Error(`[rotationParser] Unsupported vector size ${rotation.length}`)
-  } else {
-    return rotation as any
+export function columnParser(coordinates: undefined, sandstoneCore?: SandstoneCore): undefined
+export function columnParser<T>(
+  coordinates: T,
+): T extends ColumnCoordinates<boolean> ? VectorClass<[GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat]> : T
+export function columnParser<T>(
+  coordinates: T,
+  sandstoneCore: SandstoneCore,
+): T extends ColumnCoordinates<boolean> ? VectorClass<[GlobalOrRelativeOrLocalFloat, GlobalOrRelativeOrLocalFloat]> : T
+export function columnParser<T>(
+  coordinates: T,
+  sandstoneCore?: SandstoneCore,
+): any {
+  if (coordinates === undefined) {
+    return undefined
   }
+
+  if (sandstoneCore && isMacroArgument(sandstoneCore, coordinates)) {
+    return coordinates
+  }
+
+  if (coordinates instanceof VectorClass) {
+    return coordinates
+  }
+
+  const components = typeof coordinates === 'string'
+    ? coordinates.trim().split(/\s+/)
+    : Array.isArray(coordinates)
+      ? coordinates
+      : null
+
+  if (!components) {
+    throw new Error(`[columnParser] Unsupported coordinates ${coordinates}`)
+  }
+
+  if (components.length !== 2) {
+    throw new Error(`[columnParser] Unsupported vector size ${components.length}`)
+  }
+
+  return new VectorClass(components as GlobalOrRelativeOrLocalFloat[])
+}
+
+export function rotationParser(rotation: undefined, sandstoneCore?: SandstoneCore): undefined
+export function rotationParser<T>(
+  rotation: T,
+): T extends Rotation<boolean> ? VectorClass<[GlobalOrRelativeFloat, GlobalOrRelativeFloat]> : T
+export function rotationParser<T>(
+  rotation: T,
+  sandstoneCore: SandstoneCore,
+): T extends Rotation<boolean> ? VectorClass<[GlobalOrRelativeFloat, GlobalOrRelativeFloat]> : T
+export function rotationParser<T>(
+  rotation: T,
+  sandstoneCore?: SandstoneCore,
+): any {
+  if (rotation === undefined) {
+    return undefined
+  }
+
+  if (sandstoneCore && isMacroArgument(sandstoneCore, rotation)) {
+    return rotation
+  }
+
+  if (rotation instanceof VectorClass) {
+    return rotation
+  }
+
+  const components = typeof rotation === 'string'
+    ? rotation.trim().split(/\s+/)
+    : Array.isArray(rotation)
+      ? rotation
+      : null
+
+  if (!components || components.length !== 2) {
+    throw new Error(`[rotationParser] Unsupported rotation ${rotation}`)
+  }
+
+  const vector = new VectorClass(components as GlobalOrRelativeFloat[])
+
+  if (vector.planes.some(plane => plane === 'local')) {
+    throw new Error(`[rotationParser] Local rotation does not exist, did you mean to use relative?`)
+  }
+  return vector
 }
 
 // Sanitize score values. null => '', Infinity => '', any number => itself
@@ -210,4 +262,10 @@ export function targetParser(target: any): string | undefined {
     return target
   }
   return target.toString()
+}
+
+export function toFixedVector(vector: VectorClass<any>): string
+export function toFixedVector<T>(value: T): T
+export function toFixedVector(value: unknown) {
+  return value instanceof VectorClass ? value.toFixed() : value
 }

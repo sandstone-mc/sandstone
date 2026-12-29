@@ -1,63 +1,44 @@
 import type { ColumnCoordinates } from 'sandstone/arguments'
-import type { MacroArgument, Macroable } from 'sandstone/core'
+import type { Macroable, SandstoneCore } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import type { VectorClass } from 'sandstone/variables'
-import { coordinatesParser } from 'sandstone/variables/parsers'
+import { columnParser, VectorClass } from 'sandstone/variables'
 import { CommandArguments } from '../../helpers'
 
-/** Parses coordinates, and returns numbers. Looses the relative/local/absolute information. */
-function coordinatesToNumbers(coords: string[] | VectorClass<string[]> | string): number[] {
-  if (typeof coords === 'string') {
-    return coords
-      .replace(/[~^]/, '')
-      .split(' ')
-      .map((i) => Number(i))
-  }
-
-  const realCoords = Array.isArray(coords) ? coords : coords.values
-
-  return realCoords.map((coord) => Number.parseInt(coord.replace(/[\^~]/, '') || '0', 10))
-}
-
 function validateNumberOfChunks(
-  from: MacroArgument | ColumnCoordinates<boolean>,
-  to: MacroArgument | ColumnCoordinates<boolean> | undefined,
+  from_: ColumnCoordinates<boolean>,
+  to_: ColumnCoordinates<boolean> | undefined,
+  sandstoneCore: SandstoneCore
 ) {
+  const from = columnParser(from_, sandstoneCore)
+  const to = columnParser(to_, sandstoneCore)
+
   if (!to) {
-    return
+    return { from }
   }
 
-  if (typeof from === 'object' || typeof to === 'object') {
-    return
+  if (!(from instanceof VectorClass && to instanceof VectorClass)) {
+    return { from, to }
   }
 
-  const coords = [...from, ...to].map((coord) => coordinatesParser(coord))
+  /*
+   * Calculate before-hand the number of affected chunks, throw an error if it's greater than 256
+   */
 
-  if (
-    // If all coordinates are:
-    coords.every((c) => c[0] === '~') || // Relative
-    coords.every((c) => c[0] === '^') || // or local
-    coords.every((c) => c[0].match(/0-9/)) // or absolute
-  ) {
-    /*
-     * Then we can calculate before-hand the number of affected chunks, and throw an error
-     * if it's greater than 256
-     */
+  const [fromX, fromZ] = from.components
+  const [toX, toZ] = to.components
 
-    const [fromX, fromZ] = coordinatesToNumbers(from)
-    const [toX, toZ] = coordinatesToNumbers(to)
+  const chunksX = Math.ceil((Math.abs(fromX - toX) + 1) / 16)
+  const chunksZ = Math.ceil((Math.abs(fromZ - toZ) + 1) / 16)
 
-    const chunksX = Math.ceil((Math.abs(fromX - toX) + 1) / 16)
-    const chunksZ = Math.ceil((Math.abs(fromZ - toZ) + 1) / 16)
+  const affectedChunks = chunksX * chunksZ
 
-    const affectedChunks = chunksX * chunksZ
-
-    if (affectedChunks > 256) {
-      throw new Error(
-        `Impossible to forceload more than 256 chunks. From "${from}" to "${to}", at least ${affectedChunks} would be forceloaded.`,
-      )
-    }
+  if (affectedChunks > 256) {
+    throw new Error(
+      `Impossible to forceload more than 256 chunks. From "${from}" to "${to}", at least ${affectedChunks} would be forceloaded.`,
+    )
   }
+
+  return { from, to }
 }
 
 export class ForceLoadCommandNode extends CommandNode {
@@ -84,13 +65,9 @@ export class ForceLoadCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   add = (from: Macroable<ColumnCoordinates<MACRO>, MACRO>, to?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => {
-    validateNumberOfChunks(from, to)
+    const parsed = validateNumberOfChunks(from, to, this.sandstoneCore)
 
-    return this.finalCommand([
-      'add',
-      coordinatesParser(from, this.sandstoneCore),
-      ...(to === undefined ? [] : [coordinatesParser(to, this.sandstoneCore)]),
-    ])
+    return this.finalCommand(['add', parsed.from, parsed.to])
   }
 
   /**
@@ -106,13 +83,9 @@ export class ForceLoadCommand<MACRO extends boolean> extends CommandArguments {
    * ```
    */
   remove = (from: Macroable<ColumnCoordinates<MACRO>, MACRO>, to?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => {
-    validateNumberOfChunks(from, to)
+    const parsed = validateNumberOfChunks(from, to, this.sandstoneCore)
 
-    return this.finalCommand([
-      'remove',
-      coordinatesParser(from, this.sandstoneCore),
-      ...(to === undefined ? [] : [coordinatesParser(to, this.sandstoneCore)]),
-    ])
+    return this.finalCommand(['remove', parsed.from, parsed.to])
   }
 
   /**
@@ -137,5 +110,5 @@ export class ForceLoadCommand<MACRO extends boolean> extends CommandArguments {
    * forceload.query([0, 0])  // Check if specific chunk is force loaded
    * ```
    */
-  query = (pos?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['query', coordinatesParser(pos, this.sandstoneCore)])
+  query = (pos?: Macroable<ColumnCoordinates<MACRO>, MACRO>) => this.finalCommand(['query', columnParser(pos, this.sandstoneCore)])
 }

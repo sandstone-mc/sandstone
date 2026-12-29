@@ -261,7 +261,7 @@ export class DataModifyValuesCommand<MACRO extends boolean> extends CommandArgum
       start?: Macroable<number, MACRO>,
       end?: Macroable<number, MACRO>,
     ) => {
-      const command: (string | VectorClass<[string, string, string]> | number | MacroArgument)[] = [
+      const command: (string | VectorClass | number | MacroArgument)[] = [
         'string',
         'block',
         coordinatesParser(sourcePosition, this.sandstoneCore),

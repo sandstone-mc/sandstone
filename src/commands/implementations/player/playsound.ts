@@ -1,7 +1,7 @@
 import type { Coordinates, MultiplePlayersArgumentOf, Registry, SOUND_SOURCES } from 'sandstone/arguments'
 import type { Macroable } from 'sandstone/core'
 import { CommandNode } from 'sandstone/core/nodes'
-import { coordinatesParser, targetParser } from 'sandstone/variables/parsers'
+import { coordinatesParser, targetParser, toFixedVector } from 'sandstone/variables/parsers'
 import { CommandArguments } from '../../helpers'
 
 export class PlaySoundCommandNode extends CommandNode {
@@ -52,7 +52,7 @@ export class PlaySoundCommand<MACRO extends boolean> extends CommandArguments {
       sound,
       source ?? 'master',
       targetParser(targets ?? '@s'),
-      coordinatesParser(sourcePosition ?? '~ ~ ~', this.sandstoneCore),
+      toFixedVector(coordinatesParser(sourcePosition ?? '~0.0 ~0.0 ~0.0', this.sandstoneCore)),
       volume ?? 1,
       pitch ?? 1,
       minVolume,
