@@ -196,7 +196,7 @@ export class ExecuteCommandNode extends ContainerCommandNode<SubCommand[]> {
             this.isMacro = true
             this.sandstoneCore.macroAlreadyUsed = true
 
-            args.push((arg as MacroArgument).toMacro())
+            args.push((arg as MacroArgument).toMacro(this.sandstoneCore))
           } else {
             args.push(arg)
           }

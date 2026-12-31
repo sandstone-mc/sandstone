@@ -401,6 +401,7 @@
   "MODELS_SET": "../../src/arguments/generated/_registry/models.ts",
   "Macro": "../../src/pack/pack.ts",
   "MacroArgument": "../../src/core/Macro.ts",
+  "MacroContext": "../../src/core/nodes.ts",
   "MacroEnvironment": "../../src/flow/macro/with.ts",
   "MacroLiteral": "../../src/core/Macro.ts",
   "MathAnalysisVisitor": "../../src/flow/math/visitors/MathVisitor.ts",

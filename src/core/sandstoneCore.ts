@@ -14,7 +14,7 @@ import { AwaitBodyVisitor } from '../pack/visitors/addAwaitBodyToMCFunctions'
 import { ThrowInlineVisitor } from '../pack/visitors/throwInlineVisitor'
 import { ThrowPropagationVisitor } from '../pack/visitors/throwPropagationVisitor'
 import { MCMetaCache } from './mcmeta'
-import type { AwaitNode, Node } from './nodes'
+import type { AwaitNode, MacroContext, Node } from './nodes'
 import type { WithClass } from '../flow/macro'
 import type { _RawMCFunctionClass, MCFunctionClass, MCFunctionNode } from './resources/datapack/mcfunction'
 import type { TagClass, TagValuesJSON } from './resources/datapack/tag'
@@ -138,7 +138,11 @@ export class SandstoneCore {
    * directly instead of scanning every MCFunction body. */
   withNodes: Set<WithClass>
 
-  currentNode = ''
+  currentNode: MacroContext | undefined = undefined
+
+  markMacroUsed = (macro: string) => {
+    this.currentNode?.macrosUsed.add(macro)
+  }
 
   /**
    * Path override for child MCFunctions created inside a `_.path(...)` scope.
@@ -223,7 +227,7 @@ export class SandstoneCore {
     this.mathInstanceCount = 0
     this.awaitNodes.clear()
     this.withNodes.clear()
-    this.currentNode = ''
+    this.currentNode = undefined
     this.childPath = undefined
     this.commandSerializationDepth = 0
     this.macroAlreadyUsed = false

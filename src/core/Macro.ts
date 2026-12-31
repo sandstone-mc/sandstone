@@ -6,25 +6,27 @@ import type { ConditionClass, DataPointClass } from 'sandstone/variables'
 export class MacroArgument {
   public local: Map<string, string>
 
-  public toMacro: () => string
+  public toMacro: (core?: SandstoneCore) => string
 
   constructor(protected sandstoneCore: SandstoneCore) {
     this.local = new Map()
 
-    this.toMacro = () => {
+    this.toMacro = (core?: SandstoneCore) => {
       let currentMCFunctionName: string = ''
       try {
         currentMCFunctionName = sandstoneCore.getCurrentMCFunctionOrThrow().resource.name
         // eslint-disable-next-line no-empty
       } catch {}
 
+      const currentNodeName = this.sandstoneCore.currentNode?.name ?? ''
+
       // Try direct lookup first
-      let result = this.local.get(this.sandstoneCore.currentNode) || this.local.get(currentMCFunctionName)
+      let result = this.local.get(currentNodeName) || this.local.get(currentMCFunctionName)
 
       // If not found, walk up the function path hierarchy
       // Child functions are named <parent>/<child>, so stripping path segments gives parent names
       if (!result) {
-        let path = this.sandstoneCore.currentNode
+        let path = currentNodeName
         while (path.includes('/')) {
           path = path.substring(0, path.lastIndexOf('/'))
           result = this.local.get(path)
@@ -35,17 +37,19 @@ export class MacroArgument {
       if (result === undefined) {
         // Emitting `$(undefined)` here produces an mcfunction that silently
         // substitutes nothing at runtime, so fail at compile time instead.
-        const location = this.sandstoneCore.currentNode || currentMCFunctionName
+        const location = currentNodeName || currentMCFunctionName
         const registered = [...this.local.keys()]
 
         throw new Error(
-          `[MacroArgument#toMacro] No macro variable is registered for this argument in \`${location || '<no MCFunction context>'}\`. `
+          `[MacroArgument#toMacro] No macro variable is registered for this argument in \`${location || '<unknown>'}\`. `
             + (registered.length > 0
               ? `It is only registered in: ${registered.map((name) => `\`${name}\``).join(', ')}.`
               : 'It is not registered in any MCFunction.')
             + ' A macro argument has to be declared by the MCFunction that uses it.'
         )
       }
+
+      core?.markMacroUsed(result)
 
       return `$(${result})`
     }
@@ -64,14 +68,15 @@ export function isMacroArgument(core: SandstoneCore, arg: any) {
       currentMCFunctionName = core.getCurrentMCFunctionOrThrow().resource.name
       // eslint-disable-next-line no-empty
     } catch {}
-    if (arg instanceof MacroLiteral || local.has(currentMCFunctionName) || local.has(core.currentNode))
+    const currentNodeName = core.currentNode?.name ?? ''
+    if (arg instanceof MacroLiteral || local.has(currentMCFunctionName) || local.has(currentNodeName))
       return arg as MacroArgument
   }
   return undefined
 }
 
 export class MacroLiteral extends MacroArgument {
-  public toMacro: () => string
+  public toMacro: (core?: SandstoneCore) => string
 
   constructor(
     public sandstoneCore: SandstoneCore,
@@ -80,7 +85,7 @@ export class MacroLiteral extends MacroArgument {
   ) {
     super(sandstoneCore)
 
-    this.toMacro = () => {
+    this.toMacro = (core?: SandstoneCore) => {
       let result = ''
 
       for (const [i, string] of this.strings.entries()) {
@@ -92,7 +97,7 @@ export class MacroLiteral extends MacroArgument {
           if (typeof macro === 'string' || typeof macro === 'number') {
             result += `${macro}`
           } else {
-            result += macro.toMacro()
+            result += macro.toMacro(core)
             if (result.endsWith('}')) {
               console.warn('what', macro)
             }

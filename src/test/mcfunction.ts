@@ -3,13 +3,27 @@ import * as util from 'util'
 import type { Coordinates, Registry, TimeArgument } from 'sandstone/arguments'
 import { timeArgumentToTicks } from 'sandstone/arguments'
 import type { CommandStackFrame, StructureClass, TestEnvironmentClass } from 'sandstone/core'
-import { _RawMCFunctionClass, CallableResourceClass, ContainerCommandNode, ContainerNode, MCFunctionNode, Node, ResourceNode, type MCFunctionClassArguments, type SandstoneCore, captureCommandStackTrace } from 'sandstone/core'
+import { _RawMCFunctionClass, CallableResourceClass, ContainerCommandNode, ContainerNode, MacroContext, MCFunctionNode, Node, ResourceNode, type MCFunctionClassArguments, type SandstoneCore, captureCommandStackTrace } from 'sandstone/core'
 import { formatDebugString, makeClassCallable, MakeInstanceCallable, objectEntries } from 'sandstone/utils'
 import type { FinalCommandOutput } from 'sandstone/commands'
 import { coordinatesParser } from 'sandstone/variables/parsers'
 
-export class TestMCFunctionNode extends ContainerNode implements ResourceNode {
+export class TestMCFunctionNode extends ContainerNode implements ResourceNode, MacroContext {
   contextStack: (ContainerNode | ContainerCommandNode)[]
+
+  /** @internal */
+  macrosUsed: Set<string> = new Set()
+
+  get name() {
+    return this.resource.name
+  }
+
+  get trace() {
+    const source = this.resource.source
+    return source
+      ? `${source.file}:${source.line}:${source.column}`
+      : '<unknown>'
+  }
 
   constructor(
     sandstoneCore: SandstoneCore,
@@ -154,18 +168,23 @@ export class TestMCFunctionNode extends ContainerNode implements ResourceNode {
   throwableStack: Map<string, { trace: CommandStackFrame, command: string, line: number}> = new Map()
 
   getValue = () => {
-    this.sandstoneCore.currentNode = this.resource.name
+    this.sandstoneCore.currentNode = this
+
     const header = this.resource.buildHeader()
     const headerLength = header === '' ? 0 : ((header.match(/\n/g)?.length ?? 0) + 1)
     this.currentIndex = headerLength
-    let body = headerLength === 0 ? '' : `${header}\n`
-    for (const node of this.body) {
-      const value = node.getValue()
-      if (value === null) continue
-      body += `${value}\n`
-      this.currentIndex = this.currentIndex + (value.match(/\n/g)?.length ?? 0) + 1
-    }
-    return body.slice(0, -1)
+
+    const body = ContainerNode.serializeBody(
+      this.body,
+      this.constructor.name,
+      this.name,
+      this.trace,
+      (value) => {
+        this.currentIndex += (value.match(/\n/g)?.length ?? 0) + 1
+      },
+    )
+
+    return headerLength === 0 ? body : `${header}\n\n${body}`
   }
 
   [util.inspect.custom](_depth: number, options: any) {
@@ -235,21 +254,13 @@ export class _RawTestMCFunctionClass extends CallableResourceClass<TestMCFunctio
   readonly description: string | undefined
 
   /**
-   * File where `Test.create(...)` was invoked.
-   */
-  readonly sourceFile: string | undefined
-
-  /** 
-   * Line where `Test.create(...)` was invoked. Used by `sand test` as a
+   * Where this Test MCFunction was declared. Used by `sand test` as a
    * fallback `build_trace` when a runtime failure can't be tied to a
    * specific source line (e.g. the failure was caused by a Java
    * exception thrown from inside PackTest rather than by a `fail`
    * command in the user's code).
    */
-  readonly sourceLine: number | undefined
-
-  /** Column where `Test.create(...)` was invoked. */
-  readonly sourceColumn: number | undefined
+  readonly source: CommandStackFrame | undefined
 
   readonly directives: TestDirectives | undefined
 
@@ -281,10 +292,7 @@ export class _RawTestMCFunctionClass extends CallableResourceClass<TestMCFunctio
 
     this.callback = args.callback ?? (() => {})
     this.description = args.description
-    const sourceFrame = captureCommandStackTrace()[0]
-    this.sourceFile = sourceFrame?.file
-    this.sourceLine = sourceFrame?.line
-    this.sourceColumn = sourceFrame?.column
+    this.source = captureCommandStackTrace()[0]
     this.directives = args.directives
 
     if (this.nested !== 0) {

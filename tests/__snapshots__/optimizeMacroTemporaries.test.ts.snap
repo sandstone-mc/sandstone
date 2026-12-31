@@ -7,7 +7,8 @@ exports[`OptimizeMacroTemporariesVisitor stores one-use temporaries directly in 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -88,7 +89,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -100,12 +102,16 @@ scoreboard players set test load.status 1"
     
 "execute store result storage __sandstone:variable anon_qR8pL2nX_0.param_0 int 1 run random value 1..2
 execute store result storage __sandstone:variable anon_qR8pL2nX_0.param_1 int 1 run random value 3..4
-function test:target with storage __sandstone:variable anon_qR8pL2nX_0"
+function test:target with storage __sandstone:variable anon_qR8pL2nX_0
+"
 ,
   ],
   [
     "datapack/data/test/function/target.mcfunction",
-    "$say $(param_0):$(param_1)",
+    
+"$say $(param_0):$(param_1)
+"
+,
   ],
 ]
 `;
@@ -117,7 +123,8 @@ exports[`OptimizeMacroTemporariesVisitor preserves temporaries that are reused a
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -198,7 +205,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -213,12 +221,16 @@ execute store result storage __sandstone:variable anon_qR8pL2nX_2 int 1 run rand
 data modify storage __sandstone:variable anon_qR8pL2nX_0.param_0 set from storage __sandstone:variable anon_qR8pL2nX_1
 data modify storage __sandstone:variable anon_qR8pL2nX_0.param_1 set from storage __sandstone:variable anon_qR8pL2nX_2
 function test:target with storage __sandstone:variable anon_qR8pL2nX_0
-data get storage __sandstone:variable anon_qR8pL2nX_1"
+data get storage __sandstone:variable anon_qR8pL2nX_1
+"
 ,
   ],
   [
     "datapack/data/test/function/target.mcfunction",
-    "$say $(param_0):$(param_1)",
+    
+"$say $(param_0):$(param_1)
+"
+,
   ],
 ]
 `;
@@ -230,7 +242,8 @@ exports[`OptimizeMacroTemporariesVisitor macro function call snapshot — full o
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -311,7 +324,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -323,12 +337,16 @@ scoreboard players set test load.status 1"
     
 "execute store result storage __sandstone:variable anon_qR8pL2nX_0.param_0 int 1 run random value 1..2
 execute store result storage __sandstone:variable anon_qR8pL2nX_0.param_1 int 1 run random value 3..4
-function test:target with storage __sandstone:variable anon_qR8pL2nX_0"
+function test:target with storage __sandstone:variable anon_qR8pL2nX_0
+"
 ,
   ],
   [
     "datapack/data/test/function/target.mcfunction",
-    "$say $(param_0):$(param_1)",
+    
+"$say $(param_0):$(param_1)
+"
+,
   ],
 ]
 `;

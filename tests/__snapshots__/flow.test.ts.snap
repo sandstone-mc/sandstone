@@ -7,7 +7,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else single execute.if with single-c
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -88,7 +89,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -96,7 +98,8 @@ scoreboard players set test load.status 1"
     
 "say before execute.if.run.say
 execute if entity @s run say inside
-say after execute.if.run.say"
+say after execute.if.run.say
+"
 ,
   ],
 ]
@@ -109,7 +112,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else single execute.if with multi-co
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -190,7 +194,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -198,14 +203,16 @@ scoreboard players set test load.status 1"
     
 "say before execute.if
 execute if entity @s run function test:if_multi/execute_if
-say after execute.if"
+say after execute.if
+"
 ,
   ],
   [
     "datapack/data/test/function/if_multi/execute_if.mcfunction",
     
 "say a
-say b"
+say b
+"
 ,
   ],
 ]
@@ -218,7 +225,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if with entity condition
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -299,7 +307,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -307,7 +316,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @a run say entity exists
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -320,7 +330,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if with score range cond
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -402,7 +413,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -410,7 +422,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if score @s test.counter matches 6.. run say big
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -423,7 +436,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if / _.elseIf / _.else 1
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -505,7 +519,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -513,7 +528,8 @@ scoreboard players set test load.status 1"
     
 "say before if/elseif/else
 function test:flow_if_elseif_else/if
-say after if/elseif/else"
+say after if/elseif/else
+"
 ,
   ],
   [
@@ -521,7 +537,8 @@ say after if/elseif/else"
     
 "execute if score @s test.mode matches 0 run return run say zero
 execute if score @s test.mode matches 1 run return run say one
-say other"
+say other
+"
 ,
   ],
 ]
@@ -534,7 +551,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else nested Flow _.if 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -615,7 +633,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -623,7 +642,8 @@ scoreboard players set test load.status 1"
     
 "say before outer _.if
 execute if entity @a run function test:flow_nested_if/if
-say after outer _.if"
+say after outer _.if
+"
 ,
   ],
   [
@@ -631,7 +651,8 @@ say after outer _.if"
     
 "say before inner _.if
 execute if entity @s run say inside inner _.if
-say after inner _.if"
+say after inner _.if
+"
 ,
   ],
 ]
@@ -644,7 +665,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if body in middle of fun
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -725,7 +747,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -733,7 +756,8 @@ scoreboard players set test load.status 1"
     
 "say before if
 execute if entity @s run say inside if
-say after if"
+say after if
+"
 ,
   ],
 ]
@@ -746,7 +770,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if with .run.<command> b
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -827,7 +852,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -835,7 +861,8 @@ scoreboard players set test load.status 1"
     
 "say before if
 execute if entity @s[tag=test.test] run say inside via run
-say after if"
+say after if
+"
 ,
   ],
 ]
@@ -848,7 +875,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(cb).elseIf(...).run.<
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -930,7 +958,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -938,14 +967,16 @@ scoreboard players set test load.status 1"
     
 "say before chain
 function test:flow_if_elseIf_run/if
-say after chain"
+say after chain
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_if_elseIf_run/if.mcfunction",
     
 "execute if score @s test.counter matches 0..0 run return run say zero via cb
-execute if score @s test.counter matches 1..1 run say one via run"
+execute if score @s test.counter matches 1..1 run say one via run
+"
 ,
   ],
 ]
@@ -958,7 +989,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(cb).elseIf(cb).else.r
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1040,7 +1072,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1048,7 +1081,8 @@ scoreboard players set test load.status 1"
     
 "say before chain
 function test:flow_if_else_else_run/if
-say after chain"
+say after chain
+"
 ,
   ],
   [
@@ -1056,7 +1090,8 @@ say after chain"
     
 "execute if score @s test.counter matches 0..0 run return run say zero via cb
 execute if score @s test.counter matches 1..1 run return run say one via cb
-say fallback via run"
+say fallback via run
+"
 ,
   ],
 ]
@@ -1069,7 +1104,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return() bare retu
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1150,7 +1186,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1158,7 +1195,8 @@ scoreboard players set test load.status 1"
     
 "say before if-return
 execute if entity @s[tag=test.test] run return 0
-say after if-return (should not appear at runtime)"
+say after if-return (should not appear at runtime)
+"
 ,
   ],
 ]
@@ -1171,7 +1209,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return(15) return 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1252,7 +1291,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1260,7 +1300,8 @@ scoreboard players set test load.status 1"
     
 "say before if-return
 execute if entity @s[tag=test.test] run return 15
-say after if-return (should not appear at runtime)"
+say after if-return (should not appear at runtime)
+"
 ,
   ],
 ]
@@ -1273,7 +1314,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return(15).else(cb
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1355,7 +1397,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1364,7 +1407,8 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if score @s test.counter matches 0..0 run return 15
 say else body
-say after chain"
+say after chain
+"
 ,
   ],
 ]
@@ -1377,7 +1421,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return().else(cb) 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1459,7 +1504,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1468,7 +1514,8 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if score @s test.counter matches 0..0 run return 0
 say else body
-say after chain"
+say after chain
+"
 ,
   ],
 ]
@@ -1481,7 +1528,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return.run.<comman
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1562,7 +1610,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1570,7 +1619,8 @@ scoreboard players set test load.status 1"
     
 "say before if-return-run
 execute if entity @s[tag=test.test] run return run say via return run
-say after if-return-run (should not appear at runtime)"
+say after if-return-run (should not appear at runtime)
+"
 ,
   ],
 ]
@@ -1583,7 +1633,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return.run(callbac
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1664,7 +1715,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1672,14 +1724,16 @@ scoreboard players set test load.status 1"
     
 "say before if-return-run
 execute if entity @s[tag=test.test] run return run function test:flow_if_return_run_callback/if/return_run
-say after if-return-run (should not appear at runtime)"
+say after if-return-run (should not appear at runtime)
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_if_return_run_callback/if/return_run.mcfunction",
     
 "say first
-say second"
+say second
+"
 ,
   ],
 ]
@@ -1692,7 +1746,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return.run(callbac
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1773,7 +1828,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1781,7 +1837,8 @@ scoreboard players set test load.status 1"
     
 "say before if-return-run
 execute if entity @s[tag=test.test] run return run say only one
-say after if-return-run (should not appear at runtime)"
+say after if-return-run (should not appear at runtime)
+"
 ,
   ],
 ]
@@ -1794,7 +1851,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A, cb).else.return.ru
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1875,7 +1933,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1884,14 +1943,16 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if entity @s[tag=test.test] run return run say then body
 return run function test:flow_if_else_return_run_callback/return_run
-say after chain (should not appear at runtime)"
+say after chain (should not appear at runtime)
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_if_else_return_run_callback/return_run.mcfunction",
     
 "say first
-say second"
+say second
+"
 ,
   ],
 ]
@@ -1904,7 +1965,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A, cb).elseIf(B).retu
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -1985,7 +2047,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -1994,14 +2057,16 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if entity @s[tag=test.test] run return run say then body
 execute if entity @s[tag=test.test2] run return run function test:flow_if_elseif_return_run_callback/elseif/return_run
-say after chain (should not appear at runtime)"
+say after chain (should not appear at runtime)
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_if_elseif_return_run_callback/elseif/return_run.mcfunction",
     
 "say first
-say second"
+say second
+"
 ,
   ],
 ]
@@ -2014,7 +2079,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A).return.fail() 1`] 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2095,7 +2161,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2103,7 +2170,8 @@ scoreboard players set test load.status 1"
     
 "say before if-return-fail
 execute if entity @s[tag=test.test] run return fail
-say after if-return-fail (should not appear at runtime)"
+say after if-return-fail (should not appear at runtime)
+"
 ,
   ],
 ]
@@ -2116,7 +2184,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(A, cb).else(cb2) bodi
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2198,7 +2267,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2206,14 +2276,16 @@ scoreboard players set test load.status 1"
     
 "say before chain
 function test:flow_if_else_return/if
-say after chain"
+say after chain
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_if_else_return/if.mcfunction",
     
 "execute if score @s test.counter matches 0..0 run return run say if body
-say else body"
+say else body
+"
 ,
   ],
 ]
@@ -2226,7 +2298,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow anti-pattern does NOT fire
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2307,12 +2380,16 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_no_anti_pattern_run.mcfunction",
-    "execute if entity @s[tag=ready] run return 0",
+    
+"execute if entity @s[tag=ready] run return 0
+"
+,
   ],
 ]
 `;
@@ -2324,7 +2401,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow anti-pattern does NOT fire
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2405,12 +2483,16 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/flow_no_anti_pattern_return_getter.mcfunction",
-    "execute if entity @s[tag=ready] run return 0",
+    
+"execute if entity @s[tag=ready] run return 0
+"
+,
   ],
 ]
 `;
@@ -2422,7 +2504,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(cond, cb).else.return
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2504,7 +2587,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2513,7 +2597,8 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if score @s test.counter matches 0..0 run return run say if body
 return 0
-say after chain"
+say after chain
+"
 ,
   ],
 ]
@@ -2526,7 +2611,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(cond, cb).else.return
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2608,7 +2694,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2617,7 +2704,8 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if score @s test.counter matches 0..0 run return run say if body
 return 15
-say after chain"
+say after chain
+"
 ,
   ],
 ]
@@ -2630,7 +2718,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(cond, cb).else.return
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2712,7 +2801,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2721,7 +2811,8 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if score @s test.counter matches 0..0 run return run say if body
 return run say else via return run
-say after chain"
+say after chain
+"
 ,
   ],
 ]
@@ -2734,7 +2825,8 @@ exports[`Flow snapshots _.if / _.elseIf / _.else Flow _.if(cond, cb).elseIf(cond
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2816,7 +2908,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2825,7 +2918,8 @@ scoreboard players set test load.status 1"
 "say before chain
 execute if score @s test.counter matches 0..0 run return run say if body
 execute if score @s test.counter matches 1..1 run return run say elseIf via return run
-say after chain"
+say after chain
+"
 ,
   ],
 ]
@@ -2838,7 +2932,8 @@ exports[`Flow snapshots _.while / _.doWhile while loop with score range conditio
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -2920,7 +3015,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.i dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -2928,7 +3024,8 @@ scoreboard players set test load.status 1"
     
 "say before _.while
 execute if score @s test.i matches 0..5 run function test:flow_while/loop
-say after _.while"
+say after _.while
+"
 ,
   ],
   [
@@ -2936,7 +3033,8 @@ say after _.while"
     
 "say looping
 scoreboard players add @s test.i 1
-execute if score @s test.i matches 0..5 run function test:flow_while/loop"
+execute if score @s test.i matches 0..5 run function test:flow_while/loop
+"
 ,
   ],
 ]
@@ -2949,7 +3047,8 @@ exports[`Flow snapshots _.while / _.doWhile doWhile loop 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -3031,7 +3130,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.i dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -3041,7 +3141,8 @@ scoreboard players set test load.status 1"
 say once at least
 scoreboard players add @s test.i 1
 execute if score @s test.i matches 0..3 run function test:flow_dowhile/loop
-say after _.doWhile"
+say after _.doWhile
+"
 ,
   ],
   [
@@ -3049,7 +3150,8 @@ say after _.doWhile"
     
 "say once at least
 scoreboard players add @s test.i 1
-execute if score @s test.i matches 0..3 run function test:flow_dowhile/loop"
+execute if score @s test.i matches 0..3 run function test:flow_dowhile/loop
+"
 ,
   ],
 ]
@@ -3062,7 +3164,8 @@ exports[`Flow snapshots _.while / _.doWhile nested while loop 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -3145,7 +3248,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.i dummy
 scoreboard objectives add test.j dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -3153,7 +3257,8 @@ scoreboard players set test load.status 1"
     
 "say before outer _.while
 execute if score @s test.i matches 0..2 run function test:flow_while_nested/loop
-say after outer _.while"
+say after outer _.while
+"
 ,
   ],
   [
@@ -3164,7 +3269,8 @@ execute if score @s test.j matches 0..2 run function test:flow_while_nested/loop
 say after inner _.while
 scoreboard players set @s test.j 0
 scoreboard players add @s test.i 1
-execute if score @s test.i matches 0..2 run function test:flow_while_nested/loop"
+execute if score @s test.i matches 0..2 run function test:flow_while_nested/loop
+"
 ,
   ],
   [
@@ -3172,7 +3278,8 @@ execute if score @s test.i matches 0..2 run function test:flow_while_nested/loop
     
 "say inner
 scoreboard players add @s test.j 1
-execute if score @s test.j matches 0..2 run function test:flow_while_nested/loop/loop"
+execute if score @s test.j matches 0..2 run function test:flow_while_nested/loop/loop
+"
 ,
   ],
 ]
@@ -3185,7 +3292,8 @@ exports[`Flow snapshots _.while / _.doWhile while loop with break via _.throw 1`
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -3267,7 +3375,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.i dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -3277,7 +3386,8 @@ scoreboard players set test load.status 1"
 say before _.while
 execute if score @s test.i matches 0..10 run function test:flow_while_break/loop
 execute if score #throw_0 __sandstone matches 1 run return fail
-say after _.while"
+say after _.while
+"
 ,
   ],
   [
@@ -3287,7 +3397,8 @@ say after _.while"
 execute if score @s test.i matches 3 if function test:flow_while_break/loop/if run return fail
 say after inner _.if
 scoreboard players add @s test.i 1
-execute if score @s test.i matches 0..10 run function test:flow_while_break/loop"
+execute if score @s test.i matches 0..10 run function test:flow_while_break/loop
+"
 ,
   ],
   [
@@ -3295,7 +3406,8 @@ execute if score @s test.i matches 0..10 run function test:flow_while_break/loop
     
 "tellraw @a [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"exiting"},{"text":"\\n\\n"},{"text":"@ Function test:flow_while_break. Node 1.\\n"}]
 data modify storage __sandstone:variable anon_kZZpDK67_0 set value [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"exiting"},{"text":"\\n\\n"},{"text":"@ Function test:flow_while_break. Node 1.\\n"}]
-return 1"
+return 1
+"
 ,
   ],
 ]
@@ -3308,832 +3420,8 @@ exports[`Flow snapshots _.for for range (i from 0 to 5) 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_range.mcfunction",
-    
-"say before _.for
-scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..5 run function test:flow_for_range/loop
-say after _.for"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_range/loop.mcfunction",
-    
-"say step loop_iterator_0_kZZpDK67 __sandstone
-scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..5 run function test:flow_for_range/loop"
-,
-  ],
-]
-`;
-
-exports[`Flow snapshots _.for for (init; cond; step) form 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_i.mcfunction",
-    
-"say before _.for
-scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_i/loop
-say after _.for"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_i/loop.mcfunction",
-    
-"say num loop_iterator_0_kZZpDK67 __sandstone
-scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_i/loop"
-,
-  ],
-]
-`;
-
-exports[`Flow snapshots _.for for-of over a Data array 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_of.mcfunction",
-    
-"say before _.for
-data modify storage __sandstone:variable Array_kZZpDK67 set value []
-data modify storage __sandstone:variable Array_kZZpDK67 append value 1d
-data modify storage __sandstone:variable Array_kZZpDK67 append value 2d
-data modify storage __sandstone:variable Array_kZZpDK67 append value 3d
-data modify storage __sandstone:variable anon_kZZpDK67_0 set from storage __sandstone:variable Array_kZZpDK67
-execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of/loop
-say after _.for"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_of/loop.mcfunction",
-    
-"tellraw @a ["got",{"nbt":"anon_kZZpDK67_0.[0]","storage":"__sandstone:variable"}]
-data remove storage __sandstone:variable anon_kZZpDK67_0.[0]
-execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of/loop"
-,
-  ],
-]
-`;
-
-exports[`Flow snapshots _.for for-of with [i, entry] 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_of_indexed.mcfunction",
-    
-"say before _.for
-data modify storage __sandstone:variable Array_kZZpDK67 set value []
-data modify storage __sandstone:variable Array_kZZpDK67 append value 'a'
-data modify storage __sandstone:variable Array_kZZpDK67 append value 'b'
-scoreboard players set anon_kZZpDK67_0 __sandstone -1
-data modify storage __sandstone:variable anon_kZZpDK67_0 set from storage __sandstone:variable Array_kZZpDK67
-execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of_indexed/loop
-say after _.for"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_of_indexed/loop.mcfunction",
-    
-"scoreboard players add anon_kZZpDK67_0 __sandstone 1
-tellraw @a ["i",{"score":{"name":"anon_kZZpDK67_0","objective":"__sandstone"}},"entry",{"nbt":"anon_kZZpDK67_0.[0]","storage":"__sandstone:variable"}]
-data remove storage __sandstone:variable anon_kZZpDK67_0.[0]
-execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of_indexed/loop"
-,
-  ],
-]
-`;
-
-exports[`Flow snapshots _.for nested for loops 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_nested.mcfunction",
-    
-"say before outer _.for
-scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop
-say after outer _.for"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_nested/loop.mcfunction",
-    
-"say before inner _.for
-scoreboard players set loop_iterator_1_kZZpDK67 __sandstone 0
-execute if score loop_iterator_1_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop/loop
-say after inner _.for
-scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_for_nested/loop/loop.mcfunction",
-    
-"say loop_iterator_0_kZZpDK67 __sandstone,loop_iterator_1_kZZpDK67 __sandstone
-scoreboard players add loop_iterator_1_kZZpDK67 __sandstone 1
-execute if score loop_iterator_1_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop/loop"
-,
-  ],
-]
-`;
-
-exports[`Flow snapshots _.switch switch on score with static cases 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score.mcfunction",
-    
-"say before switch
-function test:flow_switch_score/switch
-say after switch"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score/switch.mcfunction",
-    
-"execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
-return run function test:flow_switch_score/switch/dispatch with storage __sandstone:variable anon_kZZpDK67_0"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score/switch/case_0.mcfunction",
-    "say zero",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score/switch/case_1.mcfunction",
-    "say one",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score/switch/case_2.mcfunction",
-    "say two",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score/switch/dispatch.mcfunction",
-    "$return run function test:flow_switch_score/switch/case_$(env_0)",
-  ],
-]
-`;
-
-exports[`Flow snapshots _.switch switch on score with default 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/init.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "load:_private/init"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/_private/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/init",
-    {
-      "id": "#load:pre_load",
-      "required": false
-    },
-    {
-      "id": "#load:load",
-      "required": false
-    },
-    {
-      "id": "#load:post_load",
-      "required": false
-    }
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "test:__init__"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/post_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/load/tags/function/pre_load.json",
-    
-"{
-  "replace": false,
-  "values": []
-}"
-,
-  ],
-  [
-    "datapack/data/minecraft/tags/function/load.json",
-    
-"{
-  "replace": false,
-  "values": [
-    "#load:_private/load"
-  ]
-}"
-,
-  ],
-  [
-    "datapack/data/test/function/__init__.mcfunction",
-    
-"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score_default.mcfunction",
-    
-"say before switch
-function test:flow_switch_score_default/switch
-say after switch"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score_default/switch.mcfunction",
-    
-"execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
-execute store success score $switch_success __sandstone store result score $switch_result __sandstone run function test:flow_switch_score_default/switch/try_case with storage __sandstone:variable anon_kZZpDK67_0
-execute if score $switch_success __sandstone matches 1 run return run scoreboard players get $switch_result __sandstone
-say fallback"
-,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score_default/switch/case_0.mcfunction",
-    "say zero",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score_default/switch/case_1.mcfunction",
-    "say one",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_score_default/switch/try_case.mcfunction",
-    "$return run function test:flow_switch_score_default/switch/case_$(env_0)",
-  ],
-]
-`;
-
-exports[`Flow snapshots _.switch switch on NBT data 1`] = `
-[
-  [
-    "datapack/data/load/function/_private/init.mcfunction",
-    
-"# Reset scoreboards so packs can set values accurate for current load.
-scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4215,50 +3503,40 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard players set test load.status 1
-data modify storage __sandstone:test_flow_switch_nbt_switch Values set value [{Value:{id:'a'},Index:0i},{Value:{id:'b'},Index:1i}]"
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_nbt.mcfunction",
+    "datapack/data/test/function/flow_for_range.mcfunction",
     
-"say before switch
-data modify storage __sandstone:variable item_kZZpDK67 set value {id:'a'}
-data modify storage __sandstone:variable anon_kZZpDK67_0.env_0 set from storage __sandstone:variable item_kZZpDK67
-function test:flow_switch_nbt/switch with storage __sandstone:variable anon_kZZpDK67_0
-say after switch"
+"say before _.for
+scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..5 run function test:flow_for_range/loop
+say after _.for
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_nbt/switch.mcfunction",
+    "datapack/data/test/function/flow_for_range/loop.mcfunction",
     
-"data remove storage __sandstone:variable anon_kZZpDK67_0.Index
-$data modify storage __sandstone:variable anon_kZZpDK67_0.Index set from storage __sandstone:test_flow_switch_nbt_switch Values[{Value:$(env_0)}].Index
-execute if data storage __sandstone:variable anon_kZZpDK67_0.Index run return run function test:flow_switch_nbt/switch/inner with storage __sandstone:variable anon_kZZpDK67_0"
+"say step loop_iterator_0_kZZpDK67 __sandstone
+scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..5 run function test:flow_for_range/loop
+"
 ,
-  ],
-  [
-    "datapack/data/test/function/flow_switch_nbt/switch/case_0.mcfunction",
-    "say matched a",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_nbt/switch/case_1.mcfunction",
-    "say matched b",
-  ],
-  [
-    "datapack/data/test/function/flow_switch_nbt/switch/inner.mcfunction",
-    "$return run function test:flow_switch_nbt/switch/case_$(Index)",
   ],
 ]
 `;
 
-exports[`Flow snapshots _.switch switch with condition cases 1`] = `
+exports[`Flow snapshots _.for for (init; cond; step) form 1`] = `
 [
   [
     "datapack/data/load/function/_private/init.mcfunction",
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4339,37 +3617,407 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard objectives add test.s dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_conditions.mcfunction",
+    "datapack/data/test/function/flow_for_i.mcfunction",
     
-"say before switch
-function test:flow_switch_conditions/switch
-say after switch"
+"say before _.for
+scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_i/loop
+say after _.for
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_conditions/switch.mcfunction",
+    "datapack/data/test/function/flow_for_i/loop.mcfunction",
     
-"execute if score @s test.s matches 11.. run return run say big
-execute if score @s test.s matches 0 run return run say zero
-say other"
+"say num loop_iterator_0_kZZpDK67 __sandstone
+scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_i/loop
+"
 ,
   ],
 ]
 `;
 
-exports[`Flow snapshots _.switch switch as last node in function 1`] = `
+exports[`Flow snapshots _.for for-of over a Data array 1`] = `
 [
   [
     "datapack/data/load/function/_private/init.mcfunction",
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard players set test load.status 1
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_of.mcfunction",
+    
+"say before _.for
+data modify storage __sandstone:variable Array_kZZpDK67 set value []
+data modify storage __sandstone:variable Array_kZZpDK67 append value 1d
+data modify storage __sandstone:variable Array_kZZpDK67 append value 2d
+data modify storage __sandstone:variable Array_kZZpDK67 append value 3d
+data modify storage __sandstone:variable anon_kZZpDK67_0 set from storage __sandstone:variable Array_kZZpDK67
+execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of/loop
+say after _.for
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_of/loop.mcfunction",
+    
+"tellraw @a ["got",{"nbt":"anon_kZZpDK67_0.[0]","storage":"__sandstone:variable"}]
+data remove storage __sandstone:variable anon_kZZpDK67_0.[0]
+execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of/loop
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.for for-of with [i, entry] 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard players set test load.status 1
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_of_indexed.mcfunction",
+    
+"say before _.for
+data modify storage __sandstone:variable Array_kZZpDK67 set value []
+data modify storage __sandstone:variable Array_kZZpDK67 append value 'a'
+data modify storage __sandstone:variable Array_kZZpDK67 append value 'b'
+scoreboard players set anon_kZZpDK67_0 __sandstone -1
+data modify storage __sandstone:variable anon_kZZpDK67_0 set from storage __sandstone:variable Array_kZZpDK67
+execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of_indexed/loop
+say after _.for
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_of_indexed/loop.mcfunction",
+    
+"scoreboard players add anon_kZZpDK67_0 __sandstone 1
+tellraw @a ["i",{"score":{"name":"anon_kZZpDK67_0","objective":"__sandstone"}},"entry",{"nbt":"anon_kZZpDK67_0.[0]","storage":"__sandstone:variable"}]
+data remove storage __sandstone:variable anon_kZZpDK67_0.[0]
+execute if data storage __sandstone:variable anon_kZZpDK67_0.[0] run function test:flow_for_of_indexed/loop
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.for nested for loops 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard players set test load.status 1
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_nested.mcfunction",
+    
+"say before outer _.for
+scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop
+say after outer _.for
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_nested/loop.mcfunction",
+    
+"say before inner _.for
+scoreboard players set loop_iterator_1_kZZpDK67 __sandstone 0
+execute if score loop_iterator_1_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop/loop
+say after inner _.for
+scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_for_nested/loop/loop.mcfunction",
+    
+"say loop_iterator_0_kZZpDK67 __sandstone,loop_iterator_1_kZZpDK67 __sandstone
+scoreboard players add loop_iterator_1_kZZpDK67 __sandstone 1
+execute if score loop_iterator_1_kZZpDK67 __sandstone matches ..2 run function test:flow_for_nested/loop/loop
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.switch switch on score with static cases 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4451,45 +4099,67 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_tail.mcfunction",
+    "datapack/data/test/function/flow_switch_score.mcfunction",
     
 "say before switch
-function test:flow_switch_tail/switch
-say after switch"
+function test:flow_switch_score/switch
+say after switch
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_tail/switch.mcfunction",
+    "datapack/data/test/function/flow_switch_score/switch.mcfunction",
     
 "execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
-execute store success score $switch_success __sandstone store result score $switch_result __sandstone run function test:flow_switch_tail/switch/try_case with storage __sandstone:variable anon_kZZpDK67_0
-execute if score $switch_success __sandstone matches 1 run return run scoreboard players get $switch_result __sandstone
-say other"
+return run function test:flow_switch_score/switch/dispatch with storage __sandstone:variable anon_kZZpDK67_0
+"
 ,
   ],
   [
-    "datapack/data/test/function/flow_switch_tail/switch/case_0.mcfunction",
-    "say zero",
+    "datapack/data/test/function/flow_switch_score/switch/case_0.mcfunction",
+    
+"say zero
+"
+,
   ],
   [
-    "datapack/data/test/function/flow_switch_tail/switch/try_case.mcfunction",
-    "$return run function test:flow_switch_tail/switch/case_$(env_0)",
+    "datapack/data/test/function/flow_switch_score/switch/case_1.mcfunction",
+    
+"say one
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score/switch/case_2.mcfunction",
+    
+"say two
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score/switch/dispatch.mcfunction",
+    
+"$return run function test:flow_switch_score/switch/case_$(env_0)
+"
+,
   ],
 ]
 `;
 
-exports[`Flow snapshots _.and / _.or _.if with _.and of two entity conditions 1`] = `
+exports[`Flow snapshots _.switch switch on score with default 1`] = `
 [
   [
     "datapack/data/load/function/_private/init.mcfunction",
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4570,7 +4240,528 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard objectives add test.mode dummy
+scoreboard players set test load.status 1
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score_default.mcfunction",
+    
+"say before switch
+function test:flow_switch_score_default/switch
+say after switch
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score_default/switch.mcfunction",
+    
+"execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
+execute store success score $switch_success __sandstone store result score $switch_result __sandstone run function test:flow_switch_score_default/switch/try_case with storage __sandstone:variable anon_kZZpDK67_0
+execute if score $switch_success __sandstone matches 1 run return run scoreboard players get $switch_result __sandstone
+say fallback
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score_default/switch/case_0.mcfunction",
+    
+"say zero
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score_default/switch/case_1.mcfunction",
+    
+"say one
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_score_default/switch/try_case.mcfunction",
+    
+"$return run function test:flow_switch_score_default/switch/case_$(env_0)
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.switch switch on NBT data 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard players set test load.status 1
+data modify storage __sandstone:test_flow_switch_nbt_switch Values set value [{Value:{id:'a'},Index:0i},{Value:{id:'b'},Index:1i}]
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_nbt.mcfunction",
+    
+"say before switch
+data modify storage __sandstone:variable item_kZZpDK67 set value {id:'a'}
+data modify storage __sandstone:variable anon_kZZpDK67_0.env_0 set from storage __sandstone:variable item_kZZpDK67
+function test:flow_switch_nbt/switch with storage __sandstone:variable anon_kZZpDK67_0
+say after switch
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_nbt/switch.mcfunction",
+    
+"data remove storage __sandstone:variable anon_kZZpDK67_0.Index
+$data modify storage __sandstone:variable anon_kZZpDK67_0.Index set from storage __sandstone:test_flow_switch_nbt_switch Values[{Value:$(env_0)}].Index
+execute if data storage __sandstone:variable anon_kZZpDK67_0.Index run return run function test:flow_switch_nbt/switch/inner with storage __sandstone:variable anon_kZZpDK67_0
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_nbt/switch/case_0.mcfunction",
+    
+"say matched a
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_nbt/switch/case_1.mcfunction",
+    
+"say matched b
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_nbt/switch/inner.mcfunction",
+    
+"$return run function test:flow_switch_nbt/switch/case_$(Index)
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.switch switch with condition cases 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard objectives add test.s dummy
+scoreboard players set test load.status 1
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_conditions.mcfunction",
+    
+"say before switch
+function test:flow_switch_conditions/switch
+say after switch
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_conditions/switch.mcfunction",
+    
+"execute if score @s test.s matches 11.. run return run say big
+execute if score @s test.s matches 0 run return run say zero
+say other
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.switch switch as last node in function 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard objectives add test.mode dummy
+scoreboard players set test load.status 1
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_tail.mcfunction",
+    
+"say before switch
+function test:flow_switch_tail/switch
+say after switch
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_tail/switch.mcfunction",
+    
+"execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
+execute store success score $switch_success __sandstone store result score $switch_result __sandstone run function test:flow_switch_tail/switch/try_case with storage __sandstone:variable anon_kZZpDK67_0
+execute if score $switch_success __sandstone matches 1 run return run scoreboard players get $switch_result __sandstone
+say other
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_tail/switch/case_0.mcfunction",
+    
+"say zero
+"
+,
+  ],
+  [
+    "datapack/data/test/function/flow_switch_tail/switch/try_case.mcfunction",
+    
+"$return run function test:flow_switch_tail/switch/case_$(env_0)
+"
+,
+  ],
+]
+`;
+
+exports[`Flow snapshots _.and / _.or _.if with _.and of two entity conditions 1`] = `
+[
+  [
+    "datapack/data/load/function/_private/init.mcfunction",
+    
+"# Reset scoreboards so packs can set values accurate for current load.
+scoreboard objectives add load.status dummy
+scoreboard players reset * load.status
+"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/init.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "load:_private/init"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/_private/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/init",
+    {
+      "id": "#load:pre_load",
+      "required": false
+    },
+    {
+      "id": "#load:load",
+      "required": false
+    },
+    {
+      "id": "#load:post_load",
+      "required": false
+    }
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "test:__init__"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/post_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/load/tags/function/pre_load.json",
+    
+"{
+  "replace": false,
+  "values": []
+}"
+,
+  ],
+  [
+    "datapack/data/minecraft/tags/function/load.json",
+    
+"{
+  "replace": false,
+  "values": [
+    "#load:_private/load"
+  ]
+}"
+,
+  ],
+  [
+    "datapack/data/test/function/__init__.mcfunction",
+    
+"scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -4578,7 +4769,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @a if entity @s run say inside _.if with _.and
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -4591,7 +4783,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.or of two entity conditions 1`]
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4672,7 +4865,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -4680,7 +4874,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if function test:if_with_or_entities/or_check run say inside _.if with _.or
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -4688,7 +4883,8 @@ say after _.if"
     
 "execute if entity @a run return 1
 execute if entity @s run return 1
-return 0"
+return 0
+"
 ,
   ],
 ]
@@ -4701,7 +4897,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.and of two score conditions 1`]
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4784,7 +4981,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -4792,7 +4990,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if score @s test.a matches 1.. if score @s test.b matches ..9 run say inside _.if with score _.and
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -4805,7 +5004,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.or of two score conditions 1`] 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4888,7 +5088,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -4896,7 +5097,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if function test:if_with_or_scores/or_check run say inside _.if with score _.or
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -4904,7 +5106,8 @@ say after _.if"
     
 "execute if score @s test.a matches 0 run return 1
 execute if score @s test.b matches 1 run return 1
-return 0"
+return 0
+"
 ,
   ],
 ]
@@ -4917,7 +5120,8 @@ exports[`Flow snapshots _.and / _.or _.if with DataPointExists condition 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -4998,7 +5202,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5007,7 +5212,8 @@ scoreboard players set test load.status 1"
 "data modify storage __sandstone:variable storage_kZZpDK67 set value {foo:1d}
 say before _.if
 execute if data storage __sandstone:variable storage_kZZpDK67 run say storage exists
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -5020,7 +5226,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.and including a DataPointExists
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5101,7 +5308,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5110,7 +5318,8 @@ scoreboard players set test load.status 1"
 "data modify storage __sandstone:variable storage_kZZpDK67 set value {foo:1d}
 say before _.if
 execute if entity @s if data storage __sandstone:variable storage_kZZpDK67 run say storage and entity exist
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -5123,7 +5332,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.or including a DataPointExists 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5204,7 +5414,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5213,7 +5424,8 @@ scoreboard players set test load.status 1"
 "data modify storage __sandstone:variable storage_kZZpDK67 set value {foo:1d}
 say before _.if
 execute if function test:if_or_data_exists/or_check run say storage or entity exists
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -5221,7 +5433,8 @@ say after _.if"
     
 "execute if entity @s run return 1
 execute if data storage __sandstone:variable storage_kZZpDK67 run return 1
-return 0"
+return 0
+"
 ,
   ],
 ]
@@ -5234,7 +5447,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.and mixing score + DataPoint + 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5316,7 +5530,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5325,7 +5540,8 @@ scoreboard players set test load.status 1"
 "say before _.if
 data modify storage __sandstone:variable storage_kZZpDK67 set value {foo:1d}
 execute if entity @s if score @s test.counter matches 1.. if data storage __sandstone:variable storage_kZZpDK67 run say all three true
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -5338,7 +5554,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.or mixing score + DataPoint + e
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5420,7 +5637,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5429,7 +5647,8 @@ scoreboard players set test load.status 1"
 "say before _.if
 data modify storage __sandstone:variable storage_kZZpDK67 set value {foo:1d}
 execute if function test:if_or_mixed/or_check run say any of three
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -5438,7 +5657,8 @@ say after _.if"
 "execute if entity @s run return 1
 execute if score @s test.counter matches 0 run return 1
 execute if data storage __sandstone:variable storage_kZZpDK67 run return 1
-return 0"
+return 0
+"
 ,
   ],
 ]
@@ -5451,7 +5671,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.and via Array form 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5534,7 +5755,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5542,7 +5764,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if score @s test.a matches 1.. if score @s test.b matches ..9 run say and from array
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -5555,7 +5778,8 @@ exports[`Flow snapshots _.and / _.or _.if with _.or via Array form 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5638,7 +5862,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5646,7 +5871,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if function test:if_or_array_form/or_check run say or from array
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -5654,7 +5880,8 @@ say after _.if"
     
 "execute if score @s test.a matches 0 run return 1
 execute if score @s test.b matches 1 run return 1
-return 0"
+return 0
+"
 ,
   ],
 ]
@@ -5667,7 +5894,8 @@ exports[`Flow snapshots _.and / _.or _.await.until with _.and condition (in asyn
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5750,7 +5978,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.ready dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5760,7 +5989,8 @@ scoreboard players set test load.status 1"
 execute store result score @s __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep
-schedule function test:async_until_and_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_and_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -5771,14 +6001,16 @@ execute if score @s test.ready matches 1 if data storage __sandstone:variable fl
 execute store result score @s __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep
-schedule function test:async_until_and_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_and_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_and_fn/__until/_poller/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep at @s run function test:async_until_and_fn/__until/_poller"
+execute as @e[tag=__sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_and_fn.__until._poller.__sleep at @s run function test:async_until_and_fn/__until/_poller
+"
 ,
   ],
   [
@@ -5786,7 +6018,8 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_until_and_fn.__until._poller
     
 "say before MCFunction(async_until_and_fn)
 data modify storage __sandstone:variable flag_kZZpDK67 set value {ok:true}
-say after MCFunction(async_until_and_fn)"
+say after MCFunction(async_until_and_fn)
+"
 ,
   ],
 ]
@@ -5799,7 +6032,8 @@ exports[`Flow snapshots _.and / _.or _.await.until with _.or condition (in async
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -5882,7 +6116,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.ready dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -5892,7 +6127,8 @@ scoreboard players set test load.status 1"
 execute store result score @s __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep
-schedule function test:async_until_or_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_or_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -5903,14 +6139,16 @@ execute if function test:async_until_or_fn/__until/_poller/or_check run return r
 execute store result score @s __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep
-schedule function test:async_until_or_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_or_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_or_fn/__until/_poller/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep at @s run function test:async_until_or_fn/__until/_poller"
+execute as @e[tag=__sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_or_fn.__until._poller.__sleep at @s run function test:async_until_or_fn/__until/_poller
+"
 ,
   ],
   [
@@ -5918,7 +6156,8 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_until_or_fn.__until._poller.
     
 "say before MCFunction(async_until_or_fn)
 data modify storage __sandstone:variable flag_kZZpDK67 set value {ok:true}
-say after MCFunction(async_until_or_fn)"
+say after MCFunction(async_until_or_fn)
+"
 ,
   ],
 ]
@@ -5931,7 +6170,8 @@ exports[`Flow snapshots _.and / _.or _.await.until with DataPointExists conditio
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6013,7 +6253,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6023,7 +6264,8 @@ scoreboard players set test load.status 1"
 execute store result score @s __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep
-schedule function test:async_until_data_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_data_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -6034,14 +6276,16 @@ execute if data storage __sandstone:variable ready_kZZpDK67 run return run say a
 execute store result score @s __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep
-schedule function test:async_until_data_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_data_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_data_fn/__until/_poller/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep at @s run function test:async_until_data_fn/__until/_poller"
+execute as @e[tag=__sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_data_fn.__until._poller.__sleep at @s run function test:async_until_data_fn/__until/_poller
+"
 ,
   ],
   [
@@ -6049,7 +6293,8 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_until_data_fn.__until._polle
     
 "say before MCFunction(async_until_data_fn)
 data modify storage __sandstone:variable ready_kZZpDK67 set value {go:true}
-say after MCFunction(async_until_data_fn)"
+say after MCFunction(async_until_data_fn)
+"
 ,
   ],
 ]
@@ -6062,7 +6307,8 @@ exports[`Flow snapshots _.and / _.or _.and with variadic (Array) form 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6145,7 +6391,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6162,7 +6409,8 @@ exports[`Flow snapshots _.and / _.or _.or with variadic (Array) form 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6245,7 +6493,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6262,7 +6511,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(...)) — tail of host (inline)
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6343,7 +6593,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6351,7 +6602,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @a[tag=foo] if entity @a[tag=baz] run return 0
-say inside negated AND"
+say inside negated AND
+"
 ,
   ],
 ]
@@ -6364,7 +6616,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(...)) — mid-function (inlined
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6445,7 +6698,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6456,7 +6710,8 @@ say also before _.if
 scoreboard players set not_and_flag_0_kZZpDK67 __sandstone 0
 execute if entity @a[tag=foo] if entity @a[tag=baz] run scoreboard players set not_and_flag_0_kZZpDK67 __sandstone 1
 execute if score not_and_flag_0_kZZpDK67 __sandstone matches 0 run return run say inside negated AND
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -6469,7 +6724,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(...)) + elseIf (flag-score rest
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6551,7 +6807,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.counter dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6563,7 +6820,8 @@ execute if entity @a[tag=foo] if entity @a[tag=baz] run scoreboard players set n
 execute if score not_and_flag_0_kZZpDK67 __sandstone matches 0 run return run say then branch
 execute if score @s test.counter matches 1 run return run say elseIf branch
 say else branch
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -6576,7 +6834,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(...)) + else (swap roles, exist
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6657,7 +6916,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6665,14 +6925,16 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 function test:not_and_with_else/if
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
     "datapack/data/test/function/not_and_with_else/if.mcfunction",
     
 "execute if entity @a[tag=foo] if entity @a[tag=baz] run return run say else branch
-say then branch"
+say then branch
+"
 ,
   ],
 ]
@@ -6685,7 +6947,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(single)) — single-child AND d
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6766,7 +7029,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -6774,7 +7038,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute unless entity @a[tag=foo] run say inside (single-child AND, no restructure)
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -6787,7 +7052,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(...)) with three children (cove
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6868,14 +7134,16 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/not_and_three.mcfunction",
     
 "execute if entity @a[tag=foo] if entity @a[tag=baz] if entity @a[tag=qux] run return 0
-say inside negated AND of three"
+say inside negated AND of three
+"
 ,
   ],
 ]
@@ -6888,7 +7156,8 @@ exports[`Flow snapshots _.and / _.or _.not(_.and(...)) with score-based AND chil
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -6971,14 +7240,16 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.a dummy
 scoreboard objectives add test.b dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/not_and_scores.mcfunction",
     
 "execute if score @s test.a matches 1.. if score @s test.b matches ..9 run return 0
-say inside score-based negated AND"
+say inside score-based negated AND
+"
 ,
   ],
 ]
@@ -6991,7 +7262,8 @@ exports[`Flow snapshots _.and / _.or _.if(C) + elseIf(_.not(_.and(A, B))) + else
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7072,7 +7344,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -7080,7 +7353,8 @@ scoreboard players set test load.status 1"
     
 "execute if entity @s run return run say if branch
 execute if entity @a[tag=foo] if entity @a[tag=baz] run return run say else branch
-say elseIf branch (negate-AND)"
+say elseIf branch (negate-AND)
+"
 ,
   ],
 ]
@@ -7093,7 +7367,8 @@ exports[`Flow snapshots _.and / _.or _.if(_.not(_.and(A,B))) + elseIf(_.not(_.an
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7174,7 +7449,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -7184,7 +7460,8 @@ scoreboard players set test load.status 1"
 execute if entity @a[tag=foo] if entity @a[tag=baz] run scoreboard players set not_and_flag_0_kZZpDK67 __sandstone 1
 execute if score not_and_flag_0_kZZpDK67 __sandstone matches 0 run return run say then branch
 execute if entity @a[tag=bar] if entity @a[tag=qux] run return run say else branch
-say elseIf branch (negate-AND)"
+say elseIf branch (negate-AND)
+"
 ,
   ],
 ]
@@ -7197,7 +7474,8 @@ exports[`Flow snapshots _.and / _.or _.if + 2x elseIf + else, all negate-AND —
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7278,7 +7556,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -7291,7 +7570,8 @@ scoreboard players set not_and_flag_1_kZZpDK67 __sandstone 0
 execute if entity @a[tag=bar] if entity @a[tag=qux] run scoreboard players set not_and_flag_1_kZZpDK67 __sandstone 1
 execute if score not_and_flag_1_kZZpDK67 __sandstone matches 0 run return run say first elseIf branch
 execute if entity @a[tag=cat] if entity @a[tag=hat] run return run say else branch
-say second elseIf branch"
+say second elseIf branch
+"
 ,
   ],
 ]
@@ -7304,7 +7584,8 @@ exports[`Flow snapshots _.not(_.or(...)) De Morgan restructure _.if(_.or(A, B), 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7385,19 +7666,24 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/or_basic.mcfunction",
-    "execute if function test:or_basic/or_check run say inside OR",
+    
+"execute if function test:or_basic/or_check run say inside OR
+"
+,
   ],
   [
     "datapack/data/test/function/or_basic/or_check.mcfunction",
     
 "execute if entity @a[tag=foo] run return 1
 execute if entity @a[tag=baz] run return 1
-return 0"
+return 0
+"
 ,
   ],
 ]
@@ -7410,7 +7696,8 @@ exports[`Flow snapshots _.not(_.or(...)) De Morgan restructure _.if(_.not(_.or(A
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7491,12 +7778,16 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/not_or_basic.mcfunction",
-    "execute unless entity @a[tag=foo] unless entity @a[tag=baz] run say inside negated OR",
+    
+"execute unless entity @a[tag=foo] unless entity @a[tag=baz] run say inside negated OR
+"
+,
   ],
 ]
 `;
@@ -7508,7 +7799,8 @@ exports[`Flow snapshots _.not(_.or(...)) De Morgan restructure _.if(_.not(_.or(A
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7589,14 +7881,16 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/not_or_with_else.mcfunction",
     
 "execute unless entity @a[tag=foo] unless entity @a[tag=baz] run return run say then branch
-say else branch"
+say else branch
+"
 ,
   ],
 ]
@@ -7609,7 +7903,8 @@ exports[`Flow snapshots _.not(_.or(...)) De Morgan restructure _.if(C) + elseIf(
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7690,7 +7985,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -7698,7 +7994,8 @@ scoreboard players set test load.status 1"
     
 "execute if entity @s run return run say if branch
 execute unless entity @a[tag=foo] unless entity @a[tag=baz] run return run say elseIf branch (negate-OR)
-say else branch"
+say else branch
+"
 ,
   ],
 ]
@@ -7711,7 +8008,8 @@ exports[`Flow snapshots _.throw throw with string error in _.if 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7792,7 +8090,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -7800,7 +8099,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @s if function test:throw_basic/if run return fail
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -7808,7 +8108,8 @@ say after _.if"
     
 "tellraw @a [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"something broke"},{"text":"\\n\\n"},{"text":"@ Function test:throw_basic. Node 1.\\n"}]
 data modify storage __sandstone:variable anon_kZZpDK67_0 set value [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"something broke"},{"text":"\\n\\n"},{"text":"@ Function test:throw_basic. Node 1.\\n"}]
-return 1"
+return 1
+"
 ,
   ],
 ]
@@ -7821,7 +8122,8 @@ exports[`Flow snapshots _.throw throw with broadcast=false 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -7902,7 +8204,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -7910,14 +8213,16 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @s if function test:throw_no_broadcast/if run return fail
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
     "datapack/data/test/function/throw_no_broadcast/if.mcfunction",
     
 "data modify storage __sandstone:variable anon_kZZpDK67_0 set value [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"quiet error"},{"text":"\\n\\n"},{"text":"@ Function test:throw_no_broadcast. Node 1.\\n"}]
-return 1"
+return 1
+"
 ,
   ],
 ]
@@ -7930,7 +8235,8 @@ exports[`Flow snapshots _.throw throw with JSON component 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8011,7 +8317,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8019,7 +8326,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @s if function test:throw_component/if run return fail
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -8027,7 +8335,8 @@ say after _.if"
     
 "tellraw @a [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"oops","color":"red"},{"text":"\\n\\n"},{"text":"@ Function test:throw_component. Node 1.\\n"}]
 data modify storage __sandstone:variable anon_kZZpDK67_0 set value [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"oops","color":"red"},{"text":"\\n\\n"},{"text":"@ Function test:throw_component. Node 1.\\n"}]
-return 1"
+return 1
+"
 ,
   ],
 ]
@@ -8040,7 +8349,8 @@ exports[`Flow snapshots async flow sleep in asyncContext MCFunction 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8122,7 +8432,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_sleep_fn.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8132,28 +8443,32 @@ scoreboard players set test load.status 1"
 execute store result score @s __sandstone.asyncTimer.test.async_sleep_fn.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_sleep_fn.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_sleep_fn.__sleep
-schedule function test:async_sleep_fn/__sleep/_context 1s replace"
+schedule function test:async_sleep_fn/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_fn/__sleep.mcfunction",
     
 "tag @s remove __sandstone.asyncTimer.test.async_sleep_fn.__sleep
-say after _.await.sleep"
+say after _.await.sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_fn/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_sleep_fn.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_sleep_fn.__sleep = #current __sandstone.asyncTimer.test.async_sleep_fn.__sleep at @s run function test:async_sleep_fn/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_sleep_fn.__sleep = #current __sandstone.asyncTimer.test.async_sleep_fn.__sleep at @s run function test:async_sleep_fn/__sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep.mcfunction",
     
 "say before MCFunction(async_sleep_fn)
-say after MCFunction(async_sleep_fn)"
+say after MCFunction(async_sleep_fn)
+"
 ,
   ],
 ]
@@ -8166,7 +8481,8 @@ exports[`Flow snapshots async flow sleep with logPath 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8248,7 +8564,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8257,25 +8574,31 @@ scoreboard players set test load.status 1"
 "execute store result score @s __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep
-schedule function test:async_sleep_logpath_fn/__sleep/_context 1s replace"
+schedule function test:async_sleep_logpath_fn/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_logpath_fn/__sleep.mcfunction",
-    "tag @s remove __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep",
+    
+"tag @s remove __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep
+"
+,
   ],
   [
     "datapack/data/test/function/async_sleep_logpath_fn/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep = #current __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep at @s run function test:async_sleep_logpath_fn/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep = #current __sandstone.asyncTimer.test.async_sleep_logpath_fn.__sleep at @s run function test:async_sleep_logpath_fn/__sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_logpath.mcfunction",
     
 "say before MCFunction(async_sleep_logpath_fn)
-say after MCFunction(async_sleep_logpath_fn)"
+say after MCFunction(async_sleep_logpath_fn)
+"
 ,
   ],
 ]
@@ -8288,7 +8611,8 @@ exports[`Flow snapshots async flow sleep inside execute.run 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8370,7 +8694,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_in_execute.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8378,21 +8703,24 @@ scoreboard players set test load.status 1"
     
 "say before execute.run
 execute as @a at @s run function test:async_in_execute/execute_as
-say after execute.run"
+say after execute.run
+"
 ,
   ],
   [
     "datapack/data/test/function/async_in_execute/__sleep.mcfunction",
     
 "tag @s remove __sandstone.asyncTimer.test.async_in_execute.__sleep
-say after _.await.sleep"
+say after _.await.sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_in_execute/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_in_execute.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_in_execute.__sleep] if score @s __sandstone.asyncTimer.test.async_in_execute.__sleep = #current __sandstone.asyncTimer.test.async_in_execute.__sleep at @s run function test:async_in_execute/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_in_execute.__sleep] if score @s __sandstone.asyncTimer.test.async_in_execute.__sleep = #current __sandstone.asyncTimer.test.async_in_execute.__sleep at @s run function test:async_in_execute/__sleep
+"
 ,
   ],
   [
@@ -8402,14 +8730,16 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_in_execute.__sleep] if score
 execute store result score @s __sandstone.asyncTimer.test.async_in_execute.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_in_execute.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_in_execute.__sleep
-schedule function test:async_in_execute/__sleep/_context 1s replace"
+schedule function test:async_in_execute/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_in_execute.mcfunction",
     
 "say before MCFunction(async_in_execute)
-say after MCFunction(async_in_execute)"
+say after MCFunction(async_in_execute)
+"
 ,
   ],
 ]
@@ -8422,7 +8752,8 @@ exports[`Flow snapshots async flow sleep inside execute.run with asyncContext 1`
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8504,7 +8835,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_asynccontext.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8512,21 +8844,24 @@ scoreboard players set test load.status 1"
     
 "say before execute.run
 execute as @a at @s run function test:async_asynccontext/execute_as
-say after execute.run"
+say after execute.run
+"
 ,
   ],
   [
     "datapack/data/test/function/async_asynccontext/__sleep.mcfunction",
     
 "tag @s remove __sandstone.asyncTimer.test.async_asynccontext.__sleep
-say after _.await.sleep"
+say after _.await.sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_asynccontext/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_asynccontext.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_asynccontext.__sleep] if score @s __sandstone.asyncTimer.test.async_asynccontext.__sleep = #current __sandstone.asyncTimer.test.async_asynccontext.__sleep at @s run function test:async_asynccontext/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_asynccontext.__sleep] if score @s __sandstone.asyncTimer.test.async_asynccontext.__sleep = #current __sandstone.asyncTimer.test.async_asynccontext.__sleep at @s run function test:async_asynccontext/__sleep
+"
 ,
   ],
   [
@@ -8536,14 +8871,16 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_asynccontext.__sleep] if sco
 execute store result score @s __sandstone.asyncTimer.test.async_asynccontext.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_asynccontext.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_asynccontext.__sleep
-schedule function test:async_asynccontext/__sleep/_context 1s replace"
+schedule function test:async_asynccontext/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_asynccontext.mcfunction",
     
 "say before MCFunction(async_asynccontext)
-say after MCFunction(async_asynccontext)"
+say after MCFunction(async_asynccontext)
+"
 ,
   ],
 ]
@@ -8556,7 +8893,8 @@ exports[`Flow snapshots async flow until with a score condition 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8639,7 +8977,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.ready dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8649,7 +8988,8 @@ scoreboard players set test load.status 1"
 execute store result score @s __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep
-schedule function test:async_until_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -8660,21 +9000,24 @@ execute if score @s test.ready matches 1 run return run say after _.await.until
 execute store result score @s __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep
-schedule function test:async_until_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_until_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_fn/__until/_poller/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep at @s run function test:async_until_fn/__until/_poller"
+execute as @e[tag=__sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_until_fn.__until._poller.__sleep at @s run function test:async_until_fn/__until/_poller
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until.mcfunction",
     
 "say before MCFunction(async_until_fn)
-say after MCFunction(async_until_fn)"
+say after MCFunction(async_until_fn)
+"
 ,
   ],
 ]
@@ -8687,7 +9030,8 @@ exports[`Flow snapshots async flow two sequential _.await.until in same asyncCon
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8772,7 +9116,8 @@ scoreboard objectives add test.cond1 dummy
 scoreboard objectives add test.cond2 dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -8782,7 +9127,8 @@ scoreboard players set test load.status 1"
 execute store result score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep
-schedule function test:async_two_until_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_two_until_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -8793,7 +9139,8 @@ execute if score @s test.cond2 matches 1 run return run say after both
 execute store result score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep
-schedule function test:async_two_until_fn/__until/_poller2/__sleep/_context 1s replace"
+schedule function test:async_two_until_fn/__until/_poller2/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -8804,14 +9151,16 @@ execute if score @s test.cond1 matches 1 run return run function test:async_two_
 execute store result score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep
-schedule function test:async_two_until_fn/__until/_poller/__sleep/_context 1s replace"
+schedule function test:async_two_until_fn/__until/_poller/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_two_until_fn/__until/_poller/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep at @s run function test:async_two_until_fn/__until/_poller"
+execute as @e[tag=__sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep] if score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep = #current __sandstone.asyncTimer.test.async_two_until_fn.__until._poller.__sleep at @s run function test:async_two_until_fn/__until/_poller
+"
 ,
   ],
   [
@@ -8822,21 +9171,24 @@ execute if score @s test.cond2 matches 1 run return run say after both
 execute store result score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep
-schedule function test:async_two_until_fn/__until/_poller2/__sleep/_context 1s replace"
+schedule function test:async_two_until_fn/__until/_poller2/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_two_until_fn/__until/_poller2/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep] if score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep = #current __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep at @s run function test:async_two_until_fn/__until/_poller2"
+execute as @e[tag=__sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep] if score @s __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep = #current __sandstone.asyncTimer.test.async_two_until_fn.__until._poller2.__sleep at @s run function test:async_two_until_fn/__until/_poller2
+"
 ,
   ],
   [
     "datapack/data/test/function/async_two_until.mcfunction",
     
 "say before MCFunction(async_two_until_fn)
-say after MCFunction(async_two_until_fn)"
+say after MCFunction(async_two_until_fn)
+"
 ,
   ],
 ]
@@ -8849,7 +9201,8 @@ exports[`Flow snapshots async flow multiple sequential sleeps 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -8932,14 +9285,16 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_multi.__sleep dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_multi.__sleep2 dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/async_multi_sleep.mcfunction",
     
 "say before MCFunction(async_multi)
-say after MCFunction(async_multi)"
+say after MCFunction(async_multi)
+"
 ,
   ],
   [
@@ -8949,7 +9304,8 @@ say after MCFunction(async_multi)"
 execute store result score @s __sandstone.asyncTimer.test.async_multi.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_multi.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_multi.__sleep
-schedule function test:async_multi/__sleep/_context 1s replace"
+schedule function test:async_multi/__sleep/_context 1s replace
+"
 ,
   ],
   [
@@ -8960,28 +9316,32 @@ say before second _.await.sleep
 execute store result score @s __sandstone.asyncTimer.test.async_multi.__sleep2 run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_multi.__sleep2 40
 tag @s add __sandstone.asyncTimer.test.async_multi.__sleep2
-schedule function test:async_multi/__sleep2/_context 2s replace"
+schedule function test:async_multi/__sleep2/_context 2s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_multi/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_multi.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_multi.__sleep] if score @s __sandstone.asyncTimer.test.async_multi.__sleep = #current __sandstone.asyncTimer.test.async_multi.__sleep at @s run function test:async_multi/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_multi.__sleep] if score @s __sandstone.asyncTimer.test.async_multi.__sleep = #current __sandstone.asyncTimer.test.async_multi.__sleep at @s run function test:async_multi/__sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_multi/__sleep2.mcfunction",
     
 "tag @s remove __sandstone.asyncTimer.test.async_multi.__sleep2
-say after second _.await.sleep"
+say after second _.await.sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_multi/__sleep2/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_multi.__sleep2 run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_multi.__sleep2] if score @s __sandstone.asyncTimer.test.async_multi.__sleep2 = #current __sandstone.asyncTimer.test.async_multi.__sleep2 at @s run function test:async_multi/__sleep2"
+execute as @e[tag=__sandstone.asyncTimer.test.async_multi.__sleep2] if score @s __sandstone.asyncTimer.test.async_multi.__sleep2 = #current __sandstone.asyncTimer.test.async_multi.__sleep2 at @s run function test:async_multi/__sleep2
+"
 ,
   ],
 ]
@@ -8994,7 +9354,8 @@ exports[`Flow snapshots async flow _.await.until nested in execute.run inside _.
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9076,32 +9437,39 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/async_await_nested_fn.mcfunction",
-    "execute if entity @s run function test:async_await_nested_fn/if",
+    
+"execute if entity @s run function test:async_await_nested_fn/if
+"
+,
   ],
   [
     "datapack/data/test/function/async_await_nested_fn/__until/_poller.mcfunction",
     
 "execute if entity @s run return run give @s diamond
-schedule function test:async_await_nested_fn/__until/_poller 1s append"
+schedule function test:async_await_nested_fn/__until/_poller 1s append
+"
 ,
   ],
   [
     "datapack/data/test/function/async_await_nested_fn/if.mcfunction",
     
 "execute as @a run function test:async_await_nested_fn/if/execute_as
-say after"
+say after
+"
 ,
   ],
   [
     "datapack/data/test/function/async_await_nested_fn/if/execute_as.mcfunction",
     
 "execute if entity @s run return run give @s diamond
-schedule function test:async_await_nested_fn/__until/_poller 1s append"
+schedule function test:async_await_nested_fn/__until/_poller 1s append
+"
 ,
   ],
   [
@@ -9118,7 +9486,8 @@ exports[`Flow snapshots async flow _.await.until schedule rewrite (non-asyncCont
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9200,7 +9569,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -9208,7 +9578,8 @@ scoreboard players set test load.status 1"
     
 "say before first _.await.until
 execute if entity @s run return run function test:async_until_schedule_fn/__until/_continuation
-schedule function test:async_until_schedule_fn/__until/_poller 1t append"
+schedule function test:async_until_schedule_fn/__until/_poller 1t append
+"
 ,
   ],
   [
@@ -9216,28 +9587,32 @@ schedule function test:async_until_schedule_fn/__until/_poller 1t append"
     
 "say between2
 execute if entity @s run return run say after second _.await.until
-schedule function test:async_until_schedule_fn/__until/_poller2 1t append"
+schedule function test:async_until_schedule_fn/__until/_poller2 1t append
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_schedule_fn/__until/_continuation.mcfunction",
     
 "say between
-schedule function test:async_until_schedule_fn/__sleep 5 append"
+schedule function test:async_until_schedule_fn/__sleep 5 append
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_schedule_fn/__until/_poller.mcfunction",
     
 "execute if entity @s run return run function test:async_until_schedule_fn/__until/_continuation
-schedule function test:async_until_schedule_fn/__until/_poller 1t append"
+schedule function test:async_until_schedule_fn/__until/_poller 1t append
+"
 ,
   ],
   [
     "datapack/data/test/function/async_until_schedule_fn/__until/_poller2.mcfunction",
     
 "execute if entity @s run return run say after second _.await.until
-schedule function test:async_until_schedule_fn/__until/_poller2 1t append"
+schedule function test:async_until_schedule_fn/__until/_poller2 1t append
+"
 ,
   ],
   [
@@ -9254,7 +9629,8 @@ exports[`Flow snapshots async flow sleep inside a _.while 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9337,7 +9713,8 @@ scoreboard players reset * load.status"
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.i dummy
 scoreboard objectives add __sandstone.asyncTimer.test.async_in_while_fn.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -9345,7 +9722,8 @@ scoreboard players set test load.status 1"
     
 "say before _.while
 execute if score @s test.i matches 0..3 run function test:async_in_while_fn/loop
-say after _.while"
+say after _.while
+"
 ,
   ],
   [
@@ -9354,14 +9732,16 @@ say after _.while"
 "tag @s remove __sandstone.asyncTimer.test.async_in_while_fn.__sleep
 say after _.await.sleep
 scoreboard players add @s test.i 1
-execute if score @s test.i matches 0..3 run function test:async_in_while_fn/loop"
+execute if score @s test.i matches 0..3 run function test:async_in_while_fn/loop
+"
 ,
   ],
   [
     "datapack/data/test/function/async_in_while_fn/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_in_while_fn.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_in_while_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_in_while_fn.__sleep = #current __sandstone.asyncTimer.test.async_in_while_fn.__sleep at @s run function test:async_in_while_fn/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_in_while_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_in_while_fn.__sleep = #current __sandstone.asyncTimer.test.async_in_while_fn.__sleep at @s run function test:async_in_while_fn/__sleep
+"
 ,
   ],
   [
@@ -9371,14 +9751,16 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_in_while_fn.__sleep] if scor
 execute store result score @s __sandstone.asyncTimer.test.async_in_while_fn.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_in_while_fn.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_in_while_fn.__sleep
-schedule function test:async_in_while_fn/__sleep/_context 1s replace"
+schedule function test:async_in_while_fn/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_in_while.mcfunction",
     
 "say before MCFunction(async_in_while_fn)
-say after MCFunction(async_in_while_fn)"
+say after MCFunction(async_in_while_fn)
+"
 ,
   ],
 ]
@@ -9391,7 +9773,8 @@ exports[`Flow snapshots async flow sleep inside a _.if 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9473,7 +9856,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -9481,21 +9865,24 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @s run function test:async_sleep_in_if_fn/if
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_in_if_fn/__sleep.mcfunction",
     
 "tag @s remove __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep
-say after _.await.sleep"
+say after _.await.sleep
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_in_if_fn/__sleep/_context.mcfunction",
     
 "execute store result score #current __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep run time query gametime
-execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep = #current __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep at @s run function test:async_sleep_in_if_fn/__sleep"
+execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep] if score @s __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep = #current __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep at @s run function test:async_sleep_in_if_fn/__sleep
+"
 ,
   ],
   [
@@ -9505,14 +9892,16 @@ execute as @e[tag=__sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep] if s
 execute store result score @s __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep run time query gametime
 scoreboard players add @s __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep 20
 tag @s add __sandstone.asyncTimer.test.async_sleep_in_if_fn.__sleep
-schedule function test:async_sleep_in_if_fn/__sleep/_context 1s replace"
+schedule function test:async_sleep_in_if_fn/__sleep/_context 1s replace
+"
 ,
   ],
   [
     "datapack/data/test/function/async_sleep_in_if.mcfunction",
     
 "say before MCFunction(async_sleep_in_if_fn)
-say after MCFunction(async_sleep_in_if_fn)"
+say after MCFunction(async_sleep_in_if_fn)
+"
 ,
   ],
 ]
@@ -9525,7 +9914,8 @@ exports[`Flow snapshots combined / nested for loop with if inside 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9606,7 +9996,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -9615,7 +10006,8 @@ scoreboard players set test load.status 1"
 "say before _.for
 scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
 execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 run function test:nested_for_if/loop
-say after _.for"
+say after _.for
+"
 ,
   ],
   [
@@ -9625,7 +10017,8 @@ say after _.for"
 execute if entity @s run say step loop_iterator_0_kZZpDK67 __sandstone
 say after _.if
 scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 run function test:nested_for_if/loop"
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 run function test:nested_for_if/loop
+"
 ,
   ],
 ]
@@ -9638,7 +10031,8 @@ exports[`Flow snapshots combined / nested switch with non-return cases 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9720,7 +10114,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -9728,27 +10123,38 @@ scoreboard players set test load.status 1"
     
 "say before _.switch
 function test:switch_no_return/switch
-say after _.switch"
+say after _.switch
+"
 ,
   ],
   [
     "datapack/data/test/function/switch_no_return/switch.mcfunction",
     
 "execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
-return run function test:switch_no_return/switch/dispatch with storage __sandstone:variable anon_kZZpDK67_0"
+return run function test:switch_no_return/switch/dispatch with storage __sandstone:variable anon_kZZpDK67_0
+"
 ,
   ],
   [
     "datapack/data/test/function/switch_no_return/switch/case_0.mcfunction",
-    "say case 0",
+    
+"say case 0
+"
+,
   ],
   [
     "datapack/data/test/function/switch_no_return/switch/case_1.mcfunction",
-    "say case 1",
+    
+"say case 1
+"
+,
   ],
   [
     "datapack/data/test/function/switch_no_return/switch/dispatch.mcfunction",
-    "$return run function test:switch_no_return/switch/case_$(env_0)",
+    
+"$return run function test:switch_no_return/switch/case_$(env_0)
+"
+,
   ],
 ]
 `;
@@ -9760,7 +10166,8 @@ exports[`Flow snapshots combined / nested Flow if/elseIf/else without return 1`]
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9842,7 +10249,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -9850,7 +10258,8 @@ scoreboard players set test load.status 1"
     
 "execute if score @s test.mode matches 0 run return run say zero
 execute if score @s test.mode matches 1 run return run say one
-say other"
+say other
+"
 ,
   ],
 ]
@@ -9863,7 +10272,8 @@ exports[`Flow snapshots combined / nested execute.if with a callback body that u
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -9944,19 +10354,24 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/execute_if_with_flow_if.mcfunction",
-    "execute if entity @a run function test:execute_if_with_flow_if/execute_if",
+    
+"execute if entity @a run function test:execute_if_with_flow_if/execute_if
+"
+,
   ],
   [
     "datapack/data/test/function/execute_if_with_flow_if/execute_if.mcfunction",
     
 "say before inner if
 execute if entity @s run say inside inner if
-say after inner if"
+say after inner if
+"
 ,
   ],
 ]
@@ -9969,7 +10384,8 @@ exports[`Flow snapshots combined / nested throw inside a loop 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10050,14 +10466,16 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
     "datapack/data/test/function/throw_in_loop.mcfunction",
     
 "scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 if function test:throw_in_loop/loop run return fail"
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 if function test:throw_in_loop/loop run return fail
+"
 ,
   ],
   [
@@ -10067,7 +10485,8 @@ execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 if function te
 data modify storage __sandstone:variable anon_kZZpDK67_0 set value [{"text":"\\nSandstone Pack Error:\\n","color":"yellow"},{"text":"loop broke"},{"text":"\\n\\n"},{"text":"@ Function test:throw_in_loop. Node 1.\\n"}]
 return 1
 scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 run function test:throw_in_loop/loop"
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..3 run function test:throw_in_loop/loop
+"
 ,
   ],
 ]
@@ -10080,7 +10499,8 @@ exports[`Flow snapshots combined / nested multi-command execute body with mixed 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10161,7 +10581,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10169,7 +10590,8 @@ scoreboard players set test load.status 1"
     
 "say before execute.if
 execute if entity @s run function test:mixed_body/execute_if
-say after execute.if"
+say after execute.if
+"
 ,
   ],
   [
@@ -10179,7 +10601,8 @@ say after execute.if"
 say before inner _.if
 execute if entity @a run say inside inner _.if
 say after inner _.if
-say last"
+say last
+"
 ,
   ],
 ]
@@ -10192,7 +10615,8 @@ exports[`Flow snapshots combined / nested function call followed by Flow control
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10273,7 +10697,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10283,12 +10708,16 @@ scoreboard players set test load.status 1"
 function test:helper
 say before _.if
 execute if entity @s run say after call
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
     "datapack/data/test/function/helper.mcfunction",
-    "say helper",
+    
+"say helper
+"
+,
   ],
 ]
 `;
@@ -10300,7 +10729,8 @@ exports[`Flow snapshots combined / nested Flow _.if followed by function call 1`
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10381,7 +10811,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10391,12 +10822,16 @@ scoreboard players set test load.status 1"
 execute if entity @s run say inside
 say before helper()
 function test:helper_b
-say after helper()"
+say after helper()
+"
 ,
   ],
   [
     "datapack/data/test/function/helper_b.mcfunction",
-    "say helper b",
+    
+"say helper b
+"
+,
   ],
 ]
 `;
@@ -10408,7 +10843,8 @@ exports[`Flow snapshots combined / nested _.switch inside _.if 1`] = `
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10490,7 +10926,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.mode dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10498,7 +10935,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 execute if entity @s run function test:switch_in_if/if
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -10506,7 +10944,8 @@ say after _.if"
     
 "say before _.switch
 function test:switch_in_if/switch
-say after _.switch"
+say after _.switch
+"
 ,
   ],
   [
@@ -10515,16 +10954,23 @@ say after _.switch"
 "execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get @s test.mode
 execute store success score $switch_success __sandstone store result score $switch_result __sandstone run function test:switch_in_if/switch/try_case with storage __sandstone:variable anon_kZZpDK67_0
 execute if score $switch_success __sandstone matches 1 run return run scoreboard players get $switch_result __sandstone
-say other"
+say other
+"
 ,
   ],
   [
     "datapack/data/test/function/switch_in_if/switch/case_0.mcfunction",
-    "say zero",
+    
+"say zero
+"
+,
   ],
   [
     "datapack/data/test/function/switch_in_if/switch/try_case.mcfunction",
-    "$return run function test:switch_in_if/switch/case_$(env_0)",
+    
+"$return run function test:switch_in_if/switch/case_$(env_0)
+"
+,
   ],
 ]
 `;
@@ -10536,7 +10982,8 @@ exports[`Flow snapshots combined / nested execute.if.run.then chained (no return
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10617,7 +11064,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10625,7 +11073,8 @@ scoreboard players set test load.status 1"
     
 "say before execute.if.run
 execute if entity @s run say inside execute
-say after execute.if.run"
+say after execute.if.run
+"
 ,
   ],
 ]
@@ -10638,7 +11087,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors execute with chai
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10719,7 +11169,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10727,7 +11178,8 @@ scoreboard players set test load.status 1"
     
 "say before execute.as
 execute as @a at @s run function test:execute_chained_flow/execute_as
-say after execute.as"
+say after execute.as
+"
 ,
   ],
   [
@@ -10735,7 +11187,8 @@ say after execute.as"
     
 "say before _.if
 execute if entity @s run say chained
-say after _.if"
+say after _.if
+"
 ,
   ],
 ]
@@ -10748,7 +11201,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors macro-style varia
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10829,7 +11283,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10837,7 +11292,8 @@ scoreboard players set test load.status 1"
     
 "say before _.if
 $execute if entity @s run give @s diamond $(env_0)
-say after _.if"
+say after _.if
+"
 ,
   ],
   [
@@ -10847,7 +11303,8 @@ say after _.if"
 data modify storage __sandstone:variable anon_kZZpDK67_0 set value 5d
 data modify storage __sandstone:variable anon_kZZpDK67_1.env_0 set from storage __sandstone:variable anon_kZZpDK67_0
 function test:macro_flow with storage __sandstone:variable anon_kZZpDK67_1
-say after MCFunction(macro_flow)"
+say after MCFunction(macro_flow)
+"
 ,
   ],
 ]
@@ -10860,7 +11317,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors deeply nested if 
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -10942,7 +11400,8 @@ scoreboard players reset * load.status"
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
 scoreboard objectives add test.i dummy
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -10951,7 +11410,8 @@ scoreboard players set test load.status 1"
 "say before outer _.for
 scoreboard players set loop_iterator_0_kZZpDK67 __sandstone 0
 execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:deep_nested/loop
-say after outer _.for"
+say after outer _.for
+"
 ,
   ],
   [
@@ -10962,7 +11422,8 @@ execute if score @s test.i matches 0..1 run function test:deep_nested/loop/loop
 say after inner _.while
 scoreboard players set @s test.i 0
 scoreboard players add loop_iterator_0_kZZpDK67 __sandstone 1
-execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:deep_nested/loop"
+execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function test:deep_nested/loop
+"
 ,
   ],
   [
@@ -10972,7 +11433,8 @@ execute if score loop_iterator_0_kZZpDK67 __sandstone matches ..2 run function t
 execute if entity @s run say step loop_iterator_0_kZZpDK67 __sandstone
 say after inner _.if
 scoreboard players add @s test.i 1
-execute if score @s test.i matches 0..1 run function test:deep_nested/loop/loop"
+execute if score @s test.i matches 0..1 run function test:deep_nested/loop/loop
+"
 ,
   ],
 ]
@@ -10985,7 +11447,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors _.with wraps Macr
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -11066,7 +11529,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -11076,12 +11540,16 @@ scoreboard players set test load.status 1"
 data modify storage __sandstone:variable anon_kZZpDK67_0 set value 20d
 data modify storage __sandstone:variable anon_kZZpDK67_1.env_0 set from storage __sandstone:variable anon_kZZpDK67_0
 function test:with_macro/__with_macro with storage __sandstone:variable anon_kZZpDK67_1
-say after _.with"
+say after _.with
+"
 ,
   ],
   [
     "datapack/data/test/function/with_macro/__with_macro.mcfunction",
-    "$give @s minecraft:diamond $(env_0)",
+    
+"$give @s minecraft:diamond $(env_0)
+"
+,
   ],
 ]
 `;
@@ -11093,7 +11561,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors _.with with multi
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -11174,7 +11643,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -11184,14 +11654,16 @@ scoreboard players set test load.status 1"
 data modify storage __sandstone:variable anon_kZZpDK67_1 set value 'hello'
 data modify storage __sandstone:variable anon_kZZpDK67_2.env_0 set from storage __sandstone:variable anon_kZZpDK67_0
 data modify storage __sandstone:variable anon_kZZpDK67_2.env_1 set from storage __sandstone:variable anon_kZZpDK67_1
-function test:with_multi_env/__with_macro with storage __sandstone:variable anon_kZZpDK67_2"
+function test:with_multi_env/__with_macro with storage __sandstone:variable anon_kZZpDK67_2
+"
 ,
   ],
   [
     "datapack/data/test/function/with_multi_env/__with_macro.mcfunction",
     
 "$give @s minecraft:diamond $(env_0)
-$say $(env_1)"
+$say $(env_1)
+"
 ,
   ],
 ]
@@ -11204,7 +11676,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors _.with with two s
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -11285,7 +11758,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -11296,16 +11770,23 @@ data modify storage __sandstone:variable anon_kZZpDK67_1.env_0 set from storage 
 function test:with_sequential/__with_macro with storage __sandstone:variable anon_kZZpDK67_1
 say between _.with calls
 data modify storage __sandstone:variable anon_kZZpDK67_2.env_0 set from storage __sandstone:variable anon_kZZpDK67_0
-function test:with_sequential/__with_macro2 with storage __sandstone:variable anon_kZZpDK67_2"
+function test:with_sequential/__with_macro2 with storage __sandstone:variable anon_kZZpDK67_2
+"
 ,
   ],
   [
     "datapack/data/test/function/with_sequential/__with_macro.mcfunction",
-    "$give @s minecraft:diamond $(env_0)",
+    
+"$give @s minecraft:diamond $(env_0)
+"
+,
   ],
   [
     "datapack/data/test/function/with_sequential/__with_macro2.mcfunction",
-    "$give @s minecraft:emerald $(env_0)",
+    
+"$give @s minecraft:emerald $(env_0)
+"
+,
   ],
 ]
 `;
@@ -11317,7 +11798,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors _.with hoists sin
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -11398,7 +11880,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -11406,12 +11889,16 @@ scoreboard players set test load.status 1"
     
 "data modify storage __sandstone:variable anon_kZZpDK67_0 set value 20d
 data modify storage __sandstone:variable anon_kZZpDK67_1.env_0 set from storage __sandstone:variable anon_kZZpDK67_0
-execute as @a at @s run function test:with_hoist_execute/__with_macro with storage __sandstone:variable anon_kZZpDK67_1"
+execute as @a at @s run function test:with_hoist_execute/__with_macro with storage __sandstone:variable anon_kZZpDK67_1
+"
 ,
   ],
   [
     "datapack/data/test/function/with_hoist_execute/__with_macro.mcfunction",
-    "$playsound block.ancient_debris.break block @s ~0.0 ~0.0 ~0.0 $(env_0) 1",
+    
+"$playsound block.ancient_debris.break block @s ~0.0 ~0.0 ~0.0 $(env_0) 1
+"
+,
   ],
 ]
 `;
@@ -11423,7 +11910,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors _.with hoists exe
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -11504,7 +11992,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -11512,12 +12001,16 @@ scoreboard players set test load.status 1"
     
 "scoreboard players set anon_kZZpDK67_0 __sandstone 11
 execute store result storage __sandstone:variable anon_kZZpDK67_0.env_0 int 1 run scoreboard players get anon_kZZpDK67_0 __sandstone
-execute as @a run function test:with_extracted_execute_hoist/__with_macro with storage __sandstone:variable anon_kZZpDK67_0"
+execute as @a run function test:with_extracted_execute_hoist/__with_macro with storage __sandstone:variable anon_kZZpDK67_0
+"
 ,
   ],
   [
     "datapack/data/test/function/with_extracted_execute_hoist/__with_macro.mcfunction",
-    "$say Hello $(env_0)!",
+    
+"$say Hello $(env_0)!
+"
+,
   ],
 ]
 `;
@@ -11529,7 +12022,8 @@ exports[`Flow snapshots misc commands touched by Flow visitors _.with body witho
     
 "# Reset scoreboards so packs can set values accurate for current load.
 scoreboard objectives add load.status dummy
-scoreboard players reset * load.status"
+scoreboard players reset * load.status
+"
 ,
   ],
   [
@@ -11610,7 +12104,8 @@ scoreboard players reset * load.status"
     "datapack/data/test/function/__init__.mcfunction",
     
 "scoreboard objectives add __sandstone dummy [{"text":"Sandstone","color":"gold"}," internals"]
-scoreboard players set test load.status 1"
+scoreboard players set test load.status 1
+"
 ,
   ],
   [
@@ -11618,7 +12113,8 @@ scoreboard players set test load.status 1"
     
 "data modify storage __sandstone:variable anon_kZZpDK67_0 set value 20d
 data modify storage __sandstone:variable anon_kZZpDK67_1.env_0 set from storage __sandstone:variable anon_kZZpDK67_0
-function test:with_no_hoist/__with_macro with storage __sandstone:variable anon_kZZpDK67_1"
+function test:with_no_hoist/__with_macro with storage __sandstone:variable anon_kZZpDK67_1
+"
 ,
   ],
   [
@@ -11626,7 +12122,8 @@ function test:with_no_hoist/__with_macro with storage __sandstone:variable anon_
     
 "say hi
 $give @s minecraft:diamond $(env_0)
-$give @s minecraft:emerald $(env_0)"
+$give @s minecraft:emerald $(env_0)
+"
 ,
   ],
 ]

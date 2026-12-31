@@ -2,7 +2,7 @@
 import * as util from 'util'
 import type { NBTObject } from '../arguments/nbt'
 import { DataPointPickClass, type MacroArgument } from '../core/Macro'
-import { ContainerCommandNode } from '../core/nodes'
+import { ContainerNode, CommandNode, ContainerCommandNode, type MacroContext } from '../core/nodes'
 import type { SandstonePack } from '../pack'
 import { capitalize } from '../utils'
 import type { DataPointClass } from './Data'
@@ -10,8 +10,16 @@ import { StringDataPointClass } from './Data'
 import type { NBTAllArrays, NBTAllNumbers, NBTAllValues, NBTString } from './nbt'
 import { NBTAnyValue, NBTClass, NBTInt, NBTIntArray, NBTPrimitive } from './nbt'
 import { Score } from './Score'
+import type { MCFunctionNode } from 'sandstone/core'
 
-export class ResolveNBTNode extends ContainerCommandNode {
+export class ResolveNBTNode extends ContainerCommandNode implements MacroContext {
+  /** @internal */
+  macrosUsed: Set<string> = new Set()
+
+  get name() {
+    return 'ResolveNBTNode'
+  }
+
   dataPoint: DataPointClass<'storage'>
 
   /**
@@ -29,25 +37,27 @@ export class ResolveNBTNode extends ContainerCommandNode {
   }
 
   /**
-   * `command` is whatever the first command in the body serializes to.
-   * Lets visitors / loggers inspect the leading command without walking
-   * the body.
+   * `command` is whatever the first command in the body is, without serializing it.
+   * Lets visitors / loggers inspect the leading command without walking the body.
    */
   get command(): string {
     const first = this._body[0]
-    if (!first) return ''
-    const value = first.getValue()
-    return typeof value === 'string' ? value : ''
+    return first instanceof CommandNode ? first.command : ''
   }
 
   getValue = () => {
-    this.sandstoneCore.currentNode = 'ResolveNBTNode'
+    const parentNode = this.sandstoneCore.currentNode
+    this.sandstoneCore.currentNode = this
 
-    const serialized = this._body
-      .map((n) => n.getValue())
-      .filter((v) => v !== null && v !== undefined && v !== '')
+    const value = ContainerNode.serializeBody(
+      this._body,
+      this.constructor.name,
+      this.name,
+      (parentNode as MCFunctionNode).trace ?? `${parentNode?.constructor.name ?? '<unknown>'}`
+    )
 
-    return serialized.length === 0 ? '' : serialized.join('\n')
+    this.sandstoneCore.currentNode = parentNode
+    return value.slice(0, -1)
   }
 
   [util.inspect.custom](_depth: number, _options: any) {

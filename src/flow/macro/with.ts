@@ -150,7 +150,7 @@ export class WithClass extends ContainerCommandNode {
         envVar.local.set(baseName, prepared?.names?.[i] ?? `env_${i}`)
       }
       const prevCurrentNode = core.currentNode
-      core.currentNode = baseName
+      core.currentNode = this.mcfunction.node
 
       currentFunction.enterContext(this)
       callback()

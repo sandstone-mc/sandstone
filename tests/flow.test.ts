@@ -1520,7 +1520,7 @@ describe('execute→function inlining (SimplifyExecuteFunctionVisitor)', () => {
     })
 
     expect(mcfunctionBody(result, 'inline_if_in_execute')).toBe(
-      'execute as @e if entity @s[type=item_display] run say test complete',
+      'execute as @e if entity @s[type=item_display] run say test complete\n',
     )
 
     // No helper functions should have been created.
@@ -1545,7 +1545,7 @@ describe('execute→function inlining (SimplifyExecuteFunctionVisitor)', () => {
     })
 
     expect(mcfunctionBody(result, 'inline_chain')).toBe(
-      'execute as @a if entity @s run say chained complete',
+      'execute as @a if entity @s run say chained complete\n',
     )
 
     const helpers = [...result.keys()].filter((p) => p.includes('inline_chain/'))
@@ -1572,7 +1572,7 @@ describe('execute→function inlining (SimplifyExecuteFunctionVisitor)', () => {
     })
 
     expect(mcfunctionBody(result, 'inline_deep')).toBe(
-      'execute as @a if entity @s if score @s test.counter matches 0 run say deep complete',
+      'execute as @a if entity @s if score @s test.counter matches 0 run say deep complete\n',
     )
 
     const helpers = [...result.keys()].filter((p) => p.includes('inline_deep/'))
@@ -1607,7 +1607,7 @@ describe('execute→function inlining (SimplifyExecuteFunctionVisitor)', () => {
     })
 
     expect(mcfunctionBody(result, 'inline_deeper')).toBe(
-      'execute as @a if score @s test.counter matches 0 if entity @s if score @s test.counter matches 1..5 if entity @p run say very deep',
+      'execute as @a if score @s test.counter matches 0 if entity @s if score @s test.counter matches 1..5 if entity @p run say very deep\n',
     )
 
     const helpers = [...result.keys()].filter((p) => p.includes('inline_deeper/'))

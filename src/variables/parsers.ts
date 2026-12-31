@@ -142,7 +142,7 @@ export const sanitizeValue = (
   }
 
   if (isMacroArgument(core, value)) {
-    return (value as MacroArgument).toMacro()
+    return (value as MacroArgument).toMacro(core)
   }
 
   if (Number.isFinite(value)) {

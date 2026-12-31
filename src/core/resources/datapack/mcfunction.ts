@@ -3,6 +3,7 @@ import type { NBTObject, NBTSerializable } from 'sandstone/arguments/nbt'
 import type { ScheduleType } from 'sandstone/commands'
 import type { FinalCommandOutput } from 'sandstone/commands/helpers'
 import type {
+  CommandStackFrame,
   ContainerCommandNode,
   MacroArgument,
   Node,
@@ -14,7 +15,7 @@ import { formatDebugString, makeCallable, makeClassCallable } from 'sandstone/ut
 import * as util from 'util'
 import type { MakeInstanceCallable } from '../../../utils'
 import { ResolveNBTPart } from '../../../variables/ResolveNBT'
-import { AwaitNode, ContainerNode } from '../../nodes'
+import { AwaitNode, captureCommandStackTrace, ContainerNode, MacroContext } from '../../nodes'
 import { CallableResourceClass } from '../resource'
 import { TagClass } from './tag'
 import type { DataPointClass } from 'sandstone/variables'
@@ -32,8 +33,25 @@ import { TestMCFunctionNode } from 'sandstone/test';
 /**
  * A node representing a Minecraft function.
  */
-export class MCFunctionNode extends ContainerNode implements ResourceNode {
+export class MCFunctionNode extends ContainerNode implements ResourceNode, MacroContext {
   contextStack: (ContainerNode | ContainerCommandNode)[]
+
+  /** @internal */
+  macrosUsed: Set<string> = new Set()
+
+  /** @internal */
+  params: MacroArgument[] = []
+
+  get name() {
+    return this.resource.name
+  }
+
+  get trace() {
+    const source = this.resource.source
+    return source
+      ? `${source.file}:${source.line}:${source.column}`
+      : '<unknown>'
+  }
 
   /**
    * When `true`, the inline transformation visitors
@@ -206,11 +224,39 @@ export class MCFunctionNode extends ContainerNode implements ResourceNode {
   }
 
   getValue = () => {
-    this.sandstoneCore.currentNode = this.resource.name
-    return this.body
-      .filter((node) => node.getValue() !== null)
-      .map((node) => node.getValue())
-      .join('\n')
+    this.sandstoneCore.currentNode = this
+    this.macrosUsed.clear()
+
+    const value = ContainerNode.serializeBody(
+      this.body,
+      this.constructor.name,
+      this.name, 
+      this.trace,
+    )
+
+    const declared: MacroArgument[] = [
+      ...(this.resource.env ?? []),
+      ...this.params,
+    ]
+
+    const unused: string[] = []
+
+    for (const arg of declared) {
+      const local = arg.local.get(this.resource.name)
+      if (local !== undefined && !this.macrosUsed.has(local)) {
+        unused.push(`<${arg.constructor.name}: ${arg}>`)
+      }
+    }
+
+    if (unused.length > 0) {
+      console.warn(
+        `[MCFunctionNode#getValue] The following macro variables declared by `+ 
+        `\`${this.resource.name}\` were not used: ${unused.join(', ')}\n` +
+        `                           @ ${this.trace}`,
+      )
+    }
+
+    return value
   }
 
   [util.inspect.custom](_depth: number, options: any) {
@@ -314,6 +360,13 @@ export class _RawMCFunctionClass<
 
   lazy: boolean
 
+  /**
+   * Where this MCFunction was declared.
+   * 
+   * @internal
+   */
+  readonly source: CommandStackFrame | undefined
+
   readonly env?: ENV
 
   readonly macroPoint: ENV extends undefined ? PARAMS extends undefined ? undefined : DataPointClass<'storage'> : DataPointClass<'storage'>
@@ -328,6 +381,8 @@ export class _RawMCFunctionClass<
   preparedMacro?: MacroEnvironment
 
   constructor(core: SandstoneCore, name: string, args: MCFunctionClassArguments, env?: ENV) {
+    const sourceFrame = captureCommandStackTrace()[0]
+
     if (name.startsWith('./')) {
       // We have a relative name.
       const currentMCFunctionName = core.currentMCFunction?.resource.name
@@ -351,6 +406,7 @@ export class _RawMCFunctionClass<
     )
 
     this.callback = args.callback ?? (() => {})
+    this.source = sourceFrame
 
     if (this.nested !== 0) {
       // eslint-disable-next-line no-plusplus
@@ -462,6 +518,8 @@ export class _RawMCFunctionClass<
   }
 
   __call__ = (..._params: PARAMS extends undefined ? [] : PARAMS): FinalCommandOutput => {
+    this.node.params = _params as MacroArgument[]
+
     if (this.env || _params.length !== 0) {
       const args: NBTObject = {}
 

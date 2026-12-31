@@ -44,6 +44,6 @@ export class LoopArgument extends Node {
       return funcNode.getValue()
     }
     // Fallback to current node (may be incorrect if inside nested function)
-    return new FunctionCommandNode(this.pack, this.pack.core.currentNode as NonEmptyString)
+    return new FunctionCommandNode(this.pack, (this.pack.core.currentNode?.name ?? '') as NonEmptyString)
   }
 }

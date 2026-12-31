@@ -111,6 +111,12 @@ function parseStackFrameLine(line: string): CommandStackFrame | null {
   }
 }
 
+export abstract class MacroContext {
+  abstract macrosUsed: Set<string>
+
+  abstract get name(): string
+}
+
 export abstract class Node {
   constructor(public sandstoneCore: SandstoneCore) {}
 
@@ -141,6 +147,44 @@ export abstract class ContainerNode extends Node {
 
   set body(body: Node[]) {
     this._body = body
+  }
+
+  static serializeBody(
+    body: Node[],
+    type: string,
+    name: string,
+    trace: string,
+    onNode?: (value: string) => void,
+  ) {
+    const warn = ' '.repeat(type.length)
+
+    let value = ''
+    for (let i = 0; i < body.length; i++) {
+      const nodeValue = body[i].getValue()
+      const nodeValueType = typeof nodeValue
+
+      if (
+        nodeValue !== undefined && 
+        nodeValue !== null && 
+        (
+          nodeValueType === 'string' ||
+          nodeValueType === 'object' ||
+          nodeValueType === 'function'
+        )
+      ) {
+        const nodeValueStr = `${nodeValue}`
+        value += nodeValueStr
+        value += '\n'
+        onNode?.(nodeValueStr)
+      } else {
+        console.warn(
+          `[${type}#getValue] Invalid ${body[i]?.constructor?.name} node in the body of \`${name}\`.\n` + 
+          ` ${warn}           ${nodeValue?.constructor?.name} ${nodeValueType} getValue Result: ${nodeValue}\n` +
+          ` ${warn}            @ ${trace}`,
+        )
+      }
+    }
+    return value
   }
 
   generateBody(callback: () => void): Node[] {
@@ -262,7 +306,7 @@ export abstract class CommandNode<ARGS extends unknown[] = unknown[]> extends No
             hasMacroArgs = true
             this.sandstoneCore.macroAlreadyUsed = true
 
-            filteredArgs.push((arg as MacroArgument).toMacro())
+            filteredArgs.push((arg as MacroArgument).toMacro(this.sandstoneCore))
           } else if (Object.hasOwn(arg, '_hasMacro') && (arg as { _hasMacro: boolean })._hasMacro) {
             // Selector (and any similar complex arg that stringifies `$(...)`
             // via its own toString) exposes macro info via _hasMacro so the

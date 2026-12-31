@@ -53,7 +53,7 @@ export class ContainerCommandsToMCFunctionVisitor extends GenericSandstoneVisito
 
     this.currentMCFunction = node
 
-    this.core.currentNode = node.resource.name
+    this.core.currentNode = node
 
     // Visit the children of this node
     const result = this.genericVisit(node)
@@ -71,7 +71,7 @@ export class ContainerCommandsToMCFunctionVisitor extends GenericSandstoneVisito
       }
     }
 
-    this.core.currentNode = prev?.resource.name ?? ''
+    this.core.currentNode = prev ?? undefined
 
     this.currentMCFunction = prev
 
@@ -88,9 +88,9 @@ export class ContainerCommandsToMCFunctionVisitor extends GenericSandstoneVisito
   visitTestMCFunctionNode = (node: TestMCFunctionNode) => {
     const prev = this.currentMCFunction
     this.currentMCFunction = node
-    this.core.currentNode = node.resource.name
+    this.core.currentNode = node
     const result = this.genericVisit(node)
-    this.core.currentNode = prev?.resource.name ?? ''
+    this.core.currentNode = prev ?? undefined
     this.currentMCFunction = prev
     return result
   }
